@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../data/language_labels.dart';
 import '../models/game_models.dart';
 import '../theme/app_theme.dart';
 
@@ -19,6 +20,7 @@ class RoundRevealCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final bool goodOutcome = result.isCorrect || result.points >= 600;
     final accent = goodOutcome ? AppColors.emerald : AppColors.coral;
+    final localizedLang = localizeLanguageTr(result.station.language);
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -125,13 +127,12 @@ class RoundRevealCard extends StatelessWidget {
                     ),
                   ),
                 ],
-                if (result.station.language.isNotEmpty ||
+                if (localizedLang.isNotEmpty ||
                     result.station.tags.isNotEmpty) ...[
                   const SizedBox(height: 6),
                   Text(
                     [
-                      if (result.station.language.isNotEmpty)
-                        'Dil: ${result.station.language}',
+                      if (localizedLang.isNotEmpty) 'Dil: $localizedLang',
                       if (result.station.tags.isNotEmpty)
                         'Etiket: ${result.station.tags.take(3).join(', ')}',
                     ].join('  •  '),

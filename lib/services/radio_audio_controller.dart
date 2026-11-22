@@ -22,20 +22,21 @@ class RadioAudioController extends ChangeNotifier {
   String? _lastError;
   StreamSubscription<PlayerState>? _playerStateSub;
   StreamSubscription<PlaybackEvent>? _playbackEventSub;
+  Timer? _bufferingWatchdog;
   VoidCallback? onUnexpectedPlaybackFailure;
 
   RadioAudioController() {
     _playerStateSub = _player.playerStateStream.listen((state) {
-      if (state.playing &&
-          (state.processingState == ProcessingState.ready ||
-              state.processingState == ProcessingState.buffering)) {
-        _setStatus(
-          state.processingState == ProcessingState.ready
-              ? RadioPlaybackStatus.playing
-              : RadioPlaybackStatus.tuning,
-        );
+      if (state.playing && state.processingState == ProcessingState.ready) {
+        _bufferingWatchdog?.cancel();
+        _setStatus(RadioPlaybackStatus.playing);
+      } else if (state.playing &&
+          state.processingState == ProcessingState.buffering) {
+        _setStatus(RadioPlaybackStatus.tuning);
+        _startBufferingWatchdog();
       } else if (!state.playing &&
           state.processingState == ProcessingState.ready) {
+        _bufferingWatchdog?.cancel();
         _setStatus(RadioPlaybackStatus.paused);
       }
     });
@@ -43,6 +44,7 @@ class RadioAudioController extends ChangeNotifier {
     _playbackEventSub = _player.playbackEventStream.listen(
       (_) {},
       onError: (Object error, StackTrace _) {
+        _bufferingWatchdog?.cancel();
         _lastError = error.toString();
         _setStatus(RadioPlaybackStatus.error);
         onUnexpectedPlaybackFailure?.call();
@@ -57,9 +59,21 @@ class RadioAudioController extends ChangeNotifier {
   bool get isTuning => _status == RadioPlaybackStatus.tuning;
   String? get lastError => _lastError;
 
-  /// Akışı anti-spoiler kuralına uygun şekilde (medya bildirimi metadatasız) başlatır.
+  void _startBufferingWatchdog() {
+    _bufferingWatchdog?.cancel();
+    _bufferingWatchdog = Timer(const Duration(seconds: 7), () {
+      if (_status == RadioPlaybackStatus.tuning) {
+        _lastError = 'Yayın zaman aşımına uğradı';
+        _setStatus(RadioPlaybackStatus.error);
+        onUnexpectedPlaybackFailure?.call();
+      }
+    });
+  }
+
+  /// Akışı anti-spoiler kuralına uygun şekilde başlatır.
   /// 3.5 saniye içinde bağlantı kurulmazsa false döndürür.
   Future<bool> playStation(VerifiedStation station) async {
+    _bufferingWatchdog?.cancel();
     _lastError = null;
     _setStatus(RadioPlaybackStatus.tuning);
 
@@ -71,16 +85,17 @@ class RadioAudioController extends ChangeNotifier {
           .setUrl(
             station.streamUrl,
             headers: const {
-              'User-Agent': 'RadyoAvcisi/1.0 (Flutter Player)',
+              'User-Agent': 'RadyoAvcisi/1.1 (Flutter Player)',
               'Icy-MetaData': '0',
             },
           )
           .timeout(const Duration(milliseconds: 3500));
 
       unawaited(_player.play());
-      _setStatus(RadioPlaybackStatus.playing);
+      _startBufferingWatchdog();
       return true;
     } catch (e) {
+      _bufferingWatchdog?.cancel();
       _lastError = e.toString();
       _setStatus(RadioPlaybackStatus.error);
       return false;
@@ -88,6 +103,7 @@ class RadioAudioController extends ChangeNotifier {
   }
 
   Future<void> pause() async {
+    _bufferingWatchdog?.cancel();
     try {
       await _player.pause();
       _setStatus(RadioPlaybackStatus.paused);
@@ -102,6 +118,7 @@ class RadioAudioController extends ChangeNotifier {
   }
 
   Future<void> stop() async {
+    _bufferingWatchdog?.cancel();
     try {
       await _player.stop();
       _setStatus(RadioPlaybackStatus.idle);
@@ -132,6 +149,7 @@ class RadioAudioController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _bufferingWatchdog?.cancel();
     _playerStateSub?.cancel();
     _playbackEventSub?.cancel();
     _player.dispose();

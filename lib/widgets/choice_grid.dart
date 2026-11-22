@@ -31,7 +31,7 @@ class ChoiceGrid extends StatelessWidget {
         crossAxisCount: 2,
         crossAxisSpacing: 12,
         mainAxisSpacing: 12,
-        childAspectRatio: 1.85,
+        childAspectRatio: 1.62,
       ),
       itemBuilder: (context, index) {
         final country = choices[index];
@@ -54,67 +54,70 @@ class ChoiceGrid extends StatelessWidget {
           }
         }
 
-        return InkWell(
-          onTap: (enabled && !revealed) ? () => onSelect(country) : null,
-          borderRadius: BorderRadius.circular(16),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 220),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(
-              color: bgColor,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: borderColor,
-                width: revealed && (isCorrect || isSelected) ? 2.0 : 1.2,
+        return Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: (enabled && !revealed) ? () => onSelect(country) : null,
+            borderRadius: BorderRadius.circular(16),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 220),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: bgColor,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: borderColor,
+                  width: revealed && (isCorrect || isSelected) ? 2.0 : 1.2,
+                ),
               ),
-            ),
-            child: Row(
-              children: [
-                Text(
-                  country.flag,
-                  style: const TextStyle(fontSize: 26),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        country.nameTr,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: textColor,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          height: 1.2,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        '${index + 1}',
-                        style: const TextStyle(
-                          color: AppColors.textSecondary,
-                          fontSize: 11,
-                        ),
-                      ),
-                    ],
+              child: Row(
+                children: [
+                  Text(
+                    country.flag,
+                    style: const TextStyle(fontSize: 26),
                   ),
-                ),
-                if (revealed && isCorrect)
-                  const Icon(
-                    Icons.check_circle_rounded,
-                    color: AppColors.emerald,
-                    size: 20,
-                  )
-                else if (revealed && isSelected && !isCorrect)
-                  const Icon(
-                    Icons.cancel_rounded,
-                    color: AppColors.coral,
-                    size: 20,
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          country.nameTr,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: textColor,
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
+                            height: 1.2,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Seçenek ${index + 1}',
+                          style: const TextStyle(
+                            color: AppColors.textSecondary,
+                            fontSize: 10.5,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-              ],
+                  if (revealed && isCorrect)
+                    const Icon(
+                      Icons.check_circle_rounded,
+                      color: AppColors.emerald,
+                      size: 20,
+                    )
+                  else if (revealed && isSelected && !isCorrect)
+                    const Icon(
+                      Icons.cancel_rounded,
+                      color: AppColors.coral,
+                      size: 20,
+                    ),
+                ],
+              ),
             ),
           ),
         );

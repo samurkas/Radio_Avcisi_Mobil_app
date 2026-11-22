@@ -13,6 +13,7 @@ class StorageService {
   static const _kBestMap = 'best_map_score';
   static const _kBestEndless = 'best_endless_streak';
   static const _kTotalGames = 'total_games_played';
+  static const _kTotalRounds = 'total_rounds_played';
   static const _kTotalCorrect = 'total_correct_guesses';
   static const _kVolume = 'audio_volume';
   static const _kHaptics = 'haptics_enabled';
@@ -41,6 +42,7 @@ class StorageService {
       bestMapScore: prefs.getInt(_kBestMap) ?? 0,
       bestEndlessStreak: prefs.getInt(_kBestEndless) ?? 0,
       totalGamesPlayed: prefs.getInt(_kTotalGames) ?? 0,
+      totalRoundsPlayed: prefs.getInt(_kTotalRounds) ?? 0,
       totalCorrectGuesses: prefs.getInt(_kTotalCorrect) ?? 0,
       volume: prefs.getDouble(_kVolume) ?? 0.85,
       hapticsEnabled: prefs.getBool(_kHaptics) ?? true,
@@ -63,6 +65,10 @@ class StorageService {
 
     final correctCount = results.where((r) => r.isCorrect).length;
     await prefs.setInt(_kTotalGames, (prefs.getInt(_kTotalGames) ?? 0) + 1);
+    await prefs.setInt(
+      _kTotalRounds,
+      (prefs.getInt(_kTotalRounds) ?? 0) + results.length,
+    );
     await prefs.setInt(
       _kTotalCorrect,
       (prefs.getInt(_kTotalCorrect) ?? 0) + correctCount,
@@ -118,5 +124,15 @@ class StorageService {
   Future<void> saveHaptics(bool enabled) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_kHaptics, enabled);
+  }
+
+  Future<PlayerStats> resetStats() async {
+    final prefs = await SharedPreferences.getInstance();
+    final savedVolume = prefs.getDouble(_kVolume) ?? 0.85;
+    final savedHaptics = prefs.getBool(_kHaptics) ?? true;
+    await prefs.clear();
+    await prefs.setDouble(_kVolume, savedVolume);
+    await prefs.setBool(_kHaptics, savedHaptics);
+    return loadStats();
   }
 }

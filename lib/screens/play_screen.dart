@@ -31,7 +31,7 @@ class PlayScreen extends StatefulWidget {
   State<PlayScreen> createState() => _PlayScreenState();
 }
 
-class _PlayScreenState extends State<PlayScreen> {
+class _PlayScreenState extends State<PlayScreen> with WidgetsBindingObserver {
   static const int _fixedRounds = 5;
   static const int _endlessLives = 3;
 
@@ -39,6 +39,7 @@ class _PlayScreenState extends State<PlayScreen> {
   late final RadioAudioController _audioController;
   final StorageService _storage = StorageService();
   final FocusNode _keyboardFocusNode = FocusNode();
+  final ScrollController _scrollController = ScrollController();
 
   PreparedRound? _currentRound;
   RoundResult? _currentResult;
@@ -56,6 +57,8 @@ class _PlayScreenState extends State<PlayScreen> {
   bool _hintUsed = false;
   String? _hintText;
   bool _timeExpired = false;
+  bool _extendedTime = false;
+  bool _pausedByLifecycle = false;
   String? _loadError;
 
   Timer? _countdownTimer;
@@ -64,6 +67,7 @@ class _PlayScreenState extends State<PlayScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _queueService = StationQueueService(mode: widget.mode);
     _audioController = RadioAudioController();
     _audioController.setVolume(widget.initialStats.volume);
@@ -73,8 +77,31 @@ class _PlayScreenState extends State<PlayScreen> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive) {
+      if (_audioController.isPlaying) {
+        _pausedByLifecycle = true;
+        _audioController.pause();
+      }
+      _countdownTimer?.cancel();
+    } else if (state == AppLifecycleState.resumed) {
+      if (_pausedByLifecycle) {
+        _pausedByLifecycle = false;
+        _audioController.resume();
+      }
+      if (!_isLoadingRound && _currentResult == null && !_timeExpired) {
+        _startCountdown();
+      }
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _countdownTimer?.cancel();
+    unawaited(_storage.saveVolume(_audioController.volume));
+    _scrollController.dispose();
     _keyboardFocusNode.dispose();
     _audioController.dispose();
     _queueService.dispose();
@@ -88,6 +115,35 @@ class _PlayScreenState extends State<PlayScreen> {
     return _roundNumber >= _fixedRounds;
   }
 
+  Future<bool> _confirmExit() async {
+    final shouldLeave = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        title: const Text('Oyundan çıkılsın mı?'),
+        content: const Text(
+          'Mevcut oyun ilerlemen kaydedilmeyecek. Ana menüye dönmek istediğine emin misin?',
+          style: TextStyle(color: AppColors.textSecondary),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Devam Et'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.coral,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Çık'),
+          ),
+        ],
+      ),
+    );
+    return shouldLeave ?? false;
+  }
+
   Future<void> _loadNextRound() async {
     _countdownTimer?.cancel();
     setState(() {
@@ -98,6 +154,7 @@ class _PlayScreenState extends State<PlayScreen> {
       _hintUsed = false;
       _hintText = null;
       _timeExpired = false;
+      _extendedTime = false;
       _totalRoundTime = ScoringService.defaultRoundSeconds;
       _timeRemaining = ScoringService.defaultRoundSeconds;
       _dialSeed = 0.12 + Random().nextDouble() * 0.76;
@@ -176,11 +233,12 @@ class _PlayScreenState extends State<PlayScreen> {
   }
 
   void _onExtendTime() {
-    if (_currentResult != null) return;
+    if (_currentResult != null || _extendedTime) return;
     setState(() {
       _timeExpired = false;
+      _extendedTime = true;
       _timeRemaining = 10.0;
-      _totalRoundTime = 30.0; // Ek süre alınca hız bonusu düşer
+      _totalRoundTime = 10.0;
     });
     if (!_audioController.isPlaying) {
       _audioController.resume();
@@ -193,7 +251,11 @@ class _PlayScreenState extends State<PlayScreen> {
     if (round == null || _hintUsed || _currentResult != null) return;
 
     final tags = round.station.tags
-        .where((t) => !t.toLowerCase().contains(round.country.nameEn.toLowerCase()))
+        .where(
+          (t) =>
+              !t.toLowerCase().contains(round.country.nameEn.toLowerCase()) &&
+              !t.toLowerCase().contains(round.country.nameTr.toLowerCase()),
+        )
         .take(2)
         .toList();
 
@@ -233,6 +295,7 @@ class _PlayScreenState extends State<PlayScreen> {
       _timeRemaining = ScoringService.defaultRoundSeconds;
       _totalRoundTime = ScoringService.defaultRoundSeconds;
       _timeExpired = false;
+      _extendedTime = false;
       await _startPreparedRound(replacement);
     } catch (_) {
       if (!mounted) return;
@@ -254,6 +317,7 @@ class _PlayScreenState extends State<PlayScreen> {
       timeRemaining: _timeRemaining,
       totalTime: _totalRoundTime,
       usedHint: _hintUsed,
+      extendedTime: _extendedTime,
     );
 
     _finalizeRound(
@@ -326,6 +390,15 @@ class _PlayScreenState extends State<PlayScreen> {
         _livesRemaining = max(0, _livesRemaining - 1);
       }
     });
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scrollController.hasClients) return;
+      _scrollController.animateTo(
+        _scrollController.position.maxScrollExtent,
+        duration: const Duration(milliseconds: 350),
+        curve: Curves.easeOutCubic,
+      );
+    });
   }
 
   Future<void> _onNextOrFinish() async {
@@ -386,107 +459,128 @@ class _PlayScreenState extends State<PlayScreen> {
         ? 'Tur $_roundNumber'
         : 'Tur $_roundNumber / $_fixedRounds';
 
-    return KeyboardListener(
-      focusNode: _keyboardFocusNode,
-      autofocus: true,
-      onKeyEvent: _handleKeyEvent,
-      child: Scaffold(
-        appBar: AppBar(
-          title: Text('${widget.mode.labelTr} • $headerTitle'),
-          actions: [
-            if (widget.mode == GameMode.endless)
-              Padding(
-                padding: const EdgeInsets.only(right: 12),
-                child: Row(
-                  children: List.generate(
-                    _endlessLives,
-                    (i) => Icon(
-                      i < _livesRemaining
-                          ? Icons.favorite_rounded
-                          : Icons.favorite_border_rounded,
-                      color: i < _livesRemaining
-                          ? AppColors.coral
-                          : AppColors.textSecondary,
-                      size: 20,
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        final leave = await _confirmExit();
+        if (leave && mounted) {
+          await _audioController.stop();
+          if (mounted) Navigator.of(context).pop();
+        }
+      },
+      child: KeyboardListener(
+        focusNode: _keyboardFocusNode,
+        autofocus: true,
+        onKeyEvent: _handleKeyEvent,
+        child: Scaffold(
+          appBar: AppBar(
+            title: Text('${widget.mode.labelTr} • $headerTitle'),
+            actions: [
+              if (widget.mode == GameMode.endless)
+                Padding(
+                  padding: const EdgeInsets.only(right: 12),
+                  child: Row(
+                    children: List.generate(
+                      _endlessLives,
+                      (i) => Icon(
+                        i < _livesRemaining
+                            ? Icons.favorite_rounded
+                            : Icons.favorite_border_rounded,
+                        color: i < _livesRemaining
+                            ? AppColors.coral
+                            : AppColors.textSecondary,
+                        size: 20,
+                      ),
+                    ),
+                  ),
+                )
+              else
+                Center(
+                  child: Padding(
+                    padding: const EdgeInsets.only(right: 16),
+                    child: Text(
+                      '$_totalPoints P',
+                      style: const TextStyle(
+                        color: AppColors.amber,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 15,
+                      ),
                     ),
                   ),
                 ),
-              )
-            else
-              Center(
-                child: Padding(
-                  padding: const EdgeInsets.only(right: 16),
-                  child: Text(
-                    '$_totalPoints P',
-                    style: const TextStyle(
-                      color: AppColors.amber,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 15,
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
-        body: SafeArea(
-          child: _loadError != null
-              ? _ErrorView(message: _loadError!, onRetry: _loadNextRound)
-              : ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                  children: [
-                    RadioPlayerCard(
-                      audioController: _audioController,
-                      timeRemaining: _timeRemaining,
-                      totalTime: _totalRoundTime,
-                      dialSeed: _dialSeed,
-                      hintUsed: _hintUsed,
-                      hintText: _hintText,
-                      canInteract: !_isLoadingRound && _currentResult == null,
-                      timeExpired: _timeExpired,
-                      onUseHint: _onUseHint,
-                      onExtendTime: _onExtendTime,
-                      onSkipBroken: () => _skipBrokenStation(),
-                      onTogglePlayPause: () {
-                        if (_audioController.isPlaying) {
-                          _audioController.pause();
-                        } else {
-                          _audioController.resume();
-                        }
-                      },
-                    ),
-                    const SizedBox(height: 16),
-                    if (_isLoadingRound || round == null)
-                      const _TuningPlaceholder()
-                    else ...[
-                      if (widget.mode == GameMode.map)
-                        WorldMapPicker(
-                          revealed: _currentResult != null,
-                          enabled: !_isLoadingRound,
-                          actualLocation:
-                              LatLng(round.station.lat, round.station.lng),
-                          actualCountry: round.country,
-                          onSubmitGuess: _onSubmitMapGuess,
-                        )
-                      else
-                        ChoiceGrid(
-                          choices: round.choices,
-                          selectedCountry: _selectedChoice,
-                          correctCountry: round.country,
-                          revealed: _currentResult != null,
-                          enabled: !_isLoadingRound,
-                          onSelect: _onSelectChoice,
+            ],
+          ),
+          body: SafeArea(
+            child: _loadError != null
+                ? _ErrorView(message: _loadError!, onRetry: _loadNextRound)
+                : ListView(
+                    controller: _scrollController,
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+                    children: [
+                      if (widget.mode != GameMode.endless) ...[
+                        _RoundProgressBar(
+                          totalRounds: _fixedRounds,
+                          currentRound: _roundNumber,
+                          results: _results,
                         ),
-                      if (_currentResult != null) ...[
-                        const SizedBox(height: 16),
-                        RoundRevealCard(
-                          result: _currentResult!,
-                          isLastRound: _isLastRound,
-                          onNext: _onNextOrFinish,
-                        ),
+                        const SizedBox(height: 12),
+                      ],
+                      RadioPlayerCard(
+                        audioController: _audioController,
+                        timeRemaining: _timeRemaining,
+                        totalTime: _totalRoundTime,
+                        dialSeed: _dialSeed,
+                        hintUsed: _hintUsed,
+                        hintText: _hintText,
+                        canInteract: !_isLoadingRound && _currentResult == null,
+                        timeExpired: _timeExpired,
+                        extendedTime: _extendedTime,
+                        onUseHint: _onUseHint,
+                        onExtendTime: _onExtendTime,
+                        onSkipBroken: () => _skipBrokenStation(),
+                        onTogglePlayPause: () {
+                          if (_audioController.isPlaying) {
+                            _audioController.pause();
+                          } else {
+                            _audioController.resume();
+                          }
+                        },
+                      ),
+                      const SizedBox(height: 16),
+                      if (_isLoadingRound || round == null)
+                        const _TuningPlaceholder()
+                      else ...[
+                        if (widget.mode == GameMode.map)
+                          WorldMapPicker(
+                            revealed: _currentResult != null,
+                            enabled: !_isLoadingRound,
+                            actualLocation:
+                                LatLng(round.station.lat, round.station.lng),
+                            actualCountry: round.country,
+                            onSubmitGuess: _onSubmitMapGuess,
+                          )
+                        else
+                          ChoiceGrid(
+                            choices: round.choices,
+                            selectedCountry: _selectedChoice,
+                            correctCountry: round.country,
+                            revealed: _currentResult != null,
+                            enabled: !_isLoadingRound,
+                            onSelect: _onSelectChoice,
+                          ),
+                        if (_currentResult != null) ...[
+                          const SizedBox(height: 16),
+                          RoundRevealCard(
+                            result: _currentResult!,
+                            isLastRound: _isLastRound,
+                            onNext: _onNextOrFinish,
+                          ),
+                        ],
                       ],
                     ],
-                  ],
-                ),
+                  ),
+          ),
         ),
       ),
     );
@@ -579,6 +673,47 @@ class _ErrorView extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _RoundProgressBar extends StatelessWidget {
+  final int totalRounds;
+  final int currentRound;
+  final List<RoundResult> results;
+
+  const _RoundProgressBar({
+    required this.totalRounds,
+    required this.currentRound,
+    required this.results,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: List.generate(totalRounds, (index) {
+        Color color = AppColors.border;
+        if (index < results.length) {
+          final r = results[index];
+          color = (r.isCorrect || r.points >= 600)
+              ? AppColors.emerald
+              : AppColors.coral;
+        } else if (index == currentRound - 1) {
+          color = AppColors.amber;
+        }
+
+        return Expanded(
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 250),
+            height: 6,
+            margin: EdgeInsets.only(right: index == totalRounds - 1 ? 0 : 6),
+            decoration: BoxDecoration(
+              color: color,
+              borderRadius: BorderRadius.circular(6),
+            ),
+          ),
+        );
+      }),
     );
   }
 }

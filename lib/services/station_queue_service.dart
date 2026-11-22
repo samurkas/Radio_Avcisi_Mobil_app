@@ -43,6 +43,10 @@ class StationQueueService {
         this.sessionDate,
         count: 5,
       );
+      // Günlük planlı ülkelerin yedek seçimde çakışmaması için işaretle
+      for (final c in _plannedCountries) {
+        _usedCountryCodes.add(c.code);
+      }
     } else {
       _plannedCountries = <CountryMeta>[];
     }
@@ -50,7 +54,6 @@ class StationQueueService {
 
   int get bufferedCount => _buffer.length;
 
-  /// İlk turu hazırlar ve hemen arka planda sonraki turu tampona doldurmaya başlar.
   Future<PreparedRound> fetchNextRound() async {
     if (_buffer.isNotEmpty) {
       final next = _buffer.removeFirst();
@@ -63,14 +66,11 @@ class StationQueueService {
     return prepared;
   }
 
-  /// Oynatma sırasında bozulan veya sessiz kalan yayını kara listeye alır ve
-  /// yeni bir doğrulanmış istasyon döndürür.
   Future<PreparedRound> reportBrokenAndGetReplacement(
     PreparedRound brokenRound,
   ) async {
     _failedStreamUrls.add(brokenRound.station.streamUrl);
 
-    // Önce aynı ülke için başka bir canlı istasyon bulmayı dene
     final sameCountryReplacement = await _findVerifiedStationForCountry(
       brokenRound.country,
     );
@@ -82,7 +82,6 @@ class StationQueueService {
       );
     }
 
-    // Aynı ülkede bulunamazsa kuyruktaki sonraki hazır tura geç
     return fetchNextRound();
   }
 
@@ -127,7 +126,6 @@ class StationQueueService {
       _consecutiveFailures++;
     }
 
-    // Ardışık 6 başarısızlıktan sonra güvenli yedek havuza düş
     _consecutiveFailures = 0;
     return _pickFallbackRound();
   }
@@ -158,7 +156,6 @@ class StationQueueService {
 
     if (candidates.isEmpty) return null;
 
-    // En fazla 5 adayı 2 saniyelik doğrulamadan geçir
     final maxChecks = min(5, candidates.length);
     for (int i = 0; i < maxChecks; i++) {
       final candidate = candidates[i];
@@ -190,7 +187,6 @@ class StationQueueService {
       }
     }
 
-    // Son çare: doğrudan sıradaki fallback istasyonu döndür
     final station =
         kFallbackStations[_fallbackCursor % kFallbackStations.length];
     _fallbackCursor++;

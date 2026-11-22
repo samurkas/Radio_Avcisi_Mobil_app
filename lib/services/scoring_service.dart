@@ -12,18 +12,21 @@ class ScoringService {
 
   /// 4 Şıklı Mod Puanlaması:
   /// P = max(100, 600 + 400 * (t_kalan / t_toplam) - H)
+  /// Ek süre (+10 sn) alındıysa hız bonusu 0 olarak hesaplanır.
   static int calculateChoiceScore({
     required bool isCorrect,
     required double timeRemaining,
     double totalTime = defaultRoundSeconds,
     bool usedHint = false,
+    bool extendedTime = false,
   }) {
     if (!isCorrect) return 0;
 
-    final clampedRatio = (timeRemaining / totalTime).clamp(0.0, 1.0);
-    final penalty = usedHint ? hintPenalty : 0;
-    final raw = (baseCorrectPoints + (maxSpeedBonus * clampedRatio) - penalty)
-        .round();
+    final double speedBonus = extendedTime
+        ? 0.0
+        : maxSpeedBonus * (timeRemaining / totalTime).clamp(0.0, 1.0);
+    final int penalty = usedHint ? hintPenalty : 0;
+    final int raw = (baseCorrectPoints + speedBonus - penalty).round();
     return max(minCorrectPoints, raw);
   }
 
@@ -58,7 +61,6 @@ class ScoringService {
     return max(0, baseScore - hintPenalty);
   }
 
-  /// Haritada tıklanan koordinata en yakın ülkeyi bulur.
   static CountryMeta findNearestCountry(double lat, double lng) {
     CountryMeta nearest = kCuratedCountries.first;
     double bestDist = double.infinity;
@@ -73,7 +75,6 @@ class ScoringService {
     return nearest;
   }
 
-  /// Paylaşılabilir Wordle tarzı emoji özet metni üretir.
   static String buildShareSummary({
     required GameMode mode,
     required List<RoundResult> results,
@@ -81,14 +82,7 @@ class ScoringService {
     int? challengeNumber,
     int? dailyStreak,
   }) {
-    final buffer = StringBuffer();
-    if (mode == GameMode.daily && challengeNumber != null) {
-      buffer.writeln('📻 Radyo Avcısı — Günlük Av #$challengeNumber');
-    } else {
-      buffer.writeln('📻 Radyo Avcısı — ${mode.labelTr}');
-    }
-
-    final emojis = results.map((r) {
+    final outcomes = results.map((r) {
       if (mode == GameMode.map) {
         if (r.points >= 800) return '🟢';
         if (r.points >= 400) return '🟡';
@@ -97,12 +91,36 @@ class ScoringService {
       return r.isCorrect ? '🟢' : '🔴';
     }).join();
 
-    buffer.writeln('$emojis | ${_formatThousands(totalPoints)} Puan');
+    return buildShareSummaryFromEmojis(
+      mode: mode,
+      emojiBar: outcomes,
+      totalPoints: totalPoints,
+      challengeNumber: challengeNumber,
+      dailyStreak: dailyStreak,
+      correctCount: results.where((r) => r.isCorrect).length,
+    );
+  }
+
+  static String buildShareSummaryFromEmojis({
+    required GameMode mode,
+    required String emojiBar,
+    required int totalPoints,
+    int? challengeNumber,
+    int? dailyStreak,
+    int? correctCount,
+  }) {
+    final buffer = StringBuffer();
+    if (mode == GameMode.daily && challengeNumber != null) {
+      buffer.writeln('📻 Radyo Avcısı — Günlük Av #$challengeNumber');
+    } else {
+      buffer.writeln('📻 Radyo Avcısı — ${mode.labelTr}');
+    }
+
+    buffer.writeln('$emojiBar | ${_formatThousands(totalPoints)} Puan');
 
     if (mode == GameMode.daily && dailyStreak != null && dailyStreak > 0) {
       buffer.writeln('🔥 Seri: $dailyStreak Gün');
-    } else if (mode == GameMode.endless) {
-      final correctCount = results.where((r) => r.isCorrect).length;
+    } else if (mode == GameMode.endless && correctCount != null) {
       buffer.writeln('🎧 Doğru Tahmin: $correctCount');
     }
 

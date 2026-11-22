@@ -43,6 +43,9 @@ class _FrequencyVisualizerState extends State<FrequencyVisualizer>
 
   @override
   Widget build(BuildContext context) {
+    final freqMhz = (87.5 + widget.dialProgress.clamp(0.0, 1.0) * 20.5)
+        .toStringAsFixed(1);
+
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -60,19 +63,19 @@ class _FrequencyVisualizerState extends State<FrequencyVisualizer>
               ),
               const Spacer(),
               Text(
-                widget.isTuning ? 'TARANIYOR...' : 'BİLİNMEYEN FREKANS',
+                widget.isTuning ? 'FREKANS ARANIYOR...' : '$freqMhz MHz • GİZLİ',
                 style: const TextStyle(
                   color: AppColors.amber,
                   fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 1.4,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1.2,
                 ),
               ),
             ],
           ),
           const SizedBox(height: 16),
           SizedBox(
-            height: 64,
+            height: 62,
             child: AnimatedBuilder(
               animation: _controller,
               builder: (context, _) {
@@ -85,13 +88,12 @@ class _FrequencyVisualizerState extends State<FrequencyVisualizer>
                         ? (0.35 + 0.65 * widget.volume)
                         : (widget.isTuning ? 0.3 : 0.08),
                   ),
-                  size: const Size(double.infinity, 64),
+                  size: const Size(double.infinity, 62),
                 );
               },
             ),
           ),
           const SizedBox(height: 12),
-          // Retro analog radyo kadranı çizgisi
           SizedBox(
             height: 22,
             child: CustomPaint(
@@ -118,7 +120,7 @@ class _LiveIndicator extends StatelessWidget {
         : (isTuning ? AppColors.amber : AppColors.textSecondary);
     final String label = isPlaying
         ? 'CANLI'
-        : (isTuning ? 'BAĞLANIYOR' : 'BEKLEMEDE');
+        : (isTuning ? 'BAĞLANIYOR' : 'DURAKLATILDI');
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -170,7 +172,7 @@ class _EqualizerPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     const int barCount = 28;
-    final double gap = 4.0;
+    const double gap = 4.0;
     final double barWidth = (size.width - (barCount - 1) * gap) / barCount;
     final double centerY = size.height / 2;
 
@@ -198,9 +200,7 @@ class _EqualizerPainter extends CustomPainter {
       final paint = Paint()
         ..color = isPlaying
             ? Color.lerp(AppColors.amber, AppColors.emerald, norm * 0.45)!
-            : (isTuning
-                ? AppColors.amber.withAlpha(150)
-                : AppColors.border);
+            : (isTuning ? AppColors.amber.withAlpha(150) : AppColors.border);
 
       canvas.drawRRect(rect, paint);
     }

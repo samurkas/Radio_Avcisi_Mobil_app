@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:radyo_avcisi/data/countries.dart';
 import 'package:radyo_avcisi/data/fallback_stations.dart';
+import 'package:radyo_avcisi/data/language_labels.dart';
 import 'package:radyo_avcisi/models/game_models.dart';
 import 'package:radyo_avcisi/services/distractor_service.dart';
 import 'package:radyo_avcisi/services/radio_browser_service.dart';
@@ -81,8 +82,8 @@ void main() {
     });
   });
 
-  group('Faz 4 & 5 — Puanlama, Haversine ve Paylaşım Özeti', () {
-    test('4 şıklı puan formülü şartnameye birebir uymalı', () {
+  group('Faz 4 & 5 — Puanlama, Dil Çevirisi ve Paylaşım Özeti', () {
+    test('4 şıklı puan formülü ve ek süre hız bonusu koruması doğru çalışmalı', () {
       expect(
         ScoringService.calculateChoiceScore(isCorrect: false, timeRemaining: 15),
         0,
@@ -102,15 +103,20 @@ void main() {
       expect(
         ScoringService.calculateChoiceScore(
           isCorrect: true,
-          timeRemaining: 0,
-          usedHint: true,
+          timeRemaining: 9,
+          extendedTime: true,
         ),
-        350,
+        600,
       );
     });
 
+    test('Dil etiketleri Türkçeye düzgün çevrilmeli', () {
+      expect(localizeLanguageTr('french'), 'Fransızca');
+      expect(localizeLanguageTr('german, english'), 'Almanca, İngilizce');
+      expect(localizeLanguageTr(''), '');
+    });
+
     test('Haversine mesafesi ve harita puanı doğru hesaplanmalı', () {
-      // İstanbul - Ankara yaklaşık 350 km
       final dist = ScoringService.haversineDistanceKm(
         41.0082,
         28.9784,

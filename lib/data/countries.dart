@@ -35,7 +35,7 @@ const List<CountryMeta> kCuratedCountries = [
   CountryMeta(code: 'AZ', nameTr: 'Azerbaycan', nameEn: 'Azerbaijan', continent: Continent.asia, flag: '🇦🇿', lat: 40.14, lng: 47.57),
   CountryMeta(code: 'IL', nameTr: 'İsrail', nameEn: 'Israel', continent: Continent.asia, flag: '🇮🇱', lat: 31.04, lng: 34.85),
   CountryMeta(code: 'LB', nameTr: 'Lübnan', nameEn: 'Lebanon', continent: Continent.asia, flag: '🇱🇧', lat: 33.85, lng: 35.86),
-  CountryMeta(code: 'AE', nameTr: 'Birleşik Arap Emirlikleri', nameEn: 'United Arab Emirates', continent: Continent.asia, flag: '🇦🇪', lat: 23.42, lng: 53.84),
+  CountryMeta(code: 'AE', nameTr: 'B.A.E.', nameEn: 'United Arab Emirates', continent: Continent.asia, flag: '🇦🇪', lat: 23.42, lng: 53.84),
 
   // Afrika (10)
   CountryMeta(code: 'EG', nameTr: 'Mısır', nameEn: 'Egypt', continent: Continent.africa, flag: '🇪🇬', lat: 26.82, lng: 30.80),
@@ -55,7 +55,7 @@ const List<CountryMeta> kCuratedCountries = [
   CountryMeta(code: 'MX', nameTr: 'Meksika', nameEn: 'Mexico', continent: Continent.northAmerica, flag: '🇲🇽', lat: 23.63, lng: -102.55),
   CountryMeta(code: 'CU', nameTr: 'Küba', nameEn: 'Cuba', continent: Continent.northAmerica, flag: '🇨🇺', lat: 21.52, lng: -77.78),
   CountryMeta(code: 'JM', nameTr: 'Jamaika', nameEn: 'Jamaica', continent: Continent.northAmerica, flag: '🇯🇲', lat: 18.10, lng: -77.29),
-  CountryMeta(code: 'DO', nameTr: 'Dominik Cumhuriyeti', nameEn: 'Dominican Republic', continent: Continent.northAmerica, flag: '🇩🇴', lat: 18.73, lng: -70.16),
+  CountryMeta(code: 'DO', nameTr: 'Dominik Cum.', nameEn: 'Dominican Republic', continent: Continent.northAmerica, flag: '🇩🇴', lat: 18.73, lng: -70.16),
   CountryMeta(code: 'CR', nameTr: 'Kosta Rika', nameEn: 'Costa Rica', continent: Continent.northAmerica, flag: '🇨🇷', lat: 9.74, lng: -83.75),
 
   // Güney Amerika (8)

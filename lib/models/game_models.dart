@@ -178,6 +178,7 @@ class PlayerStats {
   final int bestMapScore;
   final int bestEndlessStreak;
   final int totalGamesPlayed;
+  final int totalRoundsPlayed;
   final int totalCorrectGuesses;
   final double volume;
   final bool hapticsEnabled;
@@ -190,9 +191,15 @@ class PlayerStats {
     required this.bestMapScore,
     required this.bestEndlessStreak,
     required this.totalGamesPlayed,
+    required this.totalRoundsPlayed,
     required this.totalCorrectGuesses,
     required this.volume,
     required this.hapticsEnabled,
     this.todayDaily,
   });
+
+  int get accuracyPercent {
+    if (totalRoundsPlayed <= 0) return 0;
+    return ((totalCorrectGuesses / totalRoundsPlayed) * 100).round().clamp(0, 100);
+  }
 }

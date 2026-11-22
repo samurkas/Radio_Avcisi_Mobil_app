@@ -13,8 +13,6 @@ class StreamValidatorService {
         lower.contains('application/octet-stream');
   }
 
-  /// 2 saniyelik kesin zaman aşımıyla akışın gerçekten HTTP 200 döndüğünü,
-  /// ses içeriği taşıdığını ve ilk veri paketini gönderdiğini doğrular.
   Future<bool> validateStream(String url) async {
     final uri = Uri.tryParse(url);
     if (uri == null || uri.scheme.toLowerCase() != 'https') {
@@ -27,7 +25,7 @@ class StreamValidatorService {
     try {
       final request = http.Request('GET', uri);
       request.headers.addAll(const {
-        'User-Agent': 'RadyoAvcisi/1.0 (StreamHealthCheck)',
+        'User-Agent': 'RadyoAvcisi/1.1 (StreamHealthCheck)',
         'Accept': 'audio/*, application/ogg;q=0.9, */*;q=0.1',
         'Icy-MetaData': '0',
       });

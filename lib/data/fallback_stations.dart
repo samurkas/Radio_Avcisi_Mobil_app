@@ -93,7 +93,7 @@ const List<VerifiedStation> kFallbackStations = [
     lng: -0.1276,
   ),
   VerifiedStation(
-    stationUuid: 'fallback-tr-kralpop',
+    stationUuid: 'fallback-tr-powerturk',
     name: 'PowerTürk FM',
     streamUrl: 'https://live.powerapp.com.tr/powerturk/mpeg/icecast.audio',
     countryCode: 'TR',

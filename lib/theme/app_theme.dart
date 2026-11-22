@@ -12,6 +12,7 @@ class AppColors {
   static const Color emeraldSoft = Color(0x2E10B981);
   static const Color coral = Color(0xFFEF4444);
   static const Color coralSoft = Color(0x2EEF4444);
+  static const Color sky = Color(0xFF38BDF8);
 
   static const Color textPrimary = Color(0xFFF8FAFC);
   static const Color textSecondary = Color(0xFF94A3B8);
@@ -35,6 +36,18 @@ class AppTheme {
         foregroundColor: AppColors.textPrimary,
         elevation: 0,
         centerTitle: true,
+        titleTextStyle: TextStyle(
+          color: AppColors.textPrimary,
+          fontSize: 17,
+          fontWeight: FontWeight.w800,
+          letterSpacing: 0.3,
+        ),
+      ),
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: AppColors.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
       ),
       snackBarTheme: const SnackBarThemeData(
         backgroundColor: AppColors.surfaceElevated,

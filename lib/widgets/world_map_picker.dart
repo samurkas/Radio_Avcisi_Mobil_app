@@ -27,6 +27,7 @@ class WorldMapPicker extends StatefulWidget {
 }
 
 class _WorldMapPickerState extends State<WorldMapPicker> {
+  final MapController _mapController = MapController();
   LatLng? _pickedPoint;
   CountryMeta? _nearestCountry;
 
@@ -36,6 +37,28 @@ class _WorldMapPickerState extends State<WorldMapPicker> {
     if (oldWidget.revealed && !widget.revealed) {
       _pickedPoint = null;
       _nearestCountry = null;
+      _mapController.move(const LatLng(24.0, 14.0), 1.65);
+    } else if (!oldWidget.revealed &&
+        widget.revealed &&
+        widget.actualLocation != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        if (_pickedPoint != null) {
+          final bounds = LatLngBounds.fromPoints([
+            _pickedPoint!,
+            widget.actualLocation!,
+          ]);
+          _mapController.fitCamera(
+            CameraFit.bounds(
+              bounds: bounds,
+              padding: const EdgeInsets.all(42),
+              maxZoom: 5.5,
+            ),
+          );
+        } else {
+          _mapController.move(widget.actualLocation!, 4.0);
+        }
+      });
     }
   }
 
@@ -48,8 +71,8 @@ class _WorldMapPickerState extends State<WorldMapPicker> {
       markers.add(
         Marker(
           point: _pickedPoint!,
-          width: 36,
-          height: 36,
+          width: 38,
+          height: 38,
           child: const Icon(
             Icons.location_on_rounded,
             color: AppColors.amber,
@@ -63,12 +86,19 @@ class _WorldMapPickerState extends State<WorldMapPicker> {
       markers.add(
         Marker(
           point: widget.actualLocation!,
-          width: 38,
-          height: 38,
-          child: const Icon(
-            Icons.radio_rounded,
-            color: AppColors.emerald,
-            size: 32,
+          width: 40,
+          height: 40,
+          child: Container(
+            decoration: BoxDecoration(
+              color: AppColors.emerald.withAlpha(55),
+              shape: BoxShape.circle,
+              border: Border.all(color: AppColors.emerald, width: 2),
+            ),
+            child: const Icon(
+              Icons.radio_rounded,
+              color: AppColors.emerald,
+              size: 22,
+            ),
           ),
         ),
       );
@@ -88,16 +118,18 @@ class _WorldMapPickerState extends State<WorldMapPicker> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Container(
-          height: 255,
+          height: 260,
           decoration: BoxDecoration(
+            color: const Color(0xFF0E1726),
             borderRadius: BorderRadius.circular(18),
             border: Border.all(color: AppColors.border),
           ),
           clipBehavior: Clip.antiAlias,
           child: FlutterMap(
+            mapController: _mapController,
             options: MapOptions(
               initialCenter: const LatLng(24.0, 14.0),
-              initialZoom: 1.7,
+              initialZoom: 1.65,
               minZoom: 1.2,
               maxZoom: 8.0,
               onTap: (_, point) {
@@ -113,17 +145,11 @@ class _WorldMapPickerState extends State<WorldMapPicker> {
               },
             ),
             children: [
-              ColorFiltered(
-                colorFilter: const ColorFilter.matrix(<double>[
-                  -0.75, 0, 0, 0, 215,
-                  0, -0.75, 0, 0, 222,
-                  0, 0, -0.75, 0, 235,
-                  0, 0, 0, 1, 0,
-                ]),
-                child: TileLayer(
-                  urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                  userAgentPackageName: 'com.radyoavcisi.app',
-                ),
+              TileLayer(
+                urlTemplate:
+                    'https://basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png',
+                retinaMode: true,
+                userAgentPackageName: 'com.radyoavcisi.app',
               ),
               if (polylines.isNotEmpty) PolylineLayer(polylines: polylines),
               if (markers.isNotEmpty) MarkerLayer(markers: markers),

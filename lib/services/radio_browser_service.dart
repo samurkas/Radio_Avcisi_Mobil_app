@@ -33,7 +33,6 @@ class RadioBrowserService {
 
   RadioBrowserService({http.Client? client}) : _client = client ?? http.Client();
 
-  /// URL ve kodek ön filtresi (yalnızca HTTPS + doğrudan çalınabilir formatlar).
   static bool isCandidateStationEligible(Map<String, dynamic> raw) {
     final url = (raw['url_resolved'] as String? ?? '').trim();
     if (!url.toLowerCase().startsWith('https://')) return false;
@@ -56,7 +55,6 @@ class RadioBrowserService {
     return true;
   }
 
-  /// Belirli bir ülke için en popüler canlı HTTPS istasyon adaylarını çeker.
   Future<List<VerifiedStation>> fetchCandidateStationsForCountry(
     CountryMeta country, {
     int limit = 18,
@@ -73,7 +71,7 @@ class RadioBrowserService {
         final response = await _client.get(
           uri,
           headers: const {
-            'User-Agent': 'RadyoAvcisi/1.0 (Flutter Mobile App)',
+            'User-Agent': 'RadyoAvcisi/1.1 (Flutter Mobile App)',
             'Accept': 'application/json',
           },
         ).timeout(const Duration(seconds: 4));

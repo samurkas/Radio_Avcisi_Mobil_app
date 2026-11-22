@@ -1,0 +1,25 @@
+name: radyo_avcisi
+description: Ses odakli canli dunya radyosu tahmin oyunu (Sesli GeoGuessr).
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.3.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  http: ^1.2.2
+  just_audio: ^0.9.40
+  shared_preferences: ^2.3.2
+  share_plus: ^10.0.2
+  flutter_map: ^7.0.2
+  latlong2: ^0.9.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true

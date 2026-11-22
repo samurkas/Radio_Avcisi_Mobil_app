@@ -1,0 +1,584 @@
+import 'dart:async';
+import 'dart:math';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:latlong2/latlong.dart';
+
+import '../models/game_models.dart';
+import '../services/radio_audio_controller.dart';
+import '../services/scoring_service.dart';
+import '../services/station_queue_service.dart';
+import '../services/storage_service.dart';
+import '../theme/app_theme.dart';
+import '../widgets/choice_grid.dart';
+import '../widgets/radio_player_card.dart';
+import '../widgets/round_reveal_card.dart';
+import '../widgets/world_map_picker.dart';
+import 'summary_screen.dart';
+
+class PlayScreen extends StatefulWidget {
+  final GameMode mode;
+  final PlayerStats initialStats;
+
+  const PlayScreen({
+    super.key,
+    required this.mode,
+    required this.initialStats,
+  });
+
+  @override
+  State<PlayScreen> createState() => _PlayScreenState();
+}
+
+class _PlayScreenState extends State<PlayScreen> {
+  static const int _fixedRounds = 5;
+  static const int _endlessLives = 3;
+
+  late final StationQueueService _queueService;
+  late final RadioAudioController _audioController;
+  final StorageService _storage = StorageService();
+  final FocusNode _keyboardFocusNode = FocusNode();
+
+  PreparedRound? _currentRound;
+  RoundResult? _currentResult;
+  CountryMeta? _selectedChoice;
+  final List<RoundResult> _results = <RoundResult>[];
+
+  int _roundNumber = 1;
+  int _totalPoints = 0;
+  int _livesRemaining = _endlessLives;
+  double _timeRemaining = ScoringService.defaultRoundSeconds;
+  double _totalRoundTime = ScoringService.defaultRoundSeconds;
+  double _dialSeed = 0.35;
+
+  bool _isLoadingRound = true;
+  bool _hintUsed = false;
+  String? _hintText;
+  bool _timeExpired = false;
+  String? _loadError;
+
+  Timer? _countdownTimer;
+  int _autoRecoveryAttempts = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _queueService = StationQueueService(mode: widget.mode);
+    _audioController = RadioAudioController();
+    _audioController.setVolume(widget.initialStats.volume);
+    _audioController.onUnexpectedPlaybackFailure = _handleUnexpectedStreamDrop;
+
+    _loadNextRound();
+  }
+
+  @override
+  void dispose() {
+    _countdownTimer?.cancel();
+    _keyboardFocusNode.dispose();
+    _audioController.dispose();
+    _queueService.dispose();
+    super.dispose();
+  }
+
+  bool get _isLastRound {
+    if (widget.mode == GameMode.endless) {
+      return _livesRemaining <= 0;
+    }
+    return _roundNumber >= _fixedRounds;
+  }
+
+  Future<void> _loadNextRound() async {
+    _countdownTimer?.cancel();
+    setState(() {
+      _isLoadingRound = true;
+      _loadError = null;
+      _currentResult = null;
+      _selectedChoice = null;
+      _hintUsed = false;
+      _hintText = null;
+      _timeExpired = false;
+      _totalRoundTime = ScoringService.defaultRoundSeconds;
+      _timeRemaining = ScoringService.defaultRoundSeconds;
+      _dialSeed = 0.12 + Random().nextDouble() * 0.76;
+    });
+
+    try {
+      final prepared = await _queueService.fetchNextRound();
+      if (!mounted) return;
+
+      await _startPreparedRound(prepared);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _isLoadingRound = false;
+        _loadError =
+            'Canlı radyo istasyonlarına bağlanılamadı. İnternet bağlantını kontrol edip tekrar dene.';
+      });
+    }
+  }
+
+  Future<void> _startPreparedRound(PreparedRound prepared) async {
+    setState(() {
+      _currentRound = prepared;
+    });
+
+    final played = await _audioController.playStation(prepared.station);
+    if (!mounted) return;
+
+    if (!played && _autoRecoveryAttempts < 3) {
+      _autoRecoveryAttempts++;
+      final replacement =
+          await _queueService.reportBrokenAndGetReplacement(prepared);
+      if (!mounted) return;
+      await _startPreparedRound(replacement);
+      return;
+    }
+
+    _autoRecoveryAttempts = 0;
+    setState(() {
+      _isLoadingRound = false;
+    });
+
+    if (widget.initialStats.hapticsEnabled) {
+      HapticFeedback.selectionClick();
+    }
+    _startCountdown();
+  }
+
+  void _handleUnexpectedStreamDrop() {
+    if (!mounted || _isLoadingRound || _currentResult != null) return;
+    if (_autoRecoveryAttempts >= 2) return;
+    _autoRecoveryAttempts++;
+    _skipBrokenStation(silent: true);
+  }
+
+  void _startCountdown() {
+    _countdownTimer?.cancel();
+    _countdownTimer = Timer.periodic(const Duration(milliseconds: 100), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      if (_currentResult != null) {
+        timer.cancel();
+        return;
+      }
+
+      setState(() {
+        _timeRemaining = max(0.0, _timeRemaining - 0.1);
+        if (_timeRemaining <= 0.0) {
+          _timeExpired = true;
+          timer.cancel();
+        }
+      });
+    });
+  }
+
+  void _onExtendTime() {
+    if (_currentResult != null) return;
+    setState(() {
+      _timeExpired = false;
+      _timeRemaining = 10.0;
+      _totalRoundTime = 30.0; // Ek süre alınca hız bonusu düşer
+    });
+    if (!_audioController.isPlaying) {
+      _audioController.resume();
+    }
+    _startCountdown();
+  }
+
+  void _onUseHint() {
+    final round = _currentRound;
+    if (round == null || _hintUsed || _currentResult != null) return;
+
+    final tags = round.station.tags
+        .where((t) => !t.toLowerCase().contains(round.country.nameEn.toLowerCase()))
+        .take(2)
+        .toList();
+
+    final parts = <String>[
+      'Kıta: ${round.country.continent.labelTr}',
+      if (tags.isNotEmpty) 'Tarz: ${tags.join(', ')}',
+    ];
+
+    setState(() {
+      _hintUsed = true;
+      _hintText = parts.join('  •  ');
+    });
+  }
+
+  Future<void> _skipBrokenStation({bool silent = false}) async {
+    final round = _currentRound;
+    if (round == null || _currentResult != null || _isLoadingRound) return;
+
+    _countdownTimer?.cancel();
+    setState(() {
+      _isLoadingRound = true;
+    });
+
+    if (!silent && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Yeni canlı frekans aranıyor (puan kaybı yok)...'),
+          duration: Duration(seconds: 2),
+        ),
+      );
+    }
+
+    try {
+      final replacement =
+          await _queueService.reportBrokenAndGetReplacement(round);
+      if (!mounted) return;
+      _timeRemaining = ScoringService.defaultRoundSeconds;
+      _totalRoundTime = ScoringService.defaultRoundSeconds;
+      _timeExpired = false;
+      await _startPreparedRound(replacement);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _isLoadingRound = false;
+        _loadError = 'Frekans değiştirilemedi. Lütfen tekrar dene.';
+      });
+    }
+  }
+
+  void _onSelectChoice(CountryMeta guessed) {
+    final round = _currentRound;
+    if (round == null || _currentResult != null || _isLoadingRound) return;
+
+    _countdownTimer?.cancel();
+    final isCorrect = guessed == round.country;
+    final points = ScoringService.calculateChoiceScore(
+      isCorrect: isCorrect,
+      timeRemaining: _timeRemaining,
+      totalTime: _totalRoundTime,
+      usedHint: _hintUsed,
+    );
+
+    _finalizeRound(
+      RoundResult(
+        roundNumber: _roundNumber,
+        station: round.station,
+        correctCountry: round.country,
+        guessedCountry: guessed,
+        isCorrect: isCorrect,
+        timeRemaining: _timeRemaining,
+        usedHint: _hintUsed,
+        points: points,
+      ),
+      selectedChoice: guessed,
+    );
+  }
+
+  void _onSubmitMapGuess(LatLng point, CountryMeta nearestCountry) {
+    final round = _currentRound;
+    if (round == null || _currentResult != null || _isLoadingRound) return;
+
+    _countdownTimer?.cancel();
+    final distanceKm = ScoringService.haversineDistanceKm(
+      point.latitude,
+      point.longitude,
+      round.station.lat,
+      round.station.lng,
+    );
+
+    final exactCountryMatch =
+        nearestCountry == round.country || distanceKm <= 180.0;
+    final points = ScoringService.calculateMapScore(
+      distanceKm: distanceKm,
+      exactCountryMatch: exactCountryMatch,
+      usedHint: _hintUsed,
+    );
+
+    _finalizeRound(
+      RoundResult(
+        roundNumber: _roundNumber,
+        station: round.station,
+        correctCountry: round.country,
+        guessedCountry: nearestCountry,
+        guessedLat: point.latitude,
+        guessedLng: point.longitude,
+        isCorrect: exactCountryMatch,
+        distanceKm: distanceKm,
+        timeRemaining: _timeRemaining,
+        usedHint: _hintUsed,
+        points: points,
+      ),
+    );
+  }
+
+  void _finalizeRound(RoundResult result, {CountryMeta? selectedChoice}) {
+    if (widget.initialStats.hapticsEnabled) {
+      if (result.isCorrect) {
+        HapticFeedback.mediumImpact();
+      } else {
+        HapticFeedback.heavyImpact();
+      }
+    }
+
+    setState(() {
+      _selectedChoice = selectedChoice;
+      _currentResult = result;
+      _results.add(result);
+      _totalPoints += result.points;
+      if (widget.mode == GameMode.endless && !result.isCorrect) {
+        _livesRemaining = max(0, _livesRemaining - 1);
+      }
+    });
+  }
+
+  Future<void> _onNextOrFinish() async {
+    await _storage.saveVolume(_audioController.volume);
+
+    if (_isLastRound) {
+      await _audioController.stop();
+      final updated = await _storage.recordGameFinished(
+        mode: widget.mode,
+        results: _results,
+        totalPoints: _totalPoints,
+      );
+      if (!mounted) return;
+      await Navigator.of(context).pushReplacement(
+        MaterialPageRoute<void>(
+          builder: (_) => SummaryScreen(
+            mode: widget.mode,
+            results: _results,
+            totalPoints: _totalPoints,
+            updatedStats: updated,
+          ),
+        ),
+      );
+      return;
+    }
+
+    setState(() {
+      _roundNumber++;
+    });
+    await _loadNextRound();
+  }
+
+  void _handleKeyEvent(KeyEvent event) {
+    if (event is! KeyDownEvent) return;
+    if (widget.mode == GameMode.map || _currentResult != null || _isLoadingRound) {
+      return;
+    }
+    final round = _currentRound;
+    if (round == null) return;
+
+    final keyMap = {
+      LogicalKeyboardKey.digit1: 0,
+      LogicalKeyboardKey.digit2: 1,
+      LogicalKeyboardKey.digit3: 2,
+      LogicalKeyboardKey.digit4: 3,
+    };
+
+    final idx = keyMap[event.logicalKey];
+    if (idx != null && idx < round.choices.length) {
+      _onSelectChoice(round.choices[idx]);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final round = _currentRound;
+    final headerTitle = widget.mode == GameMode.endless
+        ? 'Tur $_roundNumber'
+        : 'Tur $_roundNumber / $_fixedRounds';
+
+    return KeyboardListener(
+      focusNode: _keyboardFocusNode,
+      autofocus: true,
+      onKeyEvent: _handleKeyEvent,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text('${widget.mode.labelTr} • $headerTitle'),
+          actions: [
+            if (widget.mode == GameMode.endless)
+              Padding(
+                padding: const EdgeInsets.only(right: 12),
+                child: Row(
+                  children: List.generate(
+                    _endlessLives,
+                    (i) => Icon(
+                      i < _livesRemaining
+                          ? Icons.favorite_rounded
+                          : Icons.favorite_border_rounded,
+                      color: i < _livesRemaining
+                          ? AppColors.coral
+                          : AppColors.textSecondary,
+                      size: 20,
+                    ),
+                  ),
+                ),
+              )
+            else
+              Center(
+                child: Padding(
+                  padding: const EdgeInsets.only(right: 16),
+                  child: Text(
+                    '$_totalPoints P',
+                    style: const TextStyle(
+                      color: AppColors.amber,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 15,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+        body: SafeArea(
+          child: _loadError != null
+              ? _ErrorView(message: _loadError!, onRetry: _loadNextRound)
+              : ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                  children: [
+                    RadioPlayerCard(
+                      audioController: _audioController,
+                      timeRemaining: _timeRemaining,
+                      totalTime: _totalRoundTime,
+                      dialSeed: _dialSeed,
+                      hintUsed: _hintUsed,
+                      hintText: _hintText,
+                      canInteract: !_isLoadingRound && _currentResult == null,
+                      timeExpired: _timeExpired,
+                      onUseHint: _onUseHint,
+                      onExtendTime: _onExtendTime,
+                      onSkipBroken: () => _skipBrokenStation(),
+                      onTogglePlayPause: () {
+                        if (_audioController.isPlaying) {
+                          _audioController.pause();
+                        } else {
+                          _audioController.resume();
+                        }
+                      },
+                    ),
+                    const SizedBox(height: 16),
+                    if (_isLoadingRound || round == null)
+                      const _TuningPlaceholder()
+                    else ...[
+                      if (widget.mode == GameMode.map)
+                        WorldMapPicker(
+                          revealed: _currentResult != null,
+                          enabled: !_isLoadingRound,
+                          actualLocation:
+                              LatLng(round.station.lat, round.station.lng),
+                          actualCountry: round.country,
+                          onSubmitGuess: _onSubmitMapGuess,
+                        )
+                      else
+                        ChoiceGrid(
+                          choices: round.choices,
+                          selectedCountry: _selectedChoice,
+                          correctCountry: round.country,
+                          revealed: _currentResult != null,
+                          enabled: !_isLoadingRound,
+                          onSelect: _onSelectChoice,
+                        ),
+                      if (_currentResult != null) ...[
+                        const SizedBox(height: 16),
+                        RoundRevealCard(
+                          result: _currentResult!,
+                          isLastRound: _isLastRound,
+                          onNext: _onNextOrFinish,
+                        ),
+                      ],
+                    ],
+                  ],
+                ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TuningPlaceholder extends StatelessWidget {
+  const _TuningPlaceholder();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 38, horizontal: 20),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: const Column(
+        children: [
+          SizedBox(
+            width: 30,
+            height: 30,
+            child: CircularProgressIndicator(
+              strokeWidth: 3,
+              color: AppColors.amber,
+            ),
+          ),
+          SizedBox(height: 14),
+          Text(
+            'Canlı dünya radyosu doğrulanıyor...',
+            style: TextStyle(
+              color: AppColors.textPrimary,
+              fontWeight: FontWeight.w700,
+              fontSize: 15,
+            ),
+          ),
+          SizedBox(height: 4),
+          Text(
+            'Yalnızca çalışan ve canlı yayınlar getirilir.',
+            style: TextStyle(
+              color: AppColors.textSecondary,
+              fontSize: 12,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ErrorView extends StatelessWidget {
+  final String message;
+  final VoidCallback onRetry;
+
+  const _ErrorView({required this.message, required this.onRetry});
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.wifi_off_rounded,
+              color: AppColors.coral,
+              size: 48,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 15,
+              ),
+            ),
+            const SizedBox(height: 18),
+            FilledButton.icon(
+              onPressed: onRetry,
+              icon: const Icon(Icons.refresh_rounded),
+              label: const Text('Tekrar Dene'),
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.amber,
+                foregroundColor: AppColors.background,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

@@ -20,6 +20,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   final StorageService _storage = StorageService();
   PlayerStats? _stats;
+  bool _openingGame = false;
 
   @override
   void initState() {
@@ -36,20 +37,26 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _startMode(GameMode mode) async {
-    final stats = _stats ?? await _storage.loadStats();
-    if (!mounted) return;
+    if (_openingGame) return;
+    _openingGame = true;
+    try {
+      final stats = await _storage.loadStats();
+      if (!mounted) return;
 
-    if (mode == GameMode.daily && stats.todayDaily != null) {
-      _showCompletedDailySheet(stats.todayDaily!, stats.dailyStreak);
-      return;
+      if (mode == GameMode.daily && stats.todayDaily != null) {
+        _showCompletedDailySheet(stats.todayDaily!, stats.dailyStreak);
+        return;
+      }
+
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => PlayScreen(mode: mode, initialStats: stats),
+        ),
+      );
+      await _refreshStats();
+    } finally {
+      _openingGame = false;
     }
-
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => PlayScreen(mode: mode, initialStats: stats),
-      ),
-    );
-    await _refreshStats();
   }
 
   void _showCompletedDailySheet(DailyCompletionRecord record, int streak) {

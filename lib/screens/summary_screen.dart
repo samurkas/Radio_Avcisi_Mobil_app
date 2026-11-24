@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../models/game_models.dart';
-import '../services/distractor_service.dart';
 import '../services/scoring_service.dart';
 import '../theme/app_theme.dart';
 
@@ -27,7 +26,7 @@ class SummaryScreen extends StatelessWidget {
       results: results,
       totalPoints: totalPoints,
       challengeNumber: mode == GameMode.daily
-          ? DistractorService.dailyChallengeNumber(DateTime.now())
+          ? updatedStats.todayDaily?.challengeNumber
           : null,
       dailyStreak: updatedStats.dailyStreak,
     );

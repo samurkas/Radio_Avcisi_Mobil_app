@@ -58,11 +58,13 @@ class _PlayScreenState extends State<PlayScreen> with WidgetsBindingObserver {
   String? _hintText;
   bool _timeExpired = false;
   bool _extendedTime = false;
-  bool _pausedByLifecycle = false;
+  bool _foreground = true;
+  bool _advancing = false;
+  final Set<String> _brokenUrls = {};
   String? _loadError;
 
   Timer? _countdownTimer;
-  int _autoRecoveryAttempts = 0;
+
 
   @override
   void initState() {
@@ -78,22 +80,8 @@ class _PlayScreenState extends State<PlayScreen> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.paused ||
-        state == AppLifecycleState.inactive) {
-      if (_audioController.isPlaying) {
-        _pausedByLifecycle = true;
-        _audioController.pause();
-      }
-      _countdownTimer?.cancel();
-    } else if (state == AppLifecycleState.resumed) {
-      if (_pausedByLifecycle) {
-        _pausedByLifecycle = false;
-        _audioController.resume();
-      }
-      if (!_isLoadingRound && _currentResult == null && !_timeExpired) {
-        _startCountdown();
-      }
-    }
+    _foreground = state == AppLifecycleState.resumed;
+    _audioController.setForeground(_foreground);
   }
 
   @override
@@ -145,6 +133,7 @@ class _PlayScreenState extends State<PlayScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _loadNextRound() async {
+    _brokenUrls.clear();
     _countdownTimer?.cancel();
     setState(() {
       _isLoadingRound = true;
@@ -161,7 +150,7 @@ class _PlayScreenState extends State<PlayScreen> with WidgetsBindingObserver {
     });
 
     try {
-      final prepared = await _queueService.fetchNextRound();
+      final prepared = _currentRound ?? await _queueService.fetchNextRound();
       if (!mounted) return;
 
       await _startPreparedRound(prepared);
@@ -183,16 +172,16 @@ class _PlayScreenState extends State<PlayScreen> with WidgetsBindingObserver {
     final played = await _audioController.playStation(prepared.station);
     if (!mounted) return;
 
-    if (!played && _autoRecoveryAttempts < 3) {
-      _autoRecoveryAttempts++;
-      final replacement =
-          await _queueService.reportBrokenAndGetReplacement(prepared);
-      if (!mounted) return;
-      await _startPreparedRound(replacement);
+    if (!played || _audioController.status == RadioPlaybackStatus.error) {
+      _brokenUrls.add(prepared.station.streamUrl);
+      if (_brokenUrls.length >= 4) throw StateError('Yayın başlatılamadı.');
+      final replacement = await _queueService.reportBrokenAndGetReplacement(
+        prepared, excludedUrls: _brokenUrls,
+      );
+      if (mounted) await _startPreparedRound(replacement);
       return;
     }
 
-    _autoRecoveryAttempts = 0;
     setState(() {
       _isLoadingRound = false;
     });
@@ -205,8 +194,7 @@ class _PlayScreenState extends State<PlayScreen> with WidgetsBindingObserver {
 
   void _handleUnexpectedStreamDrop() {
     if (!mounted || _isLoadingRound || _currentResult != null) return;
-    if (_autoRecoveryAttempts >= 2) return;
-    _autoRecoveryAttempts++;
+    if (_loadError != null || _timeExpired) return;
     _skipBrokenStation(silent: true);
   }
 
@@ -222,10 +210,12 @@ class _PlayScreenState extends State<PlayScreen> with WidgetsBindingObserver {
         return;
       }
 
+      if (!_foreground || !_audioController.isPlaying) return;
       setState(() {
         _timeRemaining = max(0.0, _timeRemaining - 0.1);
         if (_timeRemaining <= 0.0) {
           _timeExpired = true;
+          unawaited(_audioController.pause());
           timer.cancel();
         }
       });
@@ -272,7 +262,7 @@ class _PlayScreenState extends State<PlayScreen> with WidgetsBindingObserver {
 
   Future<void> _skipBrokenStation({bool silent = false}) async {
     final round = _currentRound;
-    if (round == null || _currentResult != null || _isLoadingRound) return;
+    if (round == null || _loadError != null || _currentResult != null || _isLoadingRound) return;
 
     _countdownTimer?.cancel();
     setState(() {
@@ -289,13 +279,20 @@ class _PlayScreenState extends State<PlayScreen> with WidgetsBindingObserver {
     }
 
     try {
-      final replacement =
-          await _queueService.reportBrokenAndGetReplacement(round);
+      await _audioController.stop();
+      if (!mounted) return;
+      _brokenUrls.add(round.station.streamUrl);
+      if (silent && _brokenUrls.length >= 4) throw StateError('Yayın kesildi.');
+      final replacement = await _queueService.reportBrokenAndGetReplacement(
+        round, excludedUrls: _brokenUrls,
+      );
       if (!mounted) return;
       _timeRemaining = ScoringService.defaultRoundSeconds;
       _totalRoundTime = ScoringService.defaultRoundSeconds;
       _timeExpired = false;
       _extendedTime = false;
+      _hintUsed = false;
+      _hintText = null;
       await _startPreparedRound(replacement);
     } catch (_) {
       if (!mounted) return;
@@ -308,7 +305,7 @@ class _PlayScreenState extends State<PlayScreen> with WidgetsBindingObserver {
 
   void _onSelectChoice(CountryMeta guessed) {
     final round = _currentRound;
-    if (round == null || _currentResult != null || _isLoadingRound) return;
+    if (round == null || _loadError != null || _currentResult != null || _isLoadingRound) return;
 
     _countdownTimer?.cancel();
     final isCorrect = guessed == round.country;
@@ -337,7 +334,7 @@ class _PlayScreenState extends State<PlayScreen> with WidgetsBindingObserver {
 
   void _onSubmitMapGuess(LatLng point, CountryMeta nearestCountry) {
     final round = _currentRound;
-    if (round == null || _currentResult != null || _isLoadingRound) return;
+    if (round == null || _loadError != null || _currentResult != null || _isLoadingRound) return;
 
     _countdownTimer?.cancel();
     final distanceKm = ScoringService.haversineDistanceKm(
@@ -373,6 +370,7 @@ class _PlayScreenState extends State<PlayScreen> with WidgetsBindingObserver {
   }
 
   void _finalizeRound(RoundResult result, {CountryMeta? selectedChoice}) {
+    unawaited(_audioController.pause());
     if (widget.initialStats.hapticsEnabled) {
       if (result.isCorrect) {
         HapticFeedback.mediumImpact();
@@ -402,33 +400,42 @@ class _PlayScreenState extends State<PlayScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _onNextOrFinish() async {
-    await _storage.saveVolume(_audioController.volume);
-
-    if (_isLastRound) {
-      await _audioController.stop();
-      final updated = await _storage.recordGameFinished(
-        mode: widget.mode,
-        results: _results,
-        totalPoints: _totalPoints,
-      );
+    if (_advancing || _currentResult == null) return;
+    _advancing = true;
+    try {
+      await _storage.saveVolume(_audioController.volume);
       if (!mounted) return;
-      await Navigator.of(context).pushReplacement(
-        MaterialPageRoute<void>(
-          builder: (_) => SummaryScreen(
-            mode: widget.mode,
-            results: _results,
-            totalPoints: _totalPoints,
-            updatedStats: updated,
-          ),
-        ),
-      );
-      return;
-    }
 
-    setState(() {
-      _roundNumber++;
-    });
-    await _loadNextRound();
+      if (_isLastRound) {
+        await _audioController.stop();
+        final updated = await _storage.recordGameFinished(
+          mode: widget.mode,
+          results: _results,
+          totalPoints: _totalPoints,
+          now: _queueService.sessionDate,
+        );
+        if (!mounted) return;
+        await Navigator.of(context).pushReplacement(
+          MaterialPageRoute<void>(
+            builder: (_) => SummaryScreen(
+              mode: widget.mode,
+              results: _results,
+              totalPoints: _totalPoints,
+              updatedStats: updated,
+            ),
+          ),
+        );
+        return;
+      }
+
+      setState(() {
+        _roundNumber++;
+        _currentRound = null;
+      });
+      await _loadNextRound();
+    } finally {
+      _advancing = false;
+    }
   }
 
   void _handleKeyEvent(KeyEvent event) {
@@ -466,7 +473,7 @@ class _PlayScreenState extends State<PlayScreen> with WidgetsBindingObserver {
         final leave = await _confirmExit();
         if (leave && mounted) {
           await _audioController.stop();
-          if (mounted) Navigator.of(context).pop();
+          if (context.mounted) Navigator.of(context).pop();
         }
       },
       child: KeyboardListener(
@@ -513,7 +520,7 @@ class _PlayScreenState extends State<PlayScreen> with WidgetsBindingObserver {
           ),
           body: SafeArea(
             child: _loadError != null
-                ? _ErrorView(message: _loadError!, onRetry: _loadNextRound)
+                ? _ErrorView(message: _loadError!, onRetry: () { if (!_isLoadingRound) _loadNextRound(); })
                 : ListView(
                     controller: _scrollController,
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),

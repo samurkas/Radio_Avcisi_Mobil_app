@@ -47,7 +47,7 @@ class SeededRandom {
 }
 
 class DistractorService {
-  static final DateTime _dailyEpoch = DateTime(2026, 11, 1);
+  static final DateTime _dailyEpoch = DateTime.utc(2026, 11, 1);
 
   static String formatDateKey(DateTime date) {
     final y = date.year.toString().padLeft(4, '0');
@@ -57,7 +57,7 @@ class DistractorService {
   }
 
   static int dailyChallengeNumber(DateTime date) {
-    final normalized = DateTime(date.year, date.month, date.day);
+    final normalized = DateTime.utc(date.year, date.month, date.day);
     final diff = normalized.difference(_dailyEpoch).inDays + 1;
     return diff < 1 ? 1 : diff;
   }

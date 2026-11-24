@@ -23,10 +23,20 @@ class RadioAudioController extends ChangeNotifier {
   StreamSubscription<PlayerState>? _playerStateSub;
   StreamSubscription<PlaybackEvent>? _playbackEventSub;
   Timer? _bufferingWatchdog;
+  bool _disposed = false;
+  bool _foreground = true;
+  bool _wantsPlayback = false;
+  int _source = 0;
   VoidCallback? onUnexpectedPlaybackFailure;
 
   RadioAudioController() {
     _playerStateSub = _player.playerStateStream.listen((state) {
+      if (_disposed) return;
+      if (state.processingState == ProcessingState.completed &&
+          _wantsPlayback) {
+        _fail('Canlı yayın sona erdi.');
+        return;
+      }
       if (state.playing && state.processingState == ProcessingState.ready) {
         _bufferingWatchdog?.cancel();
         _setStatus(RadioPlaybackStatus.playing);
@@ -44,10 +54,7 @@ class RadioAudioController extends ChangeNotifier {
     _playbackEventSub = _player.playbackEventStream.listen(
       (_) {},
       onError: (Object error, StackTrace _) {
-        _bufferingWatchdog?.cancel();
-        _lastError = error.toString();
-        _setStatus(RadioPlaybackStatus.error);
-        onUnexpectedPlaybackFailure?.call();
+        if (_wantsPlayback) _fail(error.toString());
       },
     );
   }
@@ -60,69 +67,86 @@ class RadioAudioController extends ChangeNotifier {
   String? get lastError => _lastError;
 
   void _startBufferingWatchdog() {
-    _bufferingWatchdog?.cancel();
+    if (_bufferingWatchdog?.isActive ?? false) return;
     _bufferingWatchdog = Timer(const Duration(seconds: 7), () {
-      if (_status == RadioPlaybackStatus.tuning) {
-        _lastError = 'Yayın zaman aşımına uğradı';
-        _setStatus(RadioPlaybackStatus.error);
-        onUnexpectedPlaybackFailure?.call();
+      if (_wantsPlayback && _status == RadioPlaybackStatus.tuning) {
+        _fail('Yayın zaman aşımına uğradı.');
       }
     });
   }
 
-  /// Akışı anti-spoiler kuralına uygun şekilde başlatır.
-  /// 3.5 saniye içinde bağlantı kurulmazsa false döndürür.
+  void _fail(String message) {
+    if (_disposed || !_wantsPlayback) return;
+    _wantsPlayback = false;
+    _bufferingWatchdog?.cancel();
+    _lastError = message;
+    _setStatus(RadioPlaybackStatus.error);
+    onUnexpectedPlaybackFailure?.call();
+  }
+
   Future<bool> playStation(VerifiedStation station) async {
+    final source = ++_source;
+    _wantsPlayback = false;
     _bufferingWatchdog?.cancel();
     _lastError = null;
     _setStatus(RadioPlaybackStatus.tuning);
-
     try {
       await _player.stop();
-      await _player.setVolume(_isMuted ? 0.0 : _volume);
-
+      if (_disposed || source != _source) return false;
       await _player
-          .setUrl(
-            station.streamUrl,
-            headers: const {
-              'User-Agent': 'RadyoAvcisi/1.1 (Flutter Player)',
-              'Icy-MetaData': '0',
-            },
-          )
+          .setUrl(station.streamUrl)
           .timeout(const Duration(milliseconds: 3500));
-
-      unawaited(_player.play());
-      _startBufferingWatchdog();
+      if (_disposed || source != _source) return false;
+      _wantsPlayback = true;
+      if (_foreground) _startPlayback(source);
       return true;
     } catch (e) {
-      _bufferingWatchdog?.cancel();
-      _lastError = e.toString();
-      _setStatus(RadioPlaybackStatus.error);
+      if (!_disposed && source == _source) {
+        _lastError = e.toString();
+        _setStatus(RadioPlaybackStatus.error);
+      }
       return false;
     }
   }
 
+  void _startPlayback(int source) {
+    _setStatus(RadioPlaybackStatus.tuning);
+    _startBufferingWatchdog();
+    unawaited(_player.play().catchError((Object e) {
+      if (source == _source) _fail(e.toString());
+    }));
+  }
+
+  void setForeground(bool foreground) {
+    if (_foreground == foreground || _disposed) return;
+    _foreground = foreground;
+    if (!_wantsPlayback) return;
+    if (foreground) {
+      _startPlayback(_source);
+    } else {
+      _bufferingWatchdog?.cancel();
+      unawaited(_player.pause());
+    }
+  }
+
   Future<void> pause() async {
+    _wantsPlayback = false;
     _bufferingWatchdog?.cancel();
-    try {
-      await _player.pause();
-      _setStatus(RadioPlaybackStatus.paused);
-    } catch (_) {}
+    await _player.pause();
   }
 
   Future<void> resume() async {
-    try {
-      unawaited(_player.play());
-      _setStatus(RadioPlaybackStatus.playing);
-    } catch (_) {}
+    if (_disposed || !_foreground) return;
+    _wantsPlayback = true;
+    _startPlayback(_source);
   }
 
   Future<void> stop() async {
+    _source++;
+    _wantsPlayback = false;
     _bufferingWatchdog?.cancel();
-    try {
-      await _player.stop();
-      _setStatus(RadioPlaybackStatus.idle);
-    } catch (_) {}
+    await _player.stop();
+    _setStatus(RadioPlaybackStatus.idle);
   }
 
   Future<void> setVolume(double value) async {
@@ -131,17 +155,17 @@ class RadioAudioController extends ChangeNotifier {
       _isMuted = false;
     }
     await _player.setVolume(_isMuted ? 0.0 : _volume);
-    notifyListeners();
+    if (!_disposed) notifyListeners();
   }
 
   Future<void> toggleMute() async {
     _isMuted = !_isMuted;
     await _player.setVolume(_isMuted ? 0.0 : _volume);
-    notifyListeners();
+    if (!_disposed) notifyListeners();
   }
 
   void _setStatus(RadioPlaybackStatus next) {
-    if (_status != next) {
+    if (!_disposed && _status != next) {
       _status = next;
       notifyListeners();
     }
@@ -149,6 +173,7 @@ class RadioAudioController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
     _bufferingWatchdog?.cancel();
     _playerStateSub?.cancel();
     _playbackEventSub?.cancel();

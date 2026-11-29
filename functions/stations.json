@@ -1,0 +1,44 @@
+{
+  "FR": [
+    "https://icecast.radiofrance.fr/fip-midfi.mp3"
+  ],
+  "CH": [
+    "https://stream.srg-ssr.ch/m/rsj/mp3_128"
+  ],
+  "DE": [
+    "https://st01.sslstream.dlf.de/dlf/01/128/mp3/stream.mp3"
+  ],
+  "US": [
+    "https://ice2.somafm.com/groovesalad-128-mp3"
+  ],
+  "SE": [
+    "https://sverigesradio.se/topsy/direkt/164-hi-mp3.mp3"
+  ],
+  "AT": [
+    "https://orf-live.ors-shoutcast.at/fm4-q2a"
+  ],
+  "GB": [
+    "https://stream.live.vc.bbcmedia.co.uk/bbc_world_service"
+  ],
+  "TR": [
+    "https://live.powerapp.com.tr/powerturk/mpeg/icecast.audio"
+  ],
+  "NL": [
+    "https://icecast.omroep.nl/radio1-bb-mp3"
+  ],
+  "IE": [
+    "https://icecast.rte.ie/radio1"
+  ],
+  "NO": [
+    "https://lyd.nrk.no/nrk_radio_p1_ostlandssendingen_mp3_h"
+  ],
+  "FI": [
+    "https://icecast.live.yle.fi/radio/YleRadio1/icecast.audio"
+  ],
+  "IT": [
+    "https://icestreaming.rai.it/1.mp3"
+  ],
+  "ES": [
+    "https://dispatcher.rndfnk.com/crtve/rne1/main/mp3/high"
+  ]
+}

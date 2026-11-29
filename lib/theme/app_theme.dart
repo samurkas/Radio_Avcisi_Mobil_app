@@ -1,34 +1,37 @@
 import 'package:flutter/material.dart';
 
 class AppColors {
-  static const Color background = Color(0xFF0B1120);
-  static const Color surface = Color(0xFF111827);
-  static const Color surfaceElevated = Color(0xFF1E293B);
-  static const Color border = Color(0xFF283548);
+  static const ink = Color(0xFF102925);
+  static const mint = Color(0xFF9FD6BE);
+  static const Color background = Color(0xFF0D1E1B);
+  static const Color surface = Color(0xFF162B26);
+  static const Color surfaceElevated = Color(0xFF203832);
+  static const Color border = Color(0xFF344B41);
 
-  static const Color amber = Color(0xFFF59E0B);
-  static const Color amberSoft = Color(0x33F59E0B);
-  static const Color emerald = Color(0xFF10B981);
-  static const Color emeraldSoft = Color(0x2E10B981);
-  static const Color coral = Color(0xFFEF4444);
-  static const Color coralSoft = Color(0x2EEF4444);
-  static const Color sky = Color(0xFF38BDF8);
+  static const Color amber = Color(0xFFFFAB72);
+  static const Color amberSoft = Color(0x33FFAB72);
+  static const Color emerald = Color(0xFF83D6AA);
+  static const Color emeraldSoft = Color(0x2E83D6AA);
+  static const Color coral = Color(0xFFFF8779);
+  static const Color coralSoft = Color(0x2EFF8779);
+  static const Color sky = Color(0xFFA4C8E9);
 
-  static const Color textPrimary = Color(0xFFF8FAFC);
-  static const Color textSecondary = Color(0xFF94A3B8);
+  static const Color textPrimary = Color(0xFFFAF5E9);
+  static const Color textSecondary = Color(0xFFB3C4B9);
 }
 
 class AppTheme {
   static ThemeData buildDarkTheme() {
     final base = ThemeData.dark(useMaterial3: true);
     return base.copyWith(
+      textTheme: base.textTheme.apply(fontFamily: 'DM Sans'),
       scaffoldBackgroundColor: AppColors.background,
       colorScheme: const ColorScheme.dark(
         primary: AppColors.amber,
         secondary: AppColors.emerald,
         error: AppColors.coral,
         surface: AppColors.surface,
-        onPrimary: Color(0xFF0B1120),
+        onPrimary: Color(0xFF0D1E1B),
         onSurface: AppColors.textPrimary,
       ),
       appBarTheme: const AppBarTheme(

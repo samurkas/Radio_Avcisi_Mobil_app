@@ -84,7 +84,9 @@ class RadioAudioController extends ChangeNotifier {
     onUnexpectedPlaybackFailure?.call();
   }
 
-  Future<bool> playStation(VerifiedStation station) async {
+  Future<bool> playStation(VerifiedStation station) => playUrl(station.streamUrl);
+
+  Future<bool> playUrl(String url) async {
     final source = ++_source;
     _wantsPlayback = false;
     _bufferingWatchdog?.cancel();
@@ -94,7 +96,7 @@ class RadioAudioController extends ChangeNotifier {
       await _player.stop();
       if (_disposed || source != _source) return false;
       await _player
-          .setUrl(station.streamUrl)
+          .setUrl(url)
           .timeout(const Duration(milliseconds: 3500));
       if (_disposed || source != _source) return false;
       _wantsPlayback = true;

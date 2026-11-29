@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:http/http.dart' as http;
 
 import '../models/game_models.dart';
+import '../models/language_station.dart';
 
 class RadioBrowserService {
   static const List<String> _mirrors = [
@@ -31,7 +32,8 @@ class RadioBrowserService {
   final http.Client _client;
   int _mirrorIndex = 0;
 
-  RadioBrowserService({http.Client? client}) : _client = client ?? http.Client();
+  RadioBrowserService({http.Client? client})
+    : _client = client ?? http.Client();
 
   static bool isCandidateStationEligible(Map<String, dynamic> raw) {
     final url = (raw['url_resolved'] as String? ?? '').trim();
@@ -55,56 +57,79 @@ class RadioBrowserService {
     return true;
   }
 
+  Future<List<Map<String, dynamic>>> _rows(String path, int limit) async {
+    final first = _mirrorIndex;
+    for (var attempt = 0; attempt < _mirrors.length; attempt++) {
+      final index = (first + attempt) % _mirrors.length;
+      final uri = Uri.parse('${_mirrors[index]}/json/stations/$path').replace(
+        queryParameters: {
+          'hidebroken': 'true',
+          'order': 'clickcount',
+          'reverse': 'true',
+          'limit': '$limit',
+        },
+      );
+      try {
+        final response = await _client
+            .get(
+              uri,
+              headers: const {
+                'User-Agent': 'RadyoAvcisi/2.0',
+                'Accept': 'application/json',
+              },
+            )
+            .timeout(const Duration(seconds: 4));
+        if (response.statusCode != 200) continue;
+        final data = jsonDecode(utf8.decode(response.bodyBytes));
+        if (data is! List) continue;
+        _mirrorIndex = index;
+        return data.whereType<Map<String, dynamic>>().toList();
+      } on Exception {
+        continue;
+      }
+    }
+    throw StateError('Radyo dizinine ulaşılamadı.');
+  }
+
+  Future<List<LanguageStation>> languageStations(StudyLanguage language) async {
+    final rows = await _rows('bylanguageexact/${language.directoryName}', 90);
+    final seen = <String>{};
+    final stations = <LanguageStation>[];
+    for (final row in rows) {
+      if (!language.matches(row) ||
+          !isCandidateStationEligible(row) ||
+          row['name'] is! String ||
+          (row['name'] as String).trim().isEmpty) {
+        continue;
+      }
+      final station = LanguageStation.fromJson(row);
+      if (seen.add(station.url)) stations.add(station);
+    }
+    // Keep directory popularity order within each group.
+    return [
+      ...stations.where((s) => s.spoken),
+      ...stations.where((s) => !s.spoken),
+    ];
+  }
+
   Future<List<VerifiedStation>> fetchCandidateStationsForCountry(
     CountryMeta country, {
     int limit = 18,
     Random? random,
   }) async {
-    for (int attempt = 0; attempt < _mirrors.length; attempt++) {
-      final host = _mirrors[(_mirrorIndex + attempt) % _mirrors.length];
-      final uri = Uri.parse(
-        '$host/json/stations/bycountrycodeexact/${country.code}'
-        '?lastcheckok=1&hidebroken=true&order=clickcount&reverse=true&limit=$limit',
-      );
-
-      try {
-        final response = await _client.get(
-          uri,
-          headers: const {
-            'User-Agent': 'RadyoAvcisi/1.1 (Flutter Mobile App)',
-            'Accept': 'application/json',
-          },
-        ).timeout(const Duration(seconds: 4));
-
-        if (response.statusCode == 200) {
-          _mirrorIndex = (_mirrorIndex + attempt) % _mirrors.length;
-          final decoded = jsonDecode(response.body);
-          if (decoded is! List) continue;
-
-          final seenUrls = <String>{};
-          final stations = <VerifiedStation>[];
-
-          for (final item in decoded) {
-            if (item is! Map<String, dynamic>) continue;
-            if (!isCandidateStationEligible(item)) continue;
-
-            final station = VerifiedStation.fromRadioBrowserJson(item, country);
-            if (station.streamUrl.isEmpty || seenUrls.contains(station.streamUrl)) {
-              continue;
-            }
-            seenUrls.add(station.streamUrl);
-            stations.add(station);
-          }
-
-          stations.shuffle(random ?? Random());
-          return stations;
-        }
-      } catch (_) {
-        // Sıradaki Radio Browser sunucusunu dene
+    try {
+      final rows = await _rows('bycountrycodeexact/${country.code}', limit);
+      final seen = <String>{};
+      final stations = <VerifiedStation>[];
+      for (final row in rows) {
+        if (!isCandidateStationEligible(row)) continue;
+        final station = VerifiedStation.fromRadioBrowserJson(row, country);
+        if (seen.add(station.streamUrl)) stations.add(station);
       }
+      return stations..shuffle(random ?? Random());
+    } on StateError {
+      return [];
     }
-
-    return const [];
   }
 
   void dispose() {

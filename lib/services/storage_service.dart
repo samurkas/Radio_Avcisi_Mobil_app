@@ -60,9 +60,12 @@ class StorageService {
     final today = now ?? DateTime.now();
     final todayKey = DistractorService.formatDateKey(today);
     final yesterdayKey = DistractorService.formatDateKey(
-      today.subtract(const Duration(days: 1)),
+      DateTime(today.year, today.month, today.day - 1),
     );
 
+    if (mode == GameMode.daily && prefs.getString(_kLastDailyDate) == todayKey) {
+      return loadStats(now: today);
+    }
     final correctCount = results.where((r) => r.isCorrect).length;
     await prefs.setInt(_kTotalGames, (prefs.getInt(_kTotalGames) ?? 0) + 1);
     await prefs.setInt(

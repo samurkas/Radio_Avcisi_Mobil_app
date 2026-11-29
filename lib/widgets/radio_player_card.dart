@@ -107,7 +107,7 @@ class RadioPlayerCard extends StatelessWidget {
               Row(
                 children: [
                   IconButton.filledTonal(
-                    onPressed: onTogglePlayPause,
+                    onPressed: canInteract && !timeExpired ? onTogglePlayPause : null,
                     tooltip: audioController.isPlaying ? 'Duraklat' : 'Oynat',
                     style: IconButton.styleFrom(
                       backgroundColor: AppColors.surfaceElevated,

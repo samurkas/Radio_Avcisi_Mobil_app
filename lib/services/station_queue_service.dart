@@ -1,5 +1,3 @@
-import 'dart:async';
-import 'dart:collection';
 import 'dart:math';
 
 import '../data/countries.dart';
@@ -15,20 +13,12 @@ class StationQueueService {
   final GameMode mode;
   final DateTime sessionDate;
 
-  final Queue<PreparedRound> _buffer = Queue<PreparedRound>();
-  final Set<String> _usedCountryCodes = <String>{};
-  final Set<String> _failedStreamUrls = <String>{};
-
+  final Set<String> _usedCountryCodes = {};
   late final List<CountryMeta> _plannedCountries;
-  int _plannedCursor = 0;
-  int _fallbackCursor = 0;
-  int _consecutiveFailures = 0;
-  bool _isRefilling = false;
-  bool _disposed = false;
   final Random _random = Random();
-
-  static const int _targetBufferSize = 2;
-  static const int _maxConsecutiveFailures = 6;
+  Future<PreparedRound?>? _prefetched;
+  int _nextRound = 1;
+  bool _disposed = false;
 
   StationQueueService({
     required this.mode,
@@ -43,162 +33,105 @@ class StationQueueService {
         this.sessionDate,
         count: 5,
       );
-      // Günlük planlı ülkelerin yedek seçimde çakışmaması için işaretle
-      for (final c in _plannedCountries) {
-        _usedCountryCodes.add(c.code);
-      }
     } else {
       _plannedCountries = <CountryMeta>[];
     }
   }
 
-  int get bufferedCount => _buffer.length;
-
   Future<PreparedRound> fetchNextRound() async {
-    if (_buffer.isNotEmpty) {
-      final next = _buffer.removeFirst();
-      _triggerBackgroundRefill();
-      return next;
+    final roundNumber = _nextRound;
+    final pending = _prefetched;
+    _prefetched = null;
+    final round = (await pending) ?? await _prepare(roundNumber, {});
+    _nextRound++;
+    if (!_disposed && (mode == GameMode.endless || _nextRound <= 5)) {
+      _prefetched = _prefetch(_nextRound);
     }
+    return round;
+  }
 
-    final prepared = await _buildSinglePreparedRound();
-    _triggerBackgroundRefill();
-    return prepared;
+  Future<PreparedRound?> _prefetch(int number) async {
+    try {
+      return await _prepare(number, {});
+    } on StateError {
+      return null;
+    } on Exception {
+      return null;
+    }
   }
 
   Future<PreparedRound> reportBrokenAndGetReplacement(
-    PreparedRound brokenRound,
-  ) async {
-    _failedStreamUrls.add(brokenRound.station.streamUrl);
-
-    final sameCountryReplacement = await _findVerifiedStationForCountry(
-      brokenRound.country,
-    );
-    if (sameCountryReplacement != null) {
+    PreparedRound brokenRound, {
+    Set<String>? excludedUrls,
+  }) async {
+    final excluded = {...?excludedUrls, brokenRound.station.streamUrl};
+    final station = await _findStation(brokenRound.country, excluded);
+    if (station != null) {
       return PreparedRound(
-        country: brokenRound.country,
-        station: sameCountryReplacement,
-        choices: brokenRound.choices,
-      );
+          country: brokenRound.country,
+          station: station,
+          choices: brokenRound.choices);
     }
-
-    return fetchNextRound();
+    if (mode == GameMode.daily) throw StateError('Bu ülke için yayın yok.');
+    // Let the next round reserve its country before choosing a substitute.
+    await _prefetched;
+    return _prepare(_nextRound - 1, excluded);
   }
 
-  void _triggerBackgroundRefill() {
-    if (_disposed || _isRefilling) return;
-    if (mode == GameMode.daily && _plannedCursor >= _plannedCountries.length) {
-      return;
+  Future<PreparedRound> _prepare(int number, Set<String> excluded) async {
+    final attempted = <String>{};
+    for (var i = 0; i < (mode == GameMode.daily ? 1 : 3); i++) {
+      if (_disposed) throw StateError('Oyun kapandı.');
+      final country = mode == GameMode.daily
+          ? _plannedCountries[number - 1]
+          : DistractorService.pickNextCountry(
+              excludedCountryCodes: {..._usedCountryCodes, ...attempted},
+              random: _random);
+      attempted.add(country.code);
+      final station = await _findStation(country, excluded);
+      if (station != null) return _wrapPreparedRound(country, station);
     }
-    if (_buffer.length >= _targetBufferSize) return;
-
-    _isRefilling = true;
-    unawaited(_refillLoop());
-  }
-
-  Future<void> _refillLoop() async {
-    try {
-      while (!_disposed && _buffer.length < _targetBufferSize) {
-        if (mode == GameMode.daily &&
-            _plannedCursor >= _plannedCountries.length) {
-          break;
-        }
-        final round = await _buildSinglePreparedRound();
+    if (mode != GameMode.daily) {
+      for (final station in kFallbackStations) {
         if (_disposed) break;
-        _buffer.addLast(round);
-      }
-    } finally {
-      _isRefilling = false;
-    }
-  }
-
-  Future<PreparedRound> _buildSinglePreparedRound() async {
-    while (_consecutiveFailures < _maxConsecutiveFailures) {
-      final targetCountry = _pickTargetCountry();
-      final station = await _findVerifiedStationForCountry(targetCountry);
-
-      if (station != null) {
-        _consecutiveFailures = 0;
-        _usedCountryCodes.add(targetCountry.code);
-        return _wrapPreparedRound(targetCountry, station);
-      }
-
-      _consecutiveFailures++;
-    }
-
-    _consecutiveFailures = 0;
-    return _pickFallbackRound();
-  }
-
-  CountryMeta _pickTargetCountry() {
-    if (mode == GameMode.daily && _plannedCursor < _plannedCountries.length) {
-      final country = _plannedCountries[_plannedCursor];
-      _plannedCursor++;
-      return country;
-    }
-
-    final country = DistractorService.pickNextCountry(
-      excludedCountryCodes: _usedCountryCodes,
-      random: _random,
-    );
-    _usedCountryCodes.add(country.code);
-    return country;
-  }
-
-  Future<VerifiedStation?> _findVerifiedStationForCountry(
-    CountryMeta country,
-  ) async {
-    final candidates = await _radioBrowser.fetchCandidateStationsForCountry(
-      country,
-      limit: 15,
-      random: _random,
-    );
-
-    if (candidates.isEmpty) return null;
-
-    final maxChecks = min(5, candidates.length);
-    for (int i = 0; i < maxChecks; i++) {
-      final candidate = candidates[i];
-      if (_failedStreamUrls.contains(candidate.streamUrl)) continue;
-
-      final ok = await _validator.validateStream(candidate.streamUrl);
-      if (ok) {
-        return candidate;
-      } else {
-        _failedStreamUrls.add(candidate.streamUrl);
+        if (!excluded.add(station.streamUrl) ||
+            _usedCountryCodes.contains(station.countryCode)) {
+          continue;
+        }
+        final country = findCountryByCode(station.countryCode);
+        if (country != null &&
+            await _validator.validateStream(station.streamUrl)) {
+          return _wrapPreparedRound(country, station);
+        }
       }
     }
+    throw StateError('Çalışan yayın bulunamadı.');
+  }
 
+  Future<VerifiedStation?> _findStation(
+      CountryMeta country, Set<String> excluded) async {
+    if (_disposed) throw StateError('Oyun kapandı.');
+    final candidates = await _radioBrowser
+        .fetchCandidateStationsForCountry(country, limit: 15, random: _random);
+    final stations = [
+      ...candidates.where((s) => !excluded.contains(s.streamUrl)).take(5),
+      ...kFallbackStations.where((s) => s.countryCode == country.code),
+    ];
+    for (final station in stations) {
+      if (_disposed) throw StateError('Oyun kapandı.');
+      if (excluded.add(station.streamUrl) &&
+          await _validator.validateStream(station.streamUrl)) {
+        return station;
+      }
+    }
     return null;
-  }
-
-  Future<PreparedRound> _pickFallbackRound() async {
-    for (int i = 0; i < kFallbackStations.length; i++) {
-      final station =
-          kFallbackStations[(_fallbackCursor + i) % kFallbackStations.length];
-      if (_failedStreamUrls.contains(station.streamUrl)) continue;
-
-      final ok = await _validator.validateStream(station.streamUrl);
-      if (ok) {
-        _fallbackCursor = (_fallbackCursor + i + 1) % kFallbackStations.length;
-        final country =
-            findCountryByCode(station.countryCode) ?? kCuratedCountries.first;
-        return _wrapPreparedRound(country, station);
-      }
-    }
-
-    final station =
-        kFallbackStations[_fallbackCursor % kFallbackStations.length];
-    _fallbackCursor++;
-    final country =
-        findCountryByCode(station.countryCode) ?? kCuratedCountries.first;
-    return _wrapPreparedRound(country, station);
   }
 
   PreparedRound _wrapPreparedRound(
     CountryMeta country,
     VerifiedStation station,
   ) {
+    _usedCountryCodes.add(country.code);
     final SeededRandom? dailyRng = mode == GameMode.daily
         ? SeededRandom.fromDateKey(
             'choices-${DistractorService.formatDateKey(sessionDate)}-${country.code}',
@@ -220,7 +153,7 @@ class StationQueueService {
 
   void dispose() {
     _disposed = true;
-    _buffer.clear();
+    _prefetched = null;
     _radioBrowser.dispose();
   }
 }

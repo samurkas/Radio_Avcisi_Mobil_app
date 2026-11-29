@@ -1,0 +1,143 @@
+{
+  "FR": {
+    "region": "europe",
+    "urls": ["https://icecast.radiofrance.fr/fip-midfi.mp3"]
+  },
+  "CH": {
+    "region": "europe",
+    "urls": ["https://stream.srg-ssr.ch/m/rsj/mp3_128"]
+  },
+  "DE": {
+    "region": "europe",
+    "urls": ["https://st01.sslstream.dlf.de/dlf/01/128/mp3/stream.mp3"]
+  },
+  "US": {
+    "region": "northAmerica",
+    "urls": ["https://ice2.somafm.com/groovesalad-128-mp3"]
+  },
+  "SE": {
+    "region": "europe",
+    "urls": ["https://sverigesradio.se/topsy/direkt/164-hi-mp3.mp3"]
+  },
+  "AT": {
+    "region": "europe",
+    "urls": ["https://orf-live.ors-shoutcast.at/fm4-q2a"]
+  },
+  "GB": {
+    "region": "europe",
+    "urls": ["https://stream.live.vc.bbcmedia.co.uk/bbc_world_service"]
+  },
+  "TR": {
+    "region": "europe",
+    "urls": ["https://live.powerapp.com.tr/powerturk/mpeg/icecast.audio"]
+  },
+  "NL": {
+    "region": "europe",
+    "urls": ["https://icecast.omroep.nl/radio1-bb-mp3"]
+  },
+  "IE": {
+    "region": "europe",
+    "urls": ["https://icecast.rte.ie/radio1"]
+  },
+  "NO": {
+    "region": "europe",
+    "urls": ["https://lyd.nrk.no/nrk_radio_p1_ostlandssendingen_mp3_h"]
+  },
+  "FI": {
+    "region": "europe",
+    "urls": ["https://icecast.live.yle.fi/radio/YleRadio1/icecast.audio"]
+  },
+  "IT": {
+    "region": "europe",
+    "urls": ["https://icestreaming.rai.it/1.mp3"]
+  },
+  "ES": {
+    "region": "europe",
+    "urls": ["https://dispatcher.rndfnk.com/crtve/rne1/main/mp3/high"]
+  },
+  "JP": {
+    "region": "asia",
+    "urls": [
+      "https://radio.retroko.com/listen/retroko/radio.mp3",
+      "https://stream2.rcast.net/70945"
+    ]
+  },
+  "IN": {
+    "region": "asia",
+    "urls": [
+      "https://stream.zeno.fm/6n6ewddtad0uv",
+      "https://azuracast.vibesounds.in:8010/radio.mp3"
+    ]
+  },
+  "KR": {
+    "region": "asia",
+    "urls": [
+      "https://stream.yojosuknam.com/live.mp3",
+      "https://listen.moe/kpop/fallback"
+    ]
+  },
+  "BR": {
+    "region": "southAmerica",
+    "urls": [
+      "https://stream.zeno.fm/c45wbq2us3buv",
+      "https://playerservices.streamtheworld.com/api/livestream-redirect/MIXFM_SAOPAULOAAC.aac"
+    ]
+  },
+  "AR": {
+    "region": "southAmerica",
+    "urls": [
+      "https://playerservices.streamtheworld.com/api/livestream-redirect/FM999_56.mp3",
+      "https://playerservices.streamtheworld.com/api/livestream-redirect/LA_RED_AM910AAC.aac"
+    ]
+  },
+  "CO": {
+    "region": "southAmerica",
+    "urls": [
+      "https://playerservices.streamtheworld.com/api/livestream-redirect/CARACOL_RADIOAAC.aac",
+      "https://playerservices.streamtheworld.com/api/livestream-redirect/OLP_MEDELLINAAC.aac"
+    ]
+  },
+  "ZA": {
+    "region": "africa",
+    "urls": [
+      "https://edge.iono.fm/xice/65_medium.aac",
+      "https://playerservices.streamtheworld.com/api/livestream-redirect/LESEDIAAC_SC",
+      "https://playerservices.streamtheworld.com/api/livestream-redirect/METROFMAAC.aac"
+    ]
+  },
+  "KE": {
+    "region": "africa",
+    "urls": [
+      "https://kamemefm-atunwadigital.streamguys1.com/kamemefm",
+      "https://atunwadigital.streamguys1.com/capitalfm"
+    ]
+  },
+  "AU": {
+    "region": "oceania",
+    "urls": [
+      "https://playerservices.streamtheworld.com/api/livestream-redirect/NOVA_SKYNEWSAAC.aac",
+      "https://tunein.cdnstream1.com/2868_96.mp3"
+    ]
+  },
+  "NZ": {
+    "region": "oceania",
+    "urls": [
+      "https://s26.myradiostream.com:20274/listen.mp3",
+      "https://digitalstreams.mediaworks.nz/rock_net_icy"
+    ]
+  },
+  "MX": {
+    "region": "northAmerica",
+    "urls": [
+      "https://18193.live.streamtheworld.com:443/ACIR20_S01AAC.aac",
+      "https://playerservices.streamtheworld.com/api/livestream-redirect/ACIR11_s01AAC.aac"
+    ]
+  },
+  "CA": {
+    "region": "northAmerica",
+    "urls": [
+      "https://cast1.torontocast.com:4610/stream",
+      "https://cast1.torontocast.com:4660/stream"
+    ]
+  }
+}

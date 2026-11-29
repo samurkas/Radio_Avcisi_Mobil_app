@@ -1,0 +1,325 @@
+import 'dart:async';
+import 'package:flutter/material.dart';
+import '../data/countries.dart';
+import '../services/league_service.dart';
+import '../services/radio_audio_controller.dart';
+import '../services/stream_validator_service.dart';
+import '../services/storage_service.dart';
+import '../theme/app_theme.dart';
+import '../widgets/studio.dart';
+
+String _country(String code) =>
+    findCountryByCode(code)?.nameTr ??
+    const {
+      'IE': 'İrlanda',
+      'FI': 'Finlandiya',
+      'NO': 'Norveç',
+      'NL': 'Hollanda',
+    }[code] ??
+    code;
+
+class RankedGame extends StatefulWidget {
+  final LeagueService league;
+  final DailyRun initial;
+  const RankedGame({super.key, required this.league, required this.initial});
+  @override
+  State<RankedGame> createState() => _RankedGameState();
+}
+
+class _RankedGameState extends State<RankedGame> with WidgetsBindingObserver {
+  final audio = RadioAudioController();
+  final validator = StreamValidatorService();
+  final listenTime = Stopwatch();
+  late DailyRun run = widget.initial;
+  Timer? ticker;
+  String? error, pendingChoice;
+  int feed = 0, generation = 0;
+  bool busy = false,
+      tuning = false,
+      heard = false,
+      ended = false,
+      foreground = true;
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    audio.addListener(syncClock);
+    audio.onUnexpectedPlaybackFailure = () => scheduleMicrotask(() {
+      if (mounted && !tuning && !busy && !ended) tune();
+    });
+    ticker = Timer.periodic(const Duration(milliseconds: 180), (_) {
+      if (!mounted || !listenTime.isRunning) return;
+      if (listenTime.elapsedMilliseconds >= 20000) {
+        ended = true;
+        listenTime.stop();
+        unawaited(audio.pause());
+      }
+      setState(() {});
+    });
+    open();
+  }
+
+  void syncClock() {
+    if (!mounted) return;
+    if (foreground && !ended && audio.isPlaying) {
+      heard = true;
+      listenTime.start();
+    } else {
+      listenTime.stop();
+    }
+    setState(() {});
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    foreground = state == AppLifecycleState.resumed;
+    audio.setForeground(foreground);
+    syncClock();
+  }
+
+  @override
+  void dispose() {
+    generation++;
+    WidgetsBinding.instance.removeObserver(this);
+    ticker?.cancel();
+    audio.removeListener(syncClock);
+    audio.dispose();
+    super.dispose();
+  }
+
+  Future<void> open() async {
+    if (busy) return;
+    setState(() {
+      busy = true;
+      error = null;
+    });
+    try {
+      final next = await widget.league.open(run);
+      if (!mounted) return;
+      setState(() {
+        run = next;
+        feed = 0;
+        ended = false;
+        heard = false;
+        pendingChoice = null;
+        listenTime.stop();
+        listenTime.reset();
+      });
+      if (next.urls.isNotEmpty) {
+        final stats = await StorageService().loadStats();
+        if (!mounted) return;
+        await audio.setVolume(stats.volume);
+        if (mounted) await tune();
+      }
+    } catch (e) {
+      if (mounted) setState(() => error = studioError(e));
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> tune() async {
+    if (tuning || ended) return;
+    final id = ++generation;
+    setState(() {
+      tuning = true;
+      error = null;
+    });
+    try {
+      while (feed < run.urls.length && mounted && id == generation) {
+        final url = run.urls[feed++];
+        if (!await validator.validateStream(url)) continue;
+        if (!mounted || id != generation) return;
+        if (await audio.playUrl(url) &&
+            audio.status != RadioPlaybackStatus.error) {
+          return;
+        }
+      }
+      if (mounted && id == generation) {
+        setState(
+          () => error =
+              'Bu yayınlara bağlanılamadı. Aynı turu yeniden açabilirsin.',
+        );
+      }
+    } finally {
+      if (mounted && id == generation) setState(() => tuning = false);
+    }
+  }
+
+  Future<void> submit(String code) async {
+    if (busy || !heard || tuning) return;
+    setState(() {
+      busy = true;
+      pendingChoice = code;
+      ended = true;
+      error = null;
+    });
+    listenTime.stop();
+    try {
+      await audio.pause();
+      final next = await widget.league.answer(run, code);
+      if (mounted) {
+        setState(() {
+          run = next;
+          pendingChoice = null;
+        });
+      }
+    } catch (e) {
+      if (mounted) setState(() => error = studioError(e));
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final last = run.history.lastOrNull;
+    final active = run.choices.isNotEmpty;
+    final seconds = (20 - listenTime.elapsed.inSeconds).clamp(0, 20);
+    return Scaffold(
+      appBar: AppBar(title: const Text('Günlük Av')),
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 600),
+            child: ListView(
+              padding: studioPadding,
+              children: [
+                Kicker(trDate(run.day)),
+                const SizedBox(height: 9),
+                Text(
+                  run.done
+                      ? 'Av tamamlandı'
+                      : active
+                      ? 'Bu yayın nereden?'
+                      : last == null
+                      ? 'Frekans aranıyor…'
+                      : 'Tur sonucu',
+                  style: heroTitle,
+                ),
+                const SizedBox(height: 17),
+                if (active) ...[
+                  StudioPanel(
+                    color: const Color(0xff214239),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.graphic_eq,
+                              color: AppColors.amber,
+                            ),
+                            const SizedBox(width: 8),
+                            Text('Yayın ${run.index + 1} / 5'),
+                            const Spacer(),
+                            Text('$seconds sn', style: sectionTitle),
+                          ],
+                        ),
+                        const SizedBox(height: 15),
+                        LinearProgressIndicator(
+                          value: seconds / 20,
+                          color: AppColors.amber,
+                          backgroundColor: AppColors.border,
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          ended
+                              ? 'Dinleme tamamlandı'
+                              : tuning || audio.isTuning
+                              ? 'Frekans aranıyor…'
+                              : audio.isPlaying
+                              ? 'Canlı yayın çalıyor'
+                              : 'Yayın bekleniyor',
+                          style: const TextStyle(
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  for (final code in run.choices)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: OutlinedButton(
+                        style: OutlinedButton.styleFrom(
+                          alignment: Alignment.centerLeft,
+                          minimumSize: const Size.fromHeight(48),
+                          foregroundColor: AppColors.textPrimary,
+                          side: BorderSide(
+                            color: pendingChoice == code
+                                ? AppColors.amber
+                                : AppColors.border,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(13),
+                          ),
+                        ),
+                        onPressed:
+                            !heard || busy || tuning || pendingChoice != null
+                            ? null
+                            : () => submit(code),
+                        child: Text(_country(code)),
+                      ),
+                    ),
+                ] else if (last != null) ...[
+                  StudioPanel(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Kicker(
+                          last.correct ? 'DOĞRU TAHMİN' : 'DOĞRU ÜLKE',
+                          color: last.correct
+                              ? AppColors.emerald
+                              : AppColors.amber,
+                        ),
+                        const SizedBox(height: 6),
+                        Text(_country(last.country), style: sectionTitle),
+                        const SizedBox(height: 6),
+                        Text(
+                          'Bu tur +${last.points} puan · Toplam ${run.total} puan',
+                        ),
+                        if (run.done)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 12),
+                            child: Text(
+                              '${run.correct}/5 doğru · ${run.streak} günlük seri',
+                              style: const TextStyle(color: AppColors.mint),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  PrimaryAction(
+                    run.done ? 'Sıralamaya git' : 'Sonraki yayını aç',
+                    busy
+                        ? null
+                        : () =>
+                              run.done ? Navigator.pop(context, true) : open(),
+                  ),
+                ] else if (!busy && error == null)
+                  PrimaryAction('Yayını aç', open),
+                if (busy)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 14),
+                    child: LinearProgressIndicator(),
+                  ),
+                if (error != null)
+                  Notice(
+                    error!,
+                    retry: busy
+                        ? null
+                        : () => pendingChoice != null
+                              ? submit(pendingChoice!)
+                              : open(),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

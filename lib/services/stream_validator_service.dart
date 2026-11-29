@@ -5,6 +5,11 @@ import 'package:http/http.dart' as http;
 class StreamValidatorService {
   static const Duration validationTimeout = Duration(milliseconds: 2000);
 
+  final http.Client Function() _openClient;
+
+  StreamValidatorService({http.Client Function()? openClient})
+      : _openClient = openClient ?? http.Client.new;
+
   static bool isAudioContentType(String? contentType) {
     if (contentType == null || contentType.trim().isEmpty) return false;
     final lower = contentType.toLowerCase();
@@ -19,7 +24,8 @@ class StreamValidatorService {
       return false;
     }
 
-    final client = http.Client();
+    final client = _openClient();
+    final elapsed = Stopwatch()..start();
     StreamSubscription<List<int>>? subscription;
 
     try {
@@ -65,7 +71,7 @@ class StreamValidatorService {
       );
 
       final receivedBytes = await firstChunkCompleter.future.timeout(
-        const Duration(milliseconds: 1200),
+        validationTimeout - elapsed.elapsed,
         onTimeout: () => false,
       );
 
@@ -73,8 +79,8 @@ class StreamValidatorService {
     } catch (_) {
       return false;
     } finally {
-      await subscription?.cancel();
       client.close();
+      await subscription?.cancel();
     }
   }
 }

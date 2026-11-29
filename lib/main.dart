@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import 'screens/home_screen.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'screens/account_gate.dart';
 import 'theme/app_theme.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
@@ -14,11 +15,19 @@ void main() {
       systemNavigationBarIconBrightness: Brightness.light,
     ),
   );
-  runApp(const RadyoAvcisiApp());
+  bool configured = false;
+  try {
+    await Firebase.initializeApp();
+    configured = true;
+  } catch (e) {
+    debugPrint('Firebase başlatılamadı: ${e.runtimeType}');
+  }
+  runApp(RadyoAvcisiApp(configured: configured));
 }
 
 class RadyoAvcisiApp extends StatelessWidget {
-  const RadyoAvcisiApp({super.key});
+  final bool configured;
+  const RadyoAvcisiApp({super.key, this.configured = false});
 
   @override
   Widget build(BuildContext context) {
@@ -26,7 +35,7 @@ class RadyoAvcisiApp extends StatelessWidget {
       title: 'Radyo Avcısı',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.buildDarkTheme(),
-      home: const HomeScreen(),
+      home: AccountGate(configured: configured),
     );
   }
 }

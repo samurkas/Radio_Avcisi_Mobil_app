@@ -14,7 +14,7 @@
 
 ## 1. Android projesini aç
 
-Bu değişikliklerin bulunduğu GitHub dalını indir. Windows’ta ZIP’i çıkart ve PowerShell’i içinde `pubspec.yaml` ile `firebase.json` bulunan klasörde aç. Android Studio’nun SDK Manager’ından Android SDK 36 ve Android SDK Command-line Tools’u kur. Flutter 3.50.1, JDK 17 ile Node.js 22 kullan. `flutter doctor -v`, `java -version` ve `node -v` ile kurulumları kontrol et. Android klasörü bu sürüme dahil.
+Bu değişikliklerin bulunduğu GitHub dalını indir. Windows’ta ZIP’i çıkart ve PowerShell’i içinde `pubspec.yaml` ile `firebase.json` bulunan klasörde aç. Android Studio’nun SDK Manager’ından Android SDK 36 ve Android SDK Command-line Tools’u kur. Flutter 3.50.1, tam JDK 21 ile Node.js 22 kullan. `flutter doctor -v`, `java -version` ve `node -v` ile kurulumları kontrol et. Android klasörü bu sürüme dahil. `flutter doctor -v` farklı bir Java sürümü gösteriyorsa PowerShell’de `$env:JAVA_HOME` değerini JDK 21 kurulumuna ayarla ve `flutter config --jdk-dir="$env:JAVA_HOME"` çalıştır.
 
 ## 2. Firebase projesini ve Android uygulamasını oluştur
 

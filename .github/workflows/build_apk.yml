@@ -17,12 +17,14 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.50.1'
           channel: stable
           cache: true
+      - name: Use the Java 21 toolchain for Android lint
+        run: flutter config --jdk-dir="$JAVA_HOME"
       - name: Read Android client configuration
         if: github.event_name != 'pull_request'
         env:
@@ -36,6 +38,13 @@ jobs:
           node-version: 22
       - run: npm ci --prefix functions && npm test --prefix functions
       - run: bash scripts/build_apk.sh
+      - name: Verify the installable APK
+        run: |
+          build_tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          apk=build/app/outputs/flutter-apk/app-release.apk
+          "$build_tools/apksigner" verify --print-certs "$apk"
+          "$build_tools/aapt2" dump badging "$apk" > "$RUNNER_TEMP/radyo-badging.txt"
+          grep -F "package: name='com.radyoavcisi.radyo_avcisi'" "$RUNNER_TEMP/radyo-badging.txt"
       - uses: actions/upload-artifact@v4
         with:
           name: radyo-avcisi-android

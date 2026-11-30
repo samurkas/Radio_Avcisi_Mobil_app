@@ -1,4 +1,5 @@
 import { createRemoteJWKSet, jwtVerify } from 'jose';
+import privacy from './privacy.html';
 import { league, LeagueError } from './league.mjs';
 const keys = createRemoteJWKSet(new URL('https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com'));
 async function authenticate(request, project) {
@@ -24,6 +25,11 @@ export default {
   async fetch(request, env) {
     try {
       const path = new URL(request.url).pathname;
+      if ((request.method === 'GET' || request.method === 'HEAD') && path === '/gizlilik') {
+        return new Response(request.method === 'HEAD' ? null : privacy, {
+          headers: {'Content-Type':'text/html; charset=utf-8','Cache-Control':'public, max-age=300'}
+        });
+      }
       if (request.method !== 'POST' || !['/radioDaily','/radioBoard','/radioProfile'].includes(path)) throw new LeagueError('NOT_FOUND','Geçersiz yol.');
       const uid = await authenticate(request, env.FIREBASE_PROJECT_ID);
       const body = await request.json().catch(() => null);

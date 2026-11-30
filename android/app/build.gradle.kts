@@ -44,9 +44,9 @@ android {
         if (signingFile.isFile) {
             create("distribution") {
                 storeFile = rootProject.file(signingValues.getProperty("storeFile"))
-                storePassword = signingValues.getProperty("storePassword")
+                storePassword = System.getenv("RADIO_SIGNING_PASSWORD") ?: signingValues.getProperty("storePassword")
                 keyAlias = signingValues.getProperty("keyAlias")
-                keyPassword = signingValues.getProperty("keyPassword")
+                keyPassword = System.getenv("RADIO_SIGNING_PASSWORD") ?: signingValues.getProperty("keyPassword")
             }
         }
     }

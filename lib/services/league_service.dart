@@ -89,9 +89,12 @@ class BoardPage {
 
 class LeagueService {
   Future<Json> _call(String name, Json input) async {
-    final result = await FirebaseFunctions.instanceFor(
-      region: 'europe-west1',
-    ).httpsCallable(name).call<dynamic>(input);
+    const endpoint = String.fromEnvironment('RADIO_WORKER_URL');
+    final functions = FirebaseFunctions.instanceFor(region: 'europe-west1');
+    final callable = endpoint.isEmpty
+        ? functions.httpsCallable(name)
+        : functions.httpsCallableFromUri(Uri.parse(endpoint).resolve('/$name'));
+    final result = await callable.call<dynamic>(input);
     return _map(result.data);
   }
 

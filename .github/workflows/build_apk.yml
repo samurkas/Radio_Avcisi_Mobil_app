@@ -37,7 +37,24 @@ jobs:
         with:
           node-version: 22
       - run: npm ci --prefix functions && npm test --prefix functions
+      - run: node --test worker/test/*.test.mjs
+      - name: Sabit Android test imzasını hazırla
+        if: github.event_name != 'pull_request'
+        env:
+          KEYSTORE_B64: ${{ secrets.RADIO_KEYSTORE_BASE64 }}
+          SIGNING_PASSWORD: ${{ secrets.RADIO_KEYSTORE_PASSWORD }}
+        run: |
+          if [[ -n "$KEYSTORE_B64" || -n "$SIGNING_PASSWORD" ]]; then
+            test -n "$KEYSTORE_B64" && test -n "$SIGNING_PASSWORD" || exit 1
+            umask 077
+            printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/radyo-test.jks"
+            keytool -list -keystore "$RUNNER_TEMP/radyo-test.jks" -storepass:env SIGNING_PASSWORD -alias radyo-test > /dev/null
+            printf 'storeFile=%s/radyo-test.jks\nkeyAlias=radyo-test\n' "$RUNNER_TEMP" > android/key.properties
+          fi
       - run: bash scripts/build_apk.sh
+        env:
+          RADIO_SIGNING_PASSWORD: ${{ github.event_name != 'pull_request' && secrets.RADIO_KEYSTORE_PASSWORD || '' }}
+          RADIO_WORKER_URL: ${{ vars.RADIO_WORKER_URL }}
       - name: Verify the installable APK
         run: |
           build_tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)

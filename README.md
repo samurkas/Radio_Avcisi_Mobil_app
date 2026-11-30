@@ -1,5 +1,7 @@
 # Radyo Avcısı
 
+Google girişiyle ücretsiz Günlük Av ve sıralamaları açmak için [Cloudflare kurulum rehberini](docs/Cloudflare-Kurulumu.md) izle.
+
 Canlı bir yayını dinle ve hangi ülkeden geldiğini tahmin et. Android için geliştirilen Radyo Avcısı 2.0, günlük yarışmayı, serbest oyunları, dil pratiğini ve dünya sıralamasını dört sekmede bir araya getirir.
 
 ![Günlük Av, Rastgele ve Dil Atölyesi ekranları](docs/radyo-studyosu.webp)

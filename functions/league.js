@@ -2,7 +2,7 @@
 
 const { FieldValue, FieldPath } = require("firebase-admin/firestore");
 const { HttpsError } = require("firebase-functions/v2/https");
-const { ROUNDS, PAGE_SIZE, dayKey, offsetDay, periods, makeChallenge, score, playerKey, alias, view, directoryFeeds } = require("./league-core.cjs");
+const { username, ROUNDS, PAGE_SIZE, dayKey, offsetDay, periods, makeChallenge, score, playerKey, alias, view, directoryFeeds } = require("./league-core.cjs");
 
 function todayGuard(day, expected) {
   if (expected !== day)
@@ -137,6 +137,24 @@ function makeLeague(db, { now = Date.now, feeds = directoryFeeds } = {}) {
       return view(day, session, profile);
     });
   }
+  async function profile(uid, input = {}) {
+    const player = playerKey(uid);
+    const ref = db.collection('radioNames').doc(player);
+    if (input.action === 'get') return {name:(await ref.get()).get('name') ?? null};
+    const name = username(input.name);
+    if (input.action !== 'set' || !name) throw new HttpsError('invalid-argument','Geçersiz kullanıcı adı.');
+    const key = name.toLocaleLowerCase('tr');
+    const keys = db.collection('radioNameKeys');
+    return db.runTransaction(async tx => {
+      const [old, claimed] = await tx.getAll(ref,keys.doc(key));
+      if (claimed.exists && claimed.get('player') !== player)
+        throw new HttpsError('already-exists','Bu kullanıcı adı alınmış.');
+      if (old.exists && old.get('key') !== key) tx.delete(keys.doc(old.get('key')));
+      tx.set(keys.doc(key),{player});
+      tx.set(ref,{name,key});
+      return {name};
+    });
+  }
   async function board(uid, input = {}) {
     if (!["day", "week", "month"].includes(input.period))
       throw new HttpsError("invalid-argument", "Dönem seç.");
@@ -173,16 +191,24 @@ function makeLeague(db, { now = Date.now, feeds = directoryFeeds } = {}) {
     const rows = page.docs
       .slice(0, PAGE_SIZE)
       .map((d) => ({ ...d.data(), id: d.id, me: d.id === key }));
+    const mine = own.exists ? {...own.data(),id:key,me:true} : null;
+    const listed = mine ? [...rows,mine] : rows;
+    const ids = [...new Set(listed.map(row=>row.id))];
+    if (ids.length) {
+      const docs = await db.getAll(...ids.map(id=>db.collection('radioNames').doc(id)));
+      const names = new Map(docs.filter(d=>d.exists).map(d=>[d.id,d.get('name')]));
+      for (const row of listed) row.name = names.get(row.id) ?? row.name;
+    }
     const last = rows.at(-1);
     return {
       periodKey: period,
       rows,
-      mine: own.exists ? own.data() : null,
+      mine,
       after:
         page.size > PAGE_SIZE ? { points: last.points, id: last.id } : null,
     };
   }
-  return { daily, board };
+  return { daily, board, profile };
 }
 module.exports = {
   makeLeague,

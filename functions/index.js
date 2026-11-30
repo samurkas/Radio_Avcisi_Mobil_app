@@ -23,3 +23,5 @@ function authenticated(handler) {
 }
 exports.radioDaily = authenticated(league.daily);
 exports.radioBoard = authenticated(league.board);
+
+exports.radioProfile = authenticated(league.profile);

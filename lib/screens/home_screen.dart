@@ -7,6 +7,7 @@ import 'daily_page.dart';
 import 'practice_page.dart';
 import 'language_page.dart';
 import 'board_page.dart';
+import 'username_dialog.dart';
 
 class HomeScreen extends StatefulWidget {
   final User? user;
@@ -17,6 +18,7 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  int nameRevision = 0;
   StudioTab tab = StudioTab.daily;
   void select(StudioTab value) {
     if (value != tab) setState(() => tab = value);
@@ -42,6 +44,12 @@ class _HomeScreenState extends State<HomeScreen> {
               style: const TextStyle(color: AppColors.textSecondary),
             ),
             const SizedBox(height: 16),
+            if (user != null)
+              TextButton.icon(
+                onPressed: () => Navigator.pop(ctx, false),
+                icon: const Icon(Icons.edit_outlined),
+                label: const Text('Sıralama kullanıcı adı'),
+              ),
             OutlinedButton.icon(
               onPressed: () => Navigator.pop(ctx, true),
               icon: const Icon(Icons.logout),
@@ -51,6 +59,18 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       ),
     );
+    if (out == false && mounted) {
+      final saved = await showDialog<bool>(
+        context: context,
+        builder: (_) => const UsernameDialog(),
+      );
+      if (saved == true && mounted) {
+        setState(() => nameRevision++);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Sıralama kullanıcı adın kaydedildi.')),
+        );
+      }
+    }
     if (out == true && mounted) {
       try {
         await widget.onLogout();
@@ -77,7 +97,7 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
       StudioTab.random => const PracticePage(),
       StudioTab.language => const LanguagePage(),
-      StudioTab.boards => BoardScreen(preview: preview),
+      StudioTab.boards => BoardScreen(key: ValueKey(nameRevision), preview: preview),
     };
     return Scaffold(
       body: SafeArea(

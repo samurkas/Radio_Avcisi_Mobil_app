@@ -8,6 +8,7 @@ Json _map(Object? value) => Map<String, dynamic>.from(value as Map);
 String studioError(Object error) {
   if (error is FirebaseException) {
     return switch (error.code) {
+      'already-exists' => 'Bu kullanıcı adı alınmış. Başka bir ad dene.',
       'unauthenticated' || 'user-token-expired' =>
         'Oturum süren doldu. Google hesabınla yeniden giriş yap.',
       'failed-precondition' => error.message ?? 'Seri değişti. Sayfayı yenile.',
@@ -97,6 +98,12 @@ class LeagueService {
     final result = await callable.call<dynamic>(input);
     return _map(result.data);
   }
+
+  Future<String?> username() async =>
+      (await _call('radioProfile', {'action': 'get'}))['name'] as String?;
+
+  Future<String> saveUsername(String name) async =>
+      (await _call('radioProfile', {'action': 'set', 'name': name}))['name'] as String;
 
   Future<DailyRun> status() async =>
       DailyRun(await _call('radioDaily', {'action': 'status'}));

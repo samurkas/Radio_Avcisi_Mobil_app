@@ -69,6 +69,23 @@ export function league(db, { now = Date.now, feeds = directoryFeeds } = {}) {
       JSON.stringify(answer), points, Number(correct), player, day, i, current.openedAt).run();
     return state(player, day);
   }
+  async function profile(uid, input) {
+    const player = playerKey(uid);
+    if (input.action === 'get') {
+      const row = await sql('SELECT name FROM usernames WHERE player=?',player).first();
+      return {name:row?.name ?? null};
+    }
+    requireInput(input.action === 'set');
+    const name = core.username(input.name);
+    requireInput(name !== null);
+    const key = name.toLocaleLowerCase('tr');
+    const saved = await sql(`INSERT INTO usernames(player,name,name_key)
+      SELECT ?,?,? WHERE NOT EXISTS (SELECT 1 FROM usernames WHERE name_key=? AND player<>?)
+      ON CONFLICT(player) DO UPDATE SET name=excluded.name,name_key=excluded.name_key RETURNING name`,
+      player,name,key,key,player).first();
+    if (!saved) throw new LeagueError('ALREADY_EXISTS','Bu kullanıcı adı alınmış.');
+    return saved;
+  }
   async function board(uid, input) {
     requireInput(['day','week','month'].includes(input.period));
     const periodKey = periods(dayKey(now()))[input.period], player = playerKey(uid);
@@ -80,12 +97,12 @@ export function league(db, { now = Date.now, feeds = directoryFeeds } = {}) {
       requireInput(typeof id === 'string' && /^[a-f0-9]{64}$/.test(id));
       filter = ' AND (points,player)<(?,?)'; args.push(points,id);
     }
-    const select = 'SELECT player AS id, points, correct, plays FROM scores WHERE period=?';
+    const select = 'SELECT player AS id, name, points, correct, plays FROM scores LEFT JOIN usernames USING(player) WHERE period=?';
     const {results} = await sql(select+filter+' ORDER BY points DESC,player DESC LIMIT ?', ...args, PAGE_SIZE+1).all();
     const own = await sql(select+' AND player=?',periodKey,player).first();
-    const row = r => ({...r, name:alias(r.id), me:r.id === player});
+    const row = r => ({...r, name:r.name ?? alias(r.id), me:r.id === player});
     const rows = results.slice(0,PAGE_SIZE).map(row), last = rows.at(-1);
     return {periodKey,rows,mine:own && row(own),after:results.length>PAGE_SIZE ? {id:last.id,points:last.points} : null};
   }
-  return {daily,board};
+  return {daily,board,profile};
 }

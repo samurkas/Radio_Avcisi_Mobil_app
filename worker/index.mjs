@@ -19,17 +19,18 @@ async function authenticate(request, project) {
   }
   throw new LeagueError('UNAUTHENTICATED','Google hesabınla yeniden giriş yap.');
 }
-const status = {INVALID_ARGUMENT:400, UNAUTHENTICATED:401, NOT_FOUND:404, FAILED_PRECONDITION:400, UNAVAILABLE:503};
+const status = {ALREADY_EXISTS:409, INVALID_ARGUMENT:400, UNAUTHENTICATED:401, NOT_FOUND:404, FAILED_PRECONDITION:400, UNAVAILABLE:503};
 export default {
   async fetch(request, env) {
     try {
       const path = new URL(request.url).pathname;
-      if (request.method !== 'POST' || !['/radioDaily','/radioBoard'].includes(path)) throw new LeagueError('NOT_FOUND','Geçersiz yol.');
+      if (request.method !== 'POST' || !['/radioDaily','/radioBoard','/radioProfile'].includes(path)) throw new LeagueError('NOT_FOUND','Geçersiz yol.');
       const uid = await authenticate(request, env.FIREBASE_PROJECT_ID);
       const body = await request.json().catch(() => null);
       if (!body?.data || typeof body.data !== 'object' || Array.isArray(body.data)) throw new LeagueError('INVALID_ARGUMENT','Geçersiz istek.');
       const api = league(env.DB);
-      const data = await (path === '/radioDaily' ? api.daily : api.board)(uid,body.data);
+      const handler = {'/radioDaily':api.daily, '/radioBoard':api.board, '/radioProfile':api.profile}[path];
+      const data = await handler(uid,body.data);
       return Response.json({data},{headers:{'Cache-Control':'no-store'}});
     } catch (error) {
       const code = error instanceof LeagueError ? error.code : 'UNAVAILABLE';

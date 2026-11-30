@@ -122,4 +122,9 @@ async function directoryFeeds(code) {
   }
   return defaults;
 }
-module.exports = { ROUNDS, PAGE_SIZE, dayKey, offsetDay, periods, makeChallenge, score, playerKey, alias, view, directoryFeeds };
+function username(value) {
+  if (typeof value !== 'string') return null;
+  const name = value.trim().normalize('NFC');
+  return /^[A-Za-zÇĞİÖŞÜçğıöşü0-9_]{3,20}$/u.test(name) ? name : null;
+}
+module.exports = { username, ROUNDS, PAGE_SIZE, dayKey, offsetDay, periods, makeChallenge, score, playerKey, alias, view, directoryFeeds };

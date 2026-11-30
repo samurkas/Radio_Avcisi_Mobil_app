@@ -7,6 +7,7 @@ import {league} from '../league.mjs';
 test('Two devices share one session and one final score per period',async () => {
   const sqlite = new DatabaseSync(':memory:');
   sqlite.exec(readFileSync(new URL('../migrations/0001_league.sql',import.meta.url),'utf8'));
+  sqlite.exec(readFileSync(new URL('../migrations/0002_usernames.sql',import.meta.url),'utf8'));
   const db = {
     prepare(query) {
       const statement = sqlite.prepare(query);
@@ -65,6 +66,18 @@ test('Two devices share one session and one final score per period',async () => 
   }
   assert.equal((await api.daily('b',{action:'status'})).stage,'done');
   assert.equal((await api.board('b',{period:'day'})).mine.points,4000);
+  assert.equal((await api.profile('a',{action:'get'})).name,null);
+  await api.profile('a',{action:'set',name:'İzmir35'});
+  await assert.rejects(api.profile('b',{action:'set',name:'izmir35'}),{code:'ALREADY_EXISTS'});
+  await assert.rejects(api.profile('b',{action:'set',name:'x'}),{code:'INVALID_ARGUMENT'});
+  await api.profile('a',{action:'set',name:'Radyo_78'});
+  await api.profile('b',{action:'set',name:'izmir35'});
+  for (const period of ['day','week','month']) {
+    const board = await api.board('a',{period});
+    assert.equal(board.mine.name,'Radyo_78');
+    assert.equal(board.mine.points,5000);
+    assert.equal(board.rows.find(row=>!row.me).name,'izmir35');
+  }
   time+=86400000;
   assert.equal((await api.daily('a',{action:'status'})).stage,'idle');
   assert.equal((await api.board('a',{period:'day'})).rows.length,0);

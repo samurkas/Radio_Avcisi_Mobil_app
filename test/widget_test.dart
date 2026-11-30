@@ -30,7 +30,11 @@ void main() {
     expect(find.text('Cihaz önizlemesi'), findsOneWidget);
     Navigator.of(tester.element(find.text('Cihaz önizlemesi'))).pop();
     await tester.pumpAndSettle();
-    expect(find.text('Günlük Av'), findsOneWidget);
+    expect(
+      tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+      0,
+    );
+    expect(accountAction, findsOneWidget);
     await tester.tap(find.text('Rastgele').last);
     await tester.pumpAndSettle();
     expect(find.text('Rastgele oyuna başla'), findsOneWidget);

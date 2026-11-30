@@ -25,6 +25,13 @@ jobs:
           cache: true
       - name: Use the Java 21 toolchain for Android lint
         run: flutter config --jdk-dir="$JAVA_HOME"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --prefix functions && npm test --prefix functions
+      - run: node --test worker/test/*.test.mjs
+      - name: Analyze and test Flutter
+        run: bash scripts/build_apk.sh test
       - name: Read Android client configuration
         if: github.event_name != 'pull_request'
         env:
@@ -36,11 +43,6 @@ jobs:
           fi
           printf '%s' "$ANDROID_CLIENT_CONFIG" > android/app/google-services.json
           jq -e '(.project_info.project_id == "radio-master-4d4f2") and any(.client[]; .client_info.android_client_info.package_name == "com.radyoavcisi.radyo_avcisi" and any(.oauth_client[]?; .client_type == 3))' android/app/google-services.json > /dev/null
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - run: npm ci --prefix functions && npm test --prefix functions
-      - run: node --test worker/test/*.test.mjs
       - name: Sabit Android test imzasını hazırla
         if: github.event_name != 'pull_request'
         env:
@@ -54,7 +56,7 @@ jobs:
             keytool -list -keystore "$RUNNER_TEMP/radyo-test.jks" -storepass:env SIGNING_PASSWORD -alias radyo-test > /dev/null
             printf 'storeFile=%s/radyo-test.jks\nkeyAlias=radyo-test\n' "$RUNNER_TEMP" > android/key.properties
           fi
-      - run: bash scripts/build_apk.sh
+      - run: bash scripts/build_apk.sh build
         env:
           RADIO_SIGNING_PASSWORD: ${{ github.event_name != 'pull_request' && secrets.RADIO_KEYSTORE_PASSWORD || '' }}
           RADIO_WORKER_URL: ${{ vars.RADIO_WORKER_URL }}
@@ -66,6 +68,7 @@ jobs:
           "$build_tools/aapt2" dump badging "$apk" > "$RUNNER_TEMP/radyo-badging.txt"
           grep -F "package: name='com.radyoavcisi.radyo_avcisi'" "$RUNNER_TEMP/radyo-badging.txt"
       - uses: actions/upload-artifact@v4
+        if: github.event_name != 'pull_request'
         with:
           name: radyo-avcisi-android
           path: build/app/outputs/flutter-apk/app-release.apk

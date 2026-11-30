@@ -49,13 +49,14 @@ jobs:
           KEYSTORE_B64: ${{ secrets.RADIO_KEYSTORE_BASE64 }}
           SIGNING_PASSWORD: ${{ secrets.RADIO_KEYSTORE_PASSWORD }}
         run: |
-          if [[ -n "$KEYSTORE_B64" || -n "$SIGNING_PASSWORD" ]]; then
-            test -n "$KEYSTORE_B64" && test -n "$SIGNING_PASSWORD" || exit 1
-            umask 077
-            printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/radyo-test.jks"
-            keytool -list -keystore "$RUNNER_TEMP/radyo-test.jks" -storepass:env SIGNING_PASSWORD -alias radyo-test > /dev/null
-            printf 'storeFile=%s/radyo-test.jks\nkeyAlias=radyo-test\n' "$RUNNER_TEMP" > android/key.properties
+          if [[ -z "$KEYSTORE_B64" || -z "$SIGNING_PASSWORD" ]]; then
+            echo "::error::Set RADIO_KEYSTORE_BASE64 and RADIO_KEYSTORE_PASSWORD to use the registered Android signing certificate."
+            exit 1
           fi
+          umask 077
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/radyo-test.jks"
+          keytool -list -keystore "$RUNNER_TEMP/radyo-test.jks" -storepass:env SIGNING_PASSWORD -alias radyo-test > /dev/null
+          printf 'storeFile=%s/radyo-test.jks\nkeyAlias=radyo-test\n' "$RUNNER_TEMP" > android/key.properties
       - run: bash scripts/build_apk.sh build
         env:
           RADIO_SIGNING_PASSWORD: ${{ github.event_name != 'pull_request' && secrets.RADIO_KEYSTORE_PASSWORD || '' }}

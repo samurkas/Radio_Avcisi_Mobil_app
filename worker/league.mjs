@@ -6,6 +6,19 @@ export class LeagueError extends Error {
 function requireInput(valid) {
   if (!valid) throw new LeagueError('INVALID_ARGUMENT', 'Geçersiz istek.');
 }
+// Firebase callable clients can send a 64-bit integer as a typed JSON object.
+function nonnegativeInteger(raw) {
+  let value = raw;
+  if (raw && typeof raw === 'object') {
+    const type = raw['@type'];
+    requireInput(type === 'type.googleapis.com/google.protobuf.Int64Value' ||
+      type === 'type.googleapis.com/google.protobuf.UInt64Value');
+    requireInput(typeof raw.value === 'string' && /^(0|[1-9][0-9]*)$/.test(raw.value));
+    value = Number(raw.value);
+  }
+  requireInput(Number.isSafeInteger(value) && value >= 0);
+  return value;
+}
 function checkDay(expected, ms) {
   if (expected !== dayKey(ms)) throw new LeagueError('FAILED_PRECONDITION', 'Yeni günlük seri açıldı.');
 }
@@ -22,8 +35,8 @@ export function league(db, { now = Date.now, feeds = directoryFeeds } = {}) {
     const player = playerKey(uid), day = dayKey(now());
     if (input.action === 'status') return state(player, day);
     checkDay(input.day, now());
-    const i = input.index;
-    requireInput(['open','answer'].includes(input.action) && Number.isInteger(i) && i >= 0 && i < ROUNDS);
+    const i = nonnegativeInteger(input.index);
+    requireInput(['open','answer'].includes(input.action) && i < ROUNDS);
     let current = await state(player, day);
     if (current.index !== i) return current;
     let challenge = await sql('SELECT rounds FROM challenges WHERE day=?', day).first();
@@ -61,8 +74,9 @@ export function league(db, { now = Date.now, feeds = directoryFeeds } = {}) {
     if (input.periodKey && input.periodKey !== periodKey) throw new LeagueError('FAILED_PRECONDITION','Sıralamayı yenile.');
     let filter = '', args = [periodKey];
     if (input.after != null) {
-      const {points,id} = input.after;
-      requireInput(Number.isSafeInteger(points) && points >= 0 && typeof id === 'string' && /^[a-f0-9]{64}$/.test(id));
+      const {id} = input.after;
+      const points = nonnegativeInteger(input.after.points);
+      requireInput(typeof id === 'string' && /^[a-f0-9]{64}$/.test(id));
       filter = ' AND (points,player)<(?,?)'; args.push(points,id);
     }
     const select = 'SELECT player AS id, points, correct, plays FROM scores WHERE period=?';

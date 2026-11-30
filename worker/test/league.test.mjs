@@ -25,12 +25,17 @@ test('Two devices share one session and one final score per period',async () => 
   let time = Date.parse('2026-11-30T12:00:00Z');
   const api = league(db,{now:()=>time,feeds:async country=>[country]});
   const day = (await api.daily('a',{action:'status'})).day;
+  const int64 = n => ({'@type':'type.googleapis.com/google.protobuf.Int64Value', value:String(n)});
+  const uint64 = n => ({'@type':'type.googleapis.com/google.protobuf.UInt64Value', value:String(n)});
+  for (const index of ['0', int64('bad'), int64('9007199254740992'), uint64(-1), int64(5)]) {
+    await assert.rejects(api.daily('a',{action:'open',day,index}), {code:'INVALID_ARGUMENT'});
+  }
   for(let index=0;index<5;index++){
-    const open={action:'open',day,index};
+    const open={action:'open',day,index:index === 0 ? int64(index) : index};
     const first=await api.daily('a',open);
     time+=1000;
     assert.equal((await api.daily('a',open)).openedAt,first.openedAt);
-    const answer={action:'answer',day,index,choice:first.clip.urls[0]};
+    const answer={action:'answer',day,index:uint64(index),choice:first.clip.urls[0]};
     await Promise.all([api.daily('a',answer),api.daily('a',answer)]);
   }
   const state=await api.daily('a',{action:'status'});
@@ -39,6 +44,9 @@ test('Two devices share one session and one final score per period',async () => 
     const page=await api.board('b',{period});
     assert.equal(page.rows[0].points,5000); assert.equal(page.rows[0].plays,1); assert.equal(page.mine,null);
   }
+  const {rows} = await api.board('a',{period:'day'});
+  const after = {points:int64(rows[0].points), id:rows[0].id};
+  assert.deepEqual((await api.board('a',{period:'day',after})).rows, []);
   time+=86400000;
   assert.equal((await api.daily('a',{action:'status'})).stage,'idle');
   assert.equal((await api.board('a',{period:'day'})).rows.length,0);

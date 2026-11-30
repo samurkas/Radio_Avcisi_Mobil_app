@@ -55,7 +55,7 @@ function makeLeague(db, { now = Date.now, feeds = directoryFeeds } = {}) {
     todayGuard(day, input.day);
     const index = input.index;
     if (
-      !["open", "answer"].includes(input.action) ||
+      !["open", "answer", "skip"].includes(input.action) ||
       !Number.isInteger(index) ||
       index < 0 ||
       index >= ROUNDS
@@ -89,17 +89,18 @@ function makeLeague(db, { now = Date.now, feeds = directoryFeeds } = {}) {
           clip: { urls, choices: round.choices },
         };
       }
-      if (session.openedAt === null || !round.choices.includes(input.choice)) {
+      const skipped = input.action === "skip";
+      if (session.openedAt === null || (!skipped && !round.choices.includes(input.choice))) {
         throw new HttpsError(
           "failed-precondition",
           "Önce bu turun yayınını aç ve bir ülke seç.",
         );
       }
       const elapsedMs = Math.max(0, ms - session.openedAt);
-      const correct = input.choice === round.country;
+      const correct = !skipped && input.choice === round.country;
       session.answers.push({
         country: round.country,
-        choice: input.choice,
+        choice: skipped ? "" : input.choice,
         correct,
         points: score(correct, elapsedMs),
         elapsedMs,

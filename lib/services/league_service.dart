@@ -115,6 +115,13 @@ class LeagueService {
       'choice': choice,
     }),
   );
+  Future<DailyRun> skip(DailyRun run) async => DailyRun(
+    await _call('radioDaily', {
+      'action': 'skip',
+      'day': run.day,
+      'index': run.index,
+    }),
+  );
   Future<BoardPage> board(
     BoardPeriod period, {
     Json? after,

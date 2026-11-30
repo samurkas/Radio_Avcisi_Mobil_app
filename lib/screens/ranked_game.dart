@@ -109,7 +109,7 @@ class _RankedGameState extends State<RankedGame> with WidgetsBindingObserver {
         final stats = await StorageService().loadStats();
         if (!mounted) return;
         await audio.setVolume(stats.volume);
-        if (mounted) await tune();
+        if (mounted) unawaited(tune());
       }
     } catch (e) {
       if (mounted) setState(() => error = studioError(e));
@@ -138,8 +138,12 @@ class _RankedGameState extends State<RankedGame> with WidgetsBindingObserver {
       if (mounted && id == generation) {
         setState(
           () => error =
-              'Bu yayınlara bağlanılamadı. Aynı turu yeniden açabilirsin.',
+              'Bu yayınlara bağlanılamadı. Yeniden deneyebilir veya bu turu geçebilirsin.',
         );
+      }
+    } catch (_) {
+      if (mounted && id == generation) {
+        setState(() => error = 'Yayın açılamadı. Yeniden deneyebilir veya bu turu geçebilirsin.');
       }
     } finally {
       if (mounted && id == generation) setState(() => tuning = false);
@@ -147,17 +151,22 @@ class _RankedGameState extends State<RankedGame> with WidgetsBindingObserver {
   }
 
   Future<void> submit(String code) async {
-    if (busy || !heard || tuning) return;
+    final skipping = code.isEmpty;
+    if (busy || (!skipping && (!heard || tuning))) return;
+    generation++;
     setState(() {
       busy = true;
+      tuning = false;
       pendingChoice = code;
       ended = true;
       error = null;
     });
     listenTime.stop();
     try {
-      await audio.pause();
-      final next = await widget.league.answer(run, code);
+      unawaited(audio.stop().catchError((Object _) {}));
+      final next = skipping
+          ? await widget.league.skip(run)
+          : await widget.league.answer(run, code);
       if (mounted) {
         setState(() {
           run = next;
@@ -239,6 +248,11 @@ class _RankedGameState extends State<RankedGame> with WidgetsBindingObserver {
                     ),
                   ),
                   const SizedBox(height: 14),
+                  TextButton.icon(
+                    onPressed: busy || pendingChoice != null ? null : () => submit(''),
+                    icon: const Icon(Icons.skip_next),
+                    label: const Text('Bu turu geç (0 puan)'),
+                  ),
                   for (final code in run.choices)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 8),
@@ -269,7 +283,7 @@ class _RankedGameState extends State<RankedGame> with WidgetsBindingObserver {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Kicker(
-                          last.correct ? 'DOĞRU TAHMİN' : 'DOĞRU ÜLKE',
+                          last.choice.isEmpty ? 'TUR GEÇİLDİ' : last.correct ? 'DOĞRU TAHMİN' : 'DOĞRU ÜLKE',
                           color: last.correct
                               ? AppColors.emerald
                               : AppColors.amber,

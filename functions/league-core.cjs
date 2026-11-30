@@ -115,7 +115,7 @@ async function directoryFeeds(code) {
             !/\.(m3u8?|pls|asx|xspf)([?#]|$)/i.test(r.url_resolved),
         )
         .map((r) => r.url_resolved);
-      if (urls.length) return [...new Set([...urls.slice(0, 3), ...defaults])];
+      if (urls.length) return [...new Set([urls[0], ...shuffle([...new Set(urls.slice(1))]).slice(0, 4), ...defaults])];
     } catch {
       /* Try the other official directory mirror, then the station's own feed. */
     }

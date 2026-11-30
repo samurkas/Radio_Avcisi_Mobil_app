@@ -36,7 +36,7 @@ export function league(db, { now = Date.now, feeds = directoryFeeds } = {}) {
     if (input.action === 'status') return state(player, day);
     checkDay(input.day, now());
     const i = nonnegativeInteger(input.index);
-    requireInput(['open','answer'].includes(input.action) && i < ROUNDS);
+    requireInput(['open','answer','skip'].includes(input.action) && i < ROUNDS);
     let current = await state(player, day);
     if (current.index !== i) return current;
     let challenge = await sql('SELECT rounds FROM challenges WHERE day=?', day).first();
@@ -56,13 +56,14 @@ export function league(db, { now = Date.now, feeds = directoryFeeds } = {}) {
       current = await state(player, day);
       return current.index === i ? {...current, clip:{urls, choices:round.choices}} : current;
     }
-    requireInput(round.choices.includes(input.choice));
+    const skipped = input.action === 'skip';
+    requireInput(skipped || round.choices.includes(input.choice));
     if (current.openedAt == null) throw new LeagueError('FAILED_PRECONDITION','Önce turu başlat.');
     const ms = now();
     checkDay(day, ms);
-    const correct = round.country === input.choice, elapsedMs = Math.max(0, ms-current.openedAt);
+    const correct = !skipped && round.country === input.choice, elapsedMs = Math.max(0, ms-current.openedAt);
     const points = score(correct, elapsedMs);
-    const answer = {country:round.country, choice:input.choice, correct, elapsedMs, points};
+    const answer = {country:round.country, choice:skipped ? '' : input.choice, correct, elapsedMs, points};
     await sql(`UPDATE sessions SET answers=json_insert(answers,'$[#]',json(?)), turn=turn+1,
       opened=NULL, points=points+?, correct=correct+? WHERE player=? AND day=? AND turn=? AND opened=?`,
       JSON.stringify(answer), points, Number(correct), player, day, i, current.openedAt).run();

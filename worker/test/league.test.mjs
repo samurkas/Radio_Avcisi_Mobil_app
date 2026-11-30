@@ -47,6 +47,24 @@ test('Two devices share one session and one final score per period',async () => 
   const {rows} = await api.board('a',{period:'day'});
   const after = {points:int64(rows[0].points), id:rows[0].id};
   assert.deepEqual((await api.board('a',{period:'day',after})).rows, []);
+  // A second account can recover when all feeds fail on round three.
+  for (let index = 0; index < 5; index++) {
+    const opened = await api.daily('b', {action:'open',day,index});
+    const choice = opened.clip.urls[0];
+    const previous = opened.total;
+    const action = index === 2 ? 'skip' : 'answer';
+    const input = {action,day,index,choice};
+    const result = await api.daily('b',input);
+    assert.equal(result.index,index+1);
+    if (action === 'skip') {
+      assert.equal(result.total,previous);
+      assert.equal(result.history[index].choice,'');
+      assert.equal(result.history[index].correct,false);
+      assert.equal((await api.daily('b',input)).index,index+1);
+    }
+  }
+  assert.equal((await api.daily('b',{action:'status'})).stage,'done');
+  assert.equal((await api.board('b',{period:'day'})).mine.points,4000);
   time+=86400000;
   assert.equal((await api.daily('a',{action:'status'})).stage,'idle');
   assert.equal((await api.board('a',{period:'day'})).rows.length,0);

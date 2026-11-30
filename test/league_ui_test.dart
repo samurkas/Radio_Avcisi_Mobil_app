@@ -65,7 +65,7 @@ void main() {
           preview: false,
           league: _League(),
           onBoard: () => opened = true,
-          onPractice: () {},
+          onAccount: () {},
         ),
       ),
     );

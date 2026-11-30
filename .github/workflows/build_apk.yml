@@ -30,9 +30,12 @@ jobs:
         env:
           ANDROID_CLIENT_CONFIG: ${{ secrets.RADIO_GOOGLE_SERVICES_JSON }}
         run: |
-          if [ -n "$ANDROID_CLIENT_CONFIG" ]; then
-            printf '%s' "$ANDROID_CLIENT_CONFIG" > android/app/google-services.json
+          if [ -z "$ANDROID_CLIENT_CONFIG" ]; then
+            echo "::error::Firebase Android configuration missing: set the RADIO_GOOGLE_SERVICES_JSON repository secret."
+            exit 1
           fi
+          printf '%s' "$ANDROID_CLIENT_CONFIG" > android/app/google-services.json
+          jq -e '(.project_info.project_id == "radio-master-4d4f2") and any(.client[]; .client_info.android_client_info.package_name == "com.radyoavcisi.radyo_avcisi" and any(.oauth_client[]?; .client_type == 3))' android/app/google-services.json > /dev/null
       - uses: actions/setup-node@v4
         with:
           node-version: 22

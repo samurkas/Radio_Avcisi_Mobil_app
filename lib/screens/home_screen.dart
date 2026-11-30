@@ -73,7 +73,7 @@ class _HomeScreenState extends State<HomeScreen> {
       StudioTab.daily => DailyPage(
         preview: preview,
         onBoard: () => select(StudioTab.boards),
-        onPractice: () => select(StudioTab.random),
+        onAccount: account,
       ),
       StudioTab.random => const PracticePage(),
       StudioTab.language => const LanguagePage(),

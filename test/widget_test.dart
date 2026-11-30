@@ -23,6 +23,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Günlük Av'), findsOneWidget);
     expect(find.byType(NavigationDestination), findsNWidgets(4));
+    final accountAction = find.text('Hesap durumunu gör');
+    await tester.ensureVisible(accountAction);
+    await tester.tap(accountAction);
+    await tester.pumpAndSettle();
+    expect(find.text('Cihaz önizlemesi'), findsOneWidget);
+    Navigator.of(tester.element(find.text('Cihaz önizlemesi'))).pop();
+    await tester.pumpAndSettle();
+    expect(find.text('Günlük Av'), findsOneWidget);
     await tester.tap(find.text('Rastgele').last);
     await tester.pumpAndSettle();
     expect(find.text('Rastgele oyuna başla'), findsOneWidget);

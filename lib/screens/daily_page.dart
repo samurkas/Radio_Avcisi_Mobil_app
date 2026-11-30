@@ -7,13 +7,13 @@ import 'ranked_game.dart';
 
 class DailyPage extends StatefulWidget {
   final bool preview;
-  final VoidCallback onBoard, onPractice;
+  final VoidCallback onBoard, onAccount;
   final LeagueService? league;
   const DailyPage({
     super.key,
     required this.preview,
     required this.onBoard,
-    required this.onPractice,
+    required this.onAccount,
     this.league,
   });
   @override
@@ -69,7 +69,7 @@ class _DailyPageState extends State<DailyPage> with WidgetsBindingObserver {
 
   Future<void> enter() async {
     if (widget.preview) {
-      widget.onPractice();
+      widget.onAccount();
       return;
     }
     final current = run;
@@ -166,7 +166,7 @@ class _DailyPageState extends State<DailyPage> with WidgetsBindingObserver {
                       ],
                       PrimaryAction(
                         widget.preview
-                            ? 'Rastgele oyunu dene'
+                            ? 'Hesap durumunu gör'
                             : done
                             ? 'Sıralamayı gör'
                             : loading && r == null

@@ -73,3 +73,23 @@ jobs:
         with:
           name: radyo-avcisi-android
           path: build/app/outputs/flutter-apk/app-release.apk
+      - name: Build and verify the Google Play bundle
+        if: github.event_name != 'pull_request'
+        env:
+          RADIO_SIGNING_PASSWORD: ${{ secrets.RADIO_KEYSTORE_PASSWORD }}
+          RADIO_WORKER_URL: ${{ vars.RADIO_WORKER_URL }}
+        run: |
+          test -n "$RADIO_WORKER_URL"
+          flutter build appbundle --release --dart-define="RADIO_WORKER_URL=$RADIO_WORKER_URL"
+          bundle=build/app/outputs/bundle/release/app-release.aab
+          jarsigner -verify "$bundle" > "$RUNNER_TEMP/bundle-signature.txt"
+          grep -F 'jar verified.' "$RUNNER_TEMP/bundle-signature.txt"
+          keytool -exportcert -keystore "$RUNNER_TEMP/radyo-test.jks" -storepass:env RADIO_SIGNING_PASSWORD -alias radyo-test -rfc > "$RUNNER_TEMP/expected.pem"
+          keytool -printcert -jarfile "$bundle" -rfc > "$RUNNER_TEMP/bundle.pem"
+          cmp "$RUNNER_TEMP/expected.pem" "$RUNNER_TEMP/bundle.pem" || diff <(openssl x509 -in "$RUNNER_TEMP/expected.pem" -fingerprint -noout) <(openssl x509 -in "$RUNNER_TEMP/bundle.pem" -fingerprint -noout)
+      - uses: actions/upload-artifact@v4
+        if: github.event_name != 'pull_request'
+        with:
+          name: radyo-avcisi-google-play
+          path: build/app/outputs/bundle/release/app-release.aab
+          if-no-files-found: error

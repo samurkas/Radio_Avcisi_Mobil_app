@@ -1,30 +1,34 @@
 # Radyo Avcısı
 
-Google girişiyle ücretsiz Günlük Av ve sıralamaları açmak için [Cloudflare kurulum rehberini](docs/Cloudflare-Kurulumu.md) izle.
+**Bir radyoyu sesiyle tanıyabilir misin?** Dünyanın farklı yerlerinden canlı yayınları dinle. Duyduğun dil, müzik ya da kısa bir anons hangi ülkede olduğunu ele verebilir.
 
-Canlı bir yayını dinle ve hangi ülkeden geldiğini tahmin et. Android için geliştirilen Radyo Avcısı 2.0, günlük yarışmayı, serbest oyunları, dil pratiğini ve dünya sıralamasını dört sekmede bir araya getirir.
+![Radyo Avcısı’nın Günlük Av, Rastgele ve Dil Atölyesi ekranları](docs/radyo-studyosu.webp)
 
-![Günlük Av, Rastgele ve Dil Atölyesi ekranları](docs/radyo-studyosu.webp)
+## Oyunu keşfet
 
-| Menü | Ne yapabilirsin? |
+| Bölüm | Nasıl çalışır? |
 | --- | --- |
-| Günlük | Google hesabınla günün beş yayınını çöz. Aynı gün kaldığın turdan devam et. |
-| Rastgele | Klasik, harita ve sonsuz modlarını istediğin kadar oyna. |
-| Dil Atölyesi | On dilden birini seç, o dildeki radyo kanallarını dinle. |
-| Sıralama | Günlük, haftalık ve aylık toplamları ve kendi puanını gör. |
+| **Günlük Av** | Her gün beş tur. Yayını 20 saniyeye kadar dinle ve ülkeyi seç. Doğru ve hızlı cevap daha çok puan getirir. Bir yayın açılmazsa turu sıfır puanla geçebilirsin. |
+| **Rastgele** | Klasik, harita ve sonsuz modlarında istediğin kadar pratik yap. |
+| **Dil Atölyesi** | Pratik yapmak istediğin dili seç ve o dilde yayın yapan istasyonları dinle. |
+| **Sıralama** | Günlük, haftalık ve aylık puanlarını karşılaştır. Profilinden seçtiğin kullanıcı adı, daha önce kazandığın puanların yanında da görünür. |
 
-## Başlangıç
+## Uygulamayı dene
 
-Flutter 3.50.1 ile `flutter pub get` ve `flutter run` çalıştır. Android proje dosyaları repoya dahildir. Kendi Firebase Android yapılandırmanı ekleyene kadar uygulama rastgele oyunu ve dil radyolarını önizlemede sunar.
+Android telefon için **radyo-avcisi-android** paketini son başarılı derlemenin **Artifacts** bölümünden indir. ZIP içindeki `app-release.apk` dosyasını telefonda aç. Google hesabınla giriş yaptığında günlük serine kaldığın turdan devam edebilirsin.
 
-Google oturumu, sunucu dağıtımı, Android imzası ve cihazda test adımları için [Türkçe Firebase kurulum rehberini](docs/Firebase-Kurulumu.md) kullan. Önceki sürümden gelen serbest oyun ayarları ve yerel istatistikler aynı Android paketinde korunur.
+[Android derlemeleri](https://github.com/samurkas/Radio_Avcisi_Mobil_app/actions/workflows/build_apk.yml)
 
-## Derleme ve doğrulama
+## Geliştiriciler için
 
-- Windows için `scripts\build_apk.bat`, Linux için `bash scripts/build_apk.sh`.
-- APK çıktısı `build/app/outputs/flutter-apk/app-release.apk`.
-- Flutter kontrolleri `flutter analyze --no-fatal-infos` ve `flutter test`.
-- Sunucu testleri `npm ci --prefix functions` ve `npm test --prefix functions`.
-- Firebase emülatöründe `firebase emulators:exec --only firestore --project demo-radio "npm test --prefix functions"`.
+Arayüz Flutter ve Dart ile yazıldı. Radio Browser istasyonları sağlar. Google ile oturumu Firebase Authentication doğrular. Günlük turlar, kullanıcı adları ve sıralamalar Cloudflare Workers üzerinde çalışır ve D1 veritabanında saklanır. `functions/` klasörü alternatif Firebase sunucusunu içerir.
 
-Flutter ve Dart arayüzü, Radio Browser istasyon dizini, Google üzerinden Firebase Authentication, Firestore ve Node.js Cloud Functions kullanılır. Tasarımda özgün istasyon amblemi, uygulamaya özel dört menü ikonu ve DM Sans bulunur. [Yazı tipi lisansı](assets/fonts/OFL.txt)
+Flutter 3.50.1 ile proje kökünde aşağıdaki komutları çalıştır. Hesaplı oyunu kendi ortamında denemek için önce Firebase ve Cloudflare yapılandırmasını tamamla, ardından son komuttaki adresi kendi Worker adresinle değiştir.
+
+```bash
+flutter pub get
+flutter test
+flutter run --dart-define=RADIO_WORKER_URL=https://WORKER-ADIN.workers.dev
+```
+
+[Firebase ve Android imzası](docs/Firebase-Kurulumu.md) · [Cloudflare ve D1 kurulumu](docs/Cloudflare-Kurulumu.md) · [DM Sans lisansı](assets/fonts/OFL.txt)

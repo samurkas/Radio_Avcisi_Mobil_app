@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -143,6 +144,20 @@ class _AtlasPageState extends State<AtlasPage> {
     await widget.library.recordListening(item);
   }
 
+  Future<void> _teleportRandomCountry() async {
+    final current = _selectedCountry?.code;
+    final candidates = kCuratedCountries
+        .where((c) => c.code != current)
+        .toList();
+    final undiscovered = candidates
+        .where((c) => !widget.library.isCountryDiscovered(c.code))
+        .toList();
+    final pool = undiscovered.isNotEmpty ? undiscovered : candidates;
+    if (pool.isEmpty) return;
+    final chosen = pool[Random().nextInt(pool.length)];
+    await _selectCountry(chosen);
+  }
+
   @override
   Widget build(BuildContext context) {
     final nowUtc = DateTime.now().toUtc();
@@ -212,6 +227,20 @@ class _AtlasPageState extends State<AtlasPage> {
                       child: ListView(
                         scrollDirection: Axis.horizontal,
                         children: [
+                          Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: ActionChip(
+                              avatar: Icon(
+                                Icons.explore_outlined,
+                                size: 17,
+                                color: z.amber,
+                              ),
+                              label: const Text('Rastgele ülke'),
+                              backgroundColor: z.amberSoft,
+                              side: BorderSide(color: z.amber.withAlpha(110)),
+                              onPressed: _teleportRandomCountry,
+                            ),
+                          ),
                           Padding(
                             padding: const EdgeInsets.only(right: 8),
                             child: ChoiceChip(

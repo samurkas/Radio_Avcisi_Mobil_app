@@ -29,6 +29,7 @@ class LanguagePage extends StatefulWidget {
   final LeagueService? league;
   final bool signedIn;
   final StudyLanguage? initialLanguage;
+  final int languageRequestId;
 
   const LanguagePage({
     super.key,
@@ -38,6 +39,7 @@ class LanguagePage extends StatefulWidget {
     this.league,
     this.signedIn = false,
     this.initialLanguage,
+    this.languageRequestId = 0,
   });
 
   @override
@@ -73,8 +75,8 @@ class _LanguagePageState extends State<LanguagePage> {
   void didUpdateWidget(covariant LanguagePage oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.initialLanguage != null &&
-        widget.initialLanguage != oldWidget.initialLanguage &&
-        widget.initialLanguage != language) {
+        (widget.languageRequestId != oldWidget.languageRequestId ||
+            widget.initialLanguage != oldWidget.initialLanguage)) {
       unawaited(select(widget.initialLanguage!));
     }
   }

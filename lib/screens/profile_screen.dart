@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import '../data/countries.dart';
+import '../data/passport_badges.dart';
 import '../models/game_models.dart';
 import '../models/station_item.dart';
 import '../services/global_audio_service.dart';
@@ -214,6 +215,10 @@ class _ProfilePassportScreenState extends State<ProfilePassportScreen> {
                     .toList();
                 final favorites = widget.library.favorites;
                 final recent = widget.library.history.take(15).toList();
+                final rank = resolveExplorerRank(discovered);
+                final remaining = rank.remainingToNext(discovered);
+                final badges = evaluatePassportBadges(widget.library);
+                final unlockedCount = badges.where((b) => b.unlocked).length;
 
                 return ListView(
                   padding: studioPadding,
@@ -299,6 +304,55 @@ class _ProfilePassportScreenState extends State<ProfilePassportScreen> {
                             ],
                           ),
                           const SizedBox(height: 10),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 6,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: z.amberSoft,
+                                  borderRadius: BorderRadius.circular(20),
+                                  border: Border.all(
+                                    color: z.amber.withAlpha(120),
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.military_tech_rounded,
+                                      size: 15,
+                                      color: z.amber,
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      rank.title,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w800,
+                                        color: z.amber,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Text(
+                                remaining != null
+                                    ? 'Sonraki rütbeye $remaining ülke'
+                                    : 'En yüksek rütbedesin!',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: z.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
                           ClipRRect(
                             borderRadius: BorderRadius.circular(8),
                             child: LinearProgressIndicator(
@@ -368,6 +422,94 @@ class _ProfilePassportScreenState extends State<ProfilePassportScreen> {
                           ],
                         ],
                       ),
+                    ),
+                    const SizedBox(height: 20),
+                    Text(
+                      'Keşif Rozetleri ($unlockedCount/${badges.length})',
+                      style: sectionTitle,
+                    ),
+                    const SizedBox(height: 10),
+                    LayoutBuilder(
+                      builder: (context, box) {
+                        final cols = box.maxWidth >= 300 ? 2 : 1;
+                        final width = (box.maxWidth - 10 * (cols - 1)) / cols;
+                        return Wrap(
+                          spacing: 10,
+                          runSpacing: 10,
+                          children: [
+                            for (final badge in badges)
+                              SizedBox(
+                                width: width,
+                                child: Container(
+                                  padding: const EdgeInsets.all(12),
+                                  decoration: BoxDecoration(
+                                    color: badge.unlocked
+                                        ? z.emeraldSoft
+                                        : z.surface,
+                                    borderRadius: BorderRadius.circular(16),
+                                    border: Border.all(
+                                      color: badge.unlocked
+                                          ? z.emerald.withAlpha(130)
+                                          : z.border,
+                                    ),
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          Icon(
+                                            badge.icon,
+                                            size: 20,
+                                            color: badge.unlocked
+                                                ? z.emerald
+                                                : z.textSecondary,
+                                          ),
+                                          const Spacer(),
+                                          Text(
+                                            badge.progressLabel,
+                                            style: TextStyle(
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w800,
+                                              color: badge.unlocked
+                                                  ? z.emerald
+                                                  : z.textSecondary,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 8),
+                                      Text(
+                                        badge.title,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 13.5,
+                                          fontWeight: FontWeight.w700,
+                                          color: badge.unlocked
+                                              ? z.textPrimary
+                                              : z.textSecondary,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        badge.description,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 11.5,
+                                          height: 1.3,
+                                          color: z.textSecondary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                          ],
+                        );
+                      },
                     ),
                     const SizedBox(height: 20),
                     Text(

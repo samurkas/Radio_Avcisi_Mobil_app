@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -38,11 +40,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   void initState() {
     super.initState();
-    _load();
+    unawaited(_loadStats());
+    unawaited(_loadVersion());
   }
 
-  Future<void> _load() async {
+  Future<void> _loadStats() async {
     final stats = await widget.storage.loadStats();
+    if (!mounted) return;
+    setState(() {
+      _volume = stats.volume;
+      _haptics = stats.hapticsEnabled;
+      _loading = false;
+    });
+  }
+
+  Future<void> _loadVersion() async {
     String versionText = AppBrand.appName;
     try {
       final info = await PackageInfo.fromPlatform();
@@ -51,12 +63,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       versionText = AppBrand.appName;
     }
     if (!mounted) return;
-    setState(() {
-      _volume = stats.volume;
-      _haptics = stats.hapticsEnabled;
-      _versionText = versionText;
-      _loading = false;
-    });
+    setState(() => _versionText = versionText);
   }
 
   Future<void> _openLegal(Uri? uri) async {

@@ -2,30 +2,44 @@ import 'package:flutter/material.dart';
 
 import '../data/language_labels.dart';
 import '../models/game_models.dart';
+import '../models/station_item.dart';
+import '../services/league_service.dart';
+import '../services/library_service.dart';
 import '../theme/app_theme.dart';
 
 class RoundRevealCard extends StatelessWidget {
   final RoundResult result;
   final bool isLastRound;
   final VoidCallback onNext;
+  final LibraryService? library;
+  final LeagueService? league;
+  final bool signedIn;
 
   const RoundRevealCard({
     super.key,
     required this.result,
     required this.isLastRound,
     required this.onNext,
+    this.library,
+    this.league,
+    this.signedIn = false,
   });
 
   @override
   Widget build(BuildContext context) {
+    final z = context.zonara;
     final bool goodOutcome = result.isCorrect || result.points >= 600;
-    final accent = goodOutcome ? AppColors.emerald : AppColors.coral;
+    final accent = goodOutcome ? z.emerald : z.coral;
     final localizedLang = localizeLanguageTr(result.station.language);
+    final stationItem = StationItem.fromVerified(
+      result.station,
+      countryName: result.correctCountry.nameTr,
+    );
 
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: z.surface,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: accent, width: 1.6),
       ),
@@ -45,8 +59,8 @@ class RoundRevealCard extends StatelessWidget {
                   children: [
                     Text(
                       result.correctCountry.nameTr,
-                      style: const TextStyle(
-                        color: AppColors.textPrimary,
+                      style: TextStyle(
+                        color: z.textPrimary,
                         fontSize: 19,
                         fontWeight: FontWeight.w800,
                       ),
@@ -55,10 +69,7 @@ class RoundRevealCard extends StatelessWidget {
                       result.station.state.isNotEmpty
                           ? '${result.station.state} • ${result.correctCountry.continent.labelTr}'
                           : result.correctCountry.continent.labelTr,
-                      style: const TextStyle(
-                        color: AppColors.textSecondary,
-                        fontSize: 13,
-                      ),
+                      style: TextStyle(color: z.textSecondary, fontSize: 13),
                     ),
                   ],
                 ),
@@ -87,41 +98,64 @@ class RoundRevealCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: AppColors.background,
+              color: z.background,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: AppColors.border),
+              border: Border.all(color: z.border),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
-                    const Icon(
-                      Icons.radio_rounded,
-                      size: 16,
-                      color: AppColors.amber,
-                    ),
+                    Icon(Icons.radio_rounded, size: 16, color: z.amber),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         result.station.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: AppColors.textPrimary,
+                        style: TextStyle(
+                          color: z.textPrimary,
                           fontWeight: FontWeight.w700,
                           fontSize: 14,
                         ),
                       ),
                     ),
+                    if (library != null && stationItem.streamUrl.isNotEmpty)
+                      ListenableBuilder(
+                        listenable: library!,
+                        builder: (context, _) {
+                          final isFav = library!.isFavorite(
+                            stationItem.streamUrl,
+                          );
+                          return IconButton(
+                            tooltip: isFav
+                                ? 'Favorilerden çıkar'
+                                : 'Favorilere ekle',
+                            visualDensity: VisualDensity.compact,
+                            icon: Icon(
+                              isFav
+                                  ? Icons.favorite_rounded
+                                  : Icons.favorite_border_rounded,
+                              color: isFav ? z.coral : z.textSecondary,
+                              size: 20,
+                            ),
+                            onPressed: () => library!.toggleFavorite(
+                              stationItem,
+                              league: league,
+                              signedIn: signedIn,
+                            ),
+                          );
+                        },
+                      ),
                   ],
                 ),
                 if (result.distanceKm != null) ...[
                   const SizedBox(height: 6),
                   Text(
                     'Tahmin mesafesi: ${result.distanceKm!.round()} km',
-                    style: const TextStyle(
-                      color: AppColors.amber,
+                    style: TextStyle(
+                      color: z.amber,
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
                     ),
@@ -138,10 +172,7 @@ class RoundRevealCard extends StatelessWidget {
                     ].join('  •  '),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: 12,
-                    ),
+                    style: TextStyle(color: z.textSecondary, fontSize: 12),
                   ),
                 ],
               ],
@@ -157,8 +188,8 @@ class RoundRevealCard extends StatelessWidget {
             ),
             label: Text(isLastRound ? 'Sonuçları Gör' : 'Sonraki Frekans'),
             style: FilledButton.styleFrom(
-              backgroundColor: AppColors.amber,
-              foregroundColor: AppColors.background,
+              backgroundColor: z.amber,
+              foregroundColor: z.ink,
               padding: const EdgeInsets.symmetric(vertical: 14),
               textStyle: const TextStyle(
                 fontSize: 15,

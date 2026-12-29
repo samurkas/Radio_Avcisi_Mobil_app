@@ -88,6 +88,7 @@ class _BoardScreenState extends State<BoardScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final z = context.zonara;
     final mine = page?.mine;
     return RefreshIndicator(
       onRefresh: () => fetch(),
@@ -99,9 +100,9 @@ class _BoardScreenState extends State<BoardScreen> {
           const SizedBox(height: 8),
           const Text('Sıralama', style: heroTitle),
           const SizedBox(height: 8),
-          const Text(
+          Text(
             'Günlük avlardan toplanan puanlarla oluşur.',
-            style: TextStyle(color: AppColors.textSecondary, fontSize: 16),
+            style: TextStyle(color: z.textSecondary, fontSize: 16),
           ),
           const SizedBox(height: 18),
           SegmentedButton<BoardPeriod>(
@@ -131,13 +132,13 @@ class _BoardScreenState extends State<BoardScreen> {
             ],
           ] else ...[
             StudioPanel(
-              color: const Color(0xff244237),
+              color: z.featurePanel,
               child: Row(
                 children: [
-                  const StudioGlyph(
-                    StudioTab.boards,
+                  StudioGlyph(
+                    StudioTab.challenge,
                     size: 37,
-                    color: AppColors.amber,
+                    color: z.amber,
                   ),
                   const SizedBox(width: 14),
                   Expanded(
@@ -159,9 +160,7 @@ class _BoardScreenState extends State<BoardScreen> {
                               '${mine.plays} seri',
                               '${mine.correct} doğru',
                             ].join(' · '),
-                            style: const TextStyle(
-                              color: AppColors.textSecondary,
-                            ),
+                            style: TextStyle(color: z.textSecondary),
                           ),
                       ],
                     ),
@@ -181,10 +180,8 @@ class _BoardScreenState extends State<BoardScreen> {
             for (final (i, r) in rows.indexed)
               Container(
                 decoration: BoxDecoration(
-                  color: r.me ? AppColors.emeraldSoft : null,
-                  border: const Border(
-                    bottom: BorderSide(color: AppColors.border),
-                  ),
+                  color: r.me ? z.emeraldSoft : null,
+                  border: Border(bottom: BorderSide(color: z.border)),
                 ),
                 padding: const EdgeInsets.symmetric(
                   vertical: 12,
@@ -199,9 +196,7 @@ class _BoardScreenState extends State<BoardScreen> {
                         style: TextStyle(
                           fontSize: i < 3 ? 22 : 16,
                           fontWeight: FontWeight.w800,
-                          color: i < 3
-                              ? AppColors.amber
-                              : AppColors.textSecondary,
+                          color: i < 3 ? z.amber : z.textSecondary,
                         ),
                       ),
                     ),
@@ -215,9 +210,9 @@ class _BoardScreenState extends State<BoardScreen> {
                           ),
                           Text(
                             '${r.correct} doğru · ${r.plays} seri',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
-                              color: AppColors.textSecondary,
+                              color: z.textSecondary,
                             ),
                           ),
                         ],

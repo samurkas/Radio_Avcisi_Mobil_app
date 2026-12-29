@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../services/global_audio_service.dart';
 import '../services/league_service.dart';
+import '../services/library_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/studio.dart';
 import 'ranked_game.dart';
@@ -12,6 +13,9 @@ class DailyPage extends StatefulWidget {
   final Future<void> Function()? onSignIn;
   final LeagueService? league;
   final GlobalAudioController? audioController;
+  final LibraryService? library;
+  final bool signedIn;
+
   const DailyPage({
     super.key,
     required this.preview,
@@ -20,7 +24,10 @@ class DailyPage extends StatefulWidget {
     this.onSignIn,
     this.league,
     this.audioController,
+    this.library,
+    this.signedIn = false,
   });
+
   @override
   State<DailyPage> createState() => _DailyPageState();
 }
@@ -31,6 +38,7 @@ class _DailyPageState extends State<DailyPage> with WidgetsBindingObserver {
   String? error;
   bool loading = false, playing = false;
   Timer? midnight;
+
   @override
   void initState() {
     super.initState();
@@ -92,7 +100,13 @@ class _DailyPageState extends State<DailyPage> with WidgetsBindingObserver {
     final ranking = await Navigator.push<bool>(
       context,
       MaterialPageRoute(
-        builder: (_) => RankedGame(league: league, initial: current),
+        builder: (_) => RankedGame(
+          league: league,
+          initial: current,
+          audioController: widget.audioController,
+          library: widget.library,
+          signedIn: widget.signedIn,
+        ),
       ),
     );
     if (!mounted) return;
@@ -106,6 +120,7 @@ class _DailyPageState extends State<DailyPage> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
+    final z = context.zonara;
     final r = run;
     final day =
         r?.day ??
@@ -128,9 +143,9 @@ class _DailyPageState extends State<DailyPage> with WidgetsBindingObserver {
           const SizedBox(height: 14),
           DecoratedBox(
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: z.surface,
               borderRadius: BorderRadius.circular(23),
-              border: Border.all(color: AppColors.border),
+              border: Border.all(color: z.border),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -165,16 +180,13 @@ class _DailyPageState extends State<DailyPage> with WidgetsBindingObserver {
                         done
                             ? '${r!.correct}/5 doğru · ${r.total} puan'
                             : '20 saniye dinle. Doğru ülkeyi erken bul, hız puanını artır.',
-                        style: const TextStyle(
-                          color: AppColors.textSecondary,
-                          height: 1.4,
-                        ),
+                        style: TextStyle(color: z.textSecondary, height: 1.4),
                       ),
                       const SizedBox(height: 14),
                       if (widget.preview) ...[
-                        const Text(
+                        Text(
                           'Günlük seri Google hesabıyla açılır.',
-                          style: TextStyle(color: AppColors.mint),
+                          style: TextStyle(color: z.mint),
                         ),
                         const SizedBox(height: 8),
                       ],
@@ -220,13 +232,13 @@ class _DailyPageState extends State<DailyPage> with WidgetsBindingObserver {
                     ),
                     Icon(
                       Icons.local_fire_department_outlined,
-                      color: AppColors.amber,
+                      color: z.amber,
                       size: 19,
                     ),
                     Text(
                       ' ${r?.streak ?? 0} gün',
-                      style: const TextStyle(
-                        color: AppColors.amber,
+                      style: TextStyle(
+                        color: z.amber,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -245,9 +257,9 @@ class _DailyPageState extends State<DailyPage> with WidgetsBindingObserver {
                             decoration: BoxDecoration(
                               color: r != null && i < r.history.length
                                   ? (r.history[i].correct
-                                        ? AppColors.emeraldSoft
-                                        : AppColors.coralSoft)
-                                  : AppColors.surfaceElevated,
+                                        ? z.emeraldSoft
+                                        : z.coralSoft)
+                                  : z.surfaceElevated,
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: r != null && i < r.history.length
@@ -256,14 +268,15 @@ class _DailyPageState extends State<DailyPage> with WidgetsBindingObserver {
                                         ? Icons.check
                                         : Icons.close,
                                     size: 18,
+                                    color: r.history[i].correct
+                                        ? z.emerald
+                                        : z.coral,
                                     semanticLabel:
                                         'Tur ${i + 1}, ${r.history[i].correct ? "doğru" : "yanlış"}',
                                   )
                                 : Text(
                                     '${i + 1}',
-                                    style: const TextStyle(
-                                      color: AppColors.textSecondary,
-                                    ),
+                                    style: TextStyle(color: z.textSecondary),
                                   ),
                           ),
                         ),
@@ -271,25 +284,22 @@ class _DailyPageState extends State<DailyPage> with WidgetsBindingObserver {
                   ],
                 ),
                 const SizedBox(height: 11),
-                const Text(
+                Text(
                   'Türkiye saatiyle her gece 00.00’da yenilenir.',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: AppColors.textSecondary,
-                  ),
+                  style: TextStyle(fontSize: 12, color: z.textSecondary),
                 ),
               ],
             ),
           ),
           const SizedBox(height: 12),
-          const ExpansionTile(
-            tilePadding: EdgeInsets.symmetric(horizontal: 4),
-            title: Text('Puan nasıl hesaplanır?'),
-            childrenPadding: EdgeInsets.fromLTRB(4, 0, 4, 15),
+          ExpansionTile(
+            tilePadding: const EdgeInsets.symmetric(horizontal: 4),
+            title: const Text('Puan nasıl hesaplanır?'),
+            childrenPadding: const EdgeInsets.fromLTRB(4, 0, 4, 15),
             children: [
               Text(
                 'Her doğru tahmin 600 puan. Sunucu yayını açtıktan sonraki 4 saniye bağlantı payıdır. Sonraki 20 saniyede hız bonusu 400’den 0’a iner. Yanlış cevap 0 puandır. Beş turu tamamladığında puanın üç listeye de eklenir.',
-                style: TextStyle(color: AppColors.textSecondary, height: 1.45),
+                style: TextStyle(color: z.textSecondary, height: 1.45),
               ),
             ],
           ),

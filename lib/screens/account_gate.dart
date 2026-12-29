@@ -6,6 +6,8 @@ import 'package:url_launcher/url_launcher.dart';
 import '../core/app_brand.dart';
 import '../services/global_audio_service.dart';
 import '../services/league_service.dart';
+import '../services/library_service.dart';
+import '../services/theme_controller.dart';
 import '../theme/app_theme.dart';
 import '../widgets/brand_logo.dart';
 import '../widgets/studio.dart';
@@ -14,12 +16,16 @@ import 'home_screen.dart';
 class AccountGate extends StatefulWidget {
   final bool configured;
   final GlobalAudioController? audioController;
+  final ThemeController? themeController;
+  final LibraryService? libraryService;
   final Stream<User?>? authStream;
   final User? initialUser;
   const AccountGate({
     super.key,
     required this.configured,
     this.audioController,
+    this.themeController,
+    this.libraryService,
     this.authStream,
     this.initialUser,
   });
@@ -98,10 +104,12 @@ class _AccountGateState extends State<AccountGate> {
       if (preview) {
         return HomeScreen(
           audioController: widget.audioController,
+          themeController: widget.themeController,
+          libraryService: widget.libraryService,
           onLogout: logout,
         );
       }
-      return _welcome();
+      return _welcome(context);
     }
     return StreamBuilder<User?>(
       stream: widget.authStream ?? FirebaseAuth.instance.authStateChanges(),
@@ -115,6 +123,8 @@ class _AccountGateState extends State<AccountGate> {
             key: ValueKey(user.uid),
             user: user,
             audioController: widget.audioController,
+            themeController: widget.themeController,
+            libraryService: widget.libraryService,
             onLogout: logout,
           );
         }
@@ -122,186 +132,185 @@ class _AccountGateState extends State<AccountGate> {
           return HomeScreen(
             key: const ValueKey('guest'),
             audioController: widget.audioController,
+            themeController: widget.themeController,
+            libraryService: widget.libraryService,
             onLogout: logout,
             onSignIn: login,
           );
         }
-        return _welcome();
+        return _welcome(context);
       },
     );
   }
 
-  Widget _welcome() => Scaffold(
-    body: SafeArea(
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 560),
-          child: ListView(
-            shrinkWrap: true,
-            padding: const EdgeInsets.fromLTRB(22, 20, 22, 26),
-            children: [
-              const Row(
-                children: [
-                  BrandLogo(size: 38),
-                  SizedBox(width: 10),
-                  Text(
-                    AppBrand.appName,
-                    style: TextStyle(
-                      fontSize: 21,
-                      letterSpacing: -.7,
-                      fontWeight: FontWeight.w800,
+  Widget _welcome(BuildContext context) {
+    final z = context.zonara;
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 560),
+            child: ListView(
+              shrinkWrap: true,
+              padding: const EdgeInsets.fromLTRB(22, 20, 22, 26),
+              children: [
+                const Row(
+                  children: [
+                    BrandLogo(size: 38),
+                    SizedBox(width: 10),
+                    Text(
+                      AppBrand.appName,
+                      style: TextStyle(
+                        fontSize: 21,
+                        letterSpacing: -.7,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 26),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(24),
+                  child: AspectRatio(
+                    aspectRatio: 1.75,
+                    child: Image.asset(
+                      artPath,
+                      fit: BoxFit.cover,
+                      semanticLabel: 'Turuncu kısa dalga radyosu',
                     ),
                   ),
-                ],
-              ),
-              const SizedBox(height: 26),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(24),
-                child: AspectRatio(
-                  aspectRatio: 1.75,
-                  child: Image.asset(
-                    artPath,
-                    fit: BoxFit.cover,
-                    semanticLabel: 'Turuncu kısa dalga radyosu',
+                ),
+                const SizedBox(height: 10),
+                const DialRule(),
+                const SizedBox(height: 22),
+                const Text('Dünyanın canlı\nsesine bağlan.', style: heroTitle),
+                const SizedBox(height: 12),
+                Text(
+                  'Canlı dünya radyolarını arka planda dinle, dil kulağını geliştir ve her gün 5 yayınla keşfe çık.',
+                  style: TextStyle(
+                    fontSize: 16,
+                    height: 1.45,
+                    color: z.textSecondary,
                   ),
                 ),
-              ),
-              const SizedBox(height: 10),
-              const DialRule(),
-              const SizedBox(height: 22),
-              const Text('Dünyanın canlı\nsesine bağlan.', style: heroTitle),
-              const SizedBox(height: 12),
-              const Text(
-                'Canlı dünya radyolarını arka planda dinle, dil kulağını geliştir ve her gün 5 yayınla keşfe çık.',
-                style: TextStyle(
-                  fontSize: 16,
-                  height: 1.45,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-              const SizedBox(height: 24),
-              if (widget.configured) ...[
-                FilledButton(
-                  onPressed: busy ? null : login,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.textPrimary,
-                    foregroundColor: AppColors.ink,
-                    minimumSize: const Size.fromHeight(52),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
+                const SizedBox(height: 24),
+                if (widget.configured) ...[
+                  FilledButton(
+                    onPressed: busy ? null : login,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: z.isDark ? z.textPrimary : z.textPrimary,
+                      foregroundColor: z.isDark ? z.ink : z.background,
+                      minimumSize: const Size.fromHeight(52),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
                     ),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      if (busy)
-                        const SizedBox.square(
-                          dimension: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      else
-                        Image.asset(
-                          'assets/studio/google-g.png',
-                          width: 21,
-                          height: 21,
-                        ),
-                      const SizedBox(width: 12),
-                      Flexible(
-                        child: Text(
-                          busy ? 'Hesap açılıyor…' : 'Google ile devam et',
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        if (busy)
+                          const SizedBox.square(
+                            dimension: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        else
+                          Image.asset(
+                            'assets/studio/google-g.png',
+                            width: 21,
+                            height: 21,
+                          ),
+                        const SizedBox(width: 12),
+                        Flexible(
+                          child: Text(
+                            busy ? 'Hesap açılıyor…' : 'Google ile devam et',
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  OutlinedButton(
+                    onPressed: busy
+                        ? null
+                        : () => setState(() {
+                            guestMode = true;
+                            error = null;
+                          }),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: z.textPrimary,
+                      minimumSize: const Size.fromHeight(48),
+                      side: BorderSide(color: z.border),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
                       ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 10),
-                OutlinedButton(
-                  onPressed: busy
-                      ? null
-                      : () => setState(() {
-                          guestMode = true;
-                          error = null;
-                        }),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.textPrimary,
-                    minimumSize: const Size.fromHeight(48),
-                    side: const BorderSide(color: AppColors.border),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
                     ),
-                  ),
-                  child: const Text(
-                    'Giriş yapmadan keşfet',
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
-                  ),
-                ),
-                if (error != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 10),
-                    child: Text(
-                      error!,
-                      style: const TextStyle(color: AppColors.coral),
-                    ),
-                  ),
-              ] else ...[
-                PrimaryAction(
-                  'Uygulamayı keşfet',
-                  () => setState(() => preview = true),
-                ),
-                const SizedBox(height: 10),
-                const Text(
-                  'Önizleme sürümü · Rastgele oyun ve dil radyoları açık. Hesaplı yarışma için Firebase kurulumu gerekir.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: AppColors.textSecondary,
-                    height: 1.45,
-                  ),
-                ),
-              ],
-              const SizedBox(height: 16),
-              Wrap(
-                alignment: WrapAlignment.center,
-                spacing: 4,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  TextButton(
-                    onPressed: () => _openLegal(AppBrand.privacyUri),
                     child: const Text(
-                      'Gizlilik Politikası',
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        color: AppColors.textSecondary,
-                        decoration: TextDecoration.underline,
-                      ),
+                      'Giriş yapmadan keşfet',
+                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
                     ),
                   ),
-                  const Text(
-                    '·',
-                    style: TextStyle(color: AppColors.textSecondary),
+                  if (error != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 10),
+                      child: Text(error!, style: TextStyle(color: z.coral)),
+                    ),
+                ] else ...[
+                  PrimaryAction(
+                    'Uygulamayı keşfet',
+                    () => setState(() => preview = true),
                   ),
-                  TextButton(
-                    onPressed: () => _openLegal(AppBrand.termsUri),
-                    child: const Text(
-                      'Kullanım Koşulları',
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        color: AppColors.textSecondary,
-                        decoration: TextDecoration.underline,
-                      ),
+                  const SizedBox(height: 10),
+                  Text(
+                    'Önizleme sürümü · Keşfet, Atlas, serbest pratik ve dil radyoları açık. Hesaplı yarışma ve bulut favoriler için Firebase kurulumu gerekir.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: z.textSecondary,
+                      height: 1.45,
                     ),
                   ),
                 ],
-              ),
-            ],
+                const SizedBox(height: 16),
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    TextButton(
+                      onPressed: () => _openLegal(AppBrand.privacyUri),
+                      child: Text(
+                        'Gizlilik Politikası',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          color: z.textSecondary,
+                          decoration: TextDecoration.underline,
+                        ),
+                      ),
+                    ),
+                    Text('·', style: TextStyle(color: z.textSecondary)),
+                    TextButton(
+                      onPressed: () => _openLegal(AppBrand.termsUri),
+                      child: Text(
+                        'Kullanım Koşulları',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          color: z.textSecondary,
+                          decoration: TextDecoration.underline,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }

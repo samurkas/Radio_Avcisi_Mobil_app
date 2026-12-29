@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../models/game_models.dart';
+import '../services/league_service.dart';
+import '../services/library_service.dart';
 import '../services/radio_audio_controller.dart';
 import '../services/scoring_service.dart';
 import '../services/station_queue_service.dart';
@@ -20,11 +22,17 @@ import 'summary_screen.dart';
 class PlayScreen extends StatefulWidget {
   final GameMode mode;
   final PlayerStats initialStats;
+  final LibraryService? library;
+  final LeagueService? league;
+  final bool signedIn;
 
   const PlayScreen({
     super.key,
     required this.mode,
     required this.initialStats,
+    this.library,
+    this.league,
+    this.signedIn = false,
   });
 
   @override
@@ -371,6 +379,14 @@ class _PlayScreenState extends State<PlayScreen> with WidgetsBindingObserver {
 
   void _finalizeRound(RoundResult result, {CountryMeta? selectedChoice}) {
     unawaited(_audioController.pause());
+    if (result.isCorrect) {
+      unawaited(
+        widget.library?.recordChallengeDiscovery(
+          result.correctCountry.code,
+          stationName: result.station.name,
+        ),
+      );
+    }
     if (widget.initialStats.hapticsEnabled) {
       if (result.isCorrect) {
         HapticFeedback.mediumImpact();
@@ -582,6 +598,9 @@ class _PlayScreenState extends State<PlayScreen> with WidgetsBindingObserver {
                             result: _currentResult!,
                             isLastRound: _isLastRound,
                             onNext: _onNextOrFinish,
+                            library: widget.library,
+                            league: widget.league,
+                            signedIn: widget.signedIn,
                           ),
                         ],
                       ],
@@ -599,39 +618,34 @@ class _TuningPlaceholder extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final z = context.zonara;
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 38, horizontal: 20),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: z.surface,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: z.border),
       ),
-      child: const Column(
+      child: Column(
         children: [
           SizedBox(
             width: 30,
             height: 30,
-            child: CircularProgressIndicator(
-              strokeWidth: 3,
-              color: AppColors.amber,
-            ),
+            child: CircularProgressIndicator(strokeWidth: 3, color: z.amber),
           ),
-          SizedBox(height: 14),
+          const SizedBox(height: 14),
           Text(
             'Canlı dünya radyosu doğrulanıyor...',
             style: TextStyle(
-              color: AppColors.textPrimary,
+              color: z.textPrimary,
               fontWeight: FontWeight.w700,
               fontSize: 15,
             ),
           ),
-          SizedBox(height: 4),
+          const SizedBox(height: 4),
           Text(
             'Yalnızca çalışan ve canlı yayınlar getirilir.',
-            style: TextStyle(
-              color: AppColors.textSecondary,
-              fontSize: 12,
-            ),
+            style: TextStyle(color: z.textSecondary, fontSize: 12),
           ),
         ],
       ),
@@ -647,25 +661,19 @@ class _ErrorView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final z = context.zonara;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
-              Icons.wifi_off_rounded,
-              color: AppColors.coral,
-              size: 48,
-            ),
+            Icon(Icons.wifi_off_rounded, color: z.coral, size: 48),
             const SizedBox(height: 12),
             Text(
               message,
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 15,
-              ),
+              style: TextStyle(color: z.textPrimary, fontSize: 15),
             ),
             const SizedBox(height: 18),
             FilledButton.icon(
@@ -673,8 +681,8 @@ class _ErrorView extends StatelessWidget {
               icon: const Icon(Icons.refresh_rounded),
               label: const Text('Tekrar Dene'),
               style: FilledButton.styleFrom(
-                backgroundColor: AppColors.amber,
-                foregroundColor: AppColors.background,
+                backgroundColor: z.amber,
+                foregroundColor: z.ink,
               ),
             ),
           ],
@@ -697,16 +705,15 @@ class _RoundProgressBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final z = context.zonara;
     return Row(
       children: List.generate(totalRounds, (index) {
-        Color color = AppColors.border;
+        Color color = z.border;
         if (index < results.length) {
           final r = results[index];
-          color = (r.isCorrect || r.points >= 600)
-              ? AppColors.emerald
-              : AppColors.coral;
+          color = (r.isCorrect || r.points >= 600) ? z.emerald : z.coral;
         } else if (index == currentRound - 1) {
-          color = AppColors.amber;
+          color = z.amber;
         }
 
         return Expanded(

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../models/game_models.dart';
 import '../services/global_audio_service.dart';
+import '../services/league_service.dart';
+import '../services/library_service.dart';
 import '../services/storage_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/studio.dart';
@@ -8,7 +10,17 @@ import 'play_screen.dart';
 
 class PracticePage extends StatefulWidget {
   final GlobalAudioController? audioController;
-  const PracticePage({super.key, this.audioController});
+  final LibraryService? library;
+  final LeagueService? league;
+  final bool signedIn;
+
+  const PracticePage({
+    super.key,
+    this.audioController,
+    this.library,
+    this.league,
+    this.signedIn = false,
+  });
 
   @override
   State<PracticePage> createState() => _PracticePageState();
@@ -43,7 +55,13 @@ class _PracticePageState extends State<PracticePage> {
 
       await Navigator.of(context).push(
         MaterialPageRoute<void>(
-          builder: (_) => PlayScreen(mode: mode, initialStats: stats),
+          builder: (_) => PlayScreen(
+            mode: mode,
+            initialStats: stats,
+            library: widget.library,
+            league: widget.league,
+            signedIn: widget.signedIn,
+          ),
         ),
       );
       await _refreshStats();
@@ -53,6 +71,7 @@ class _PracticePageState extends State<PracticePage> {
   }
 
   void _showHowToPlaySheet() {
+    final z = context.zonara;
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -62,14 +81,14 @@ class _PracticePageState extends State<PracticePage> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Row(
+            Row(
               children: [
-                Icon(Icons.help_outline_rounded, color: AppColors.amber),
-                SizedBox(width: 8),
+                Icon(Icons.help_outline_rounded, color: z.amber),
+                const SizedBox(width: 8),
                 Text(
                   'Nasıl Oynanır?',
                   style: TextStyle(
-                    color: AppColors.textPrimary,
+                    color: z.textPrimary,
                     fontSize: 18,
                     fontWeight: FontWeight.w800,
                   ),
@@ -93,7 +112,7 @@ class _PracticePageState extends State<PracticePage> {
               icon: Icons.public_rounded,
               title: '3. Günlük Av ve Pratik',
               body:
-                  'Günlük Av tüm dünyada aynı 5 ülkeyi sorar ve sıralamaya işlenir. Rastgele sekmesindeki Klasik, Harita ve Sonsuz modları ise cihaz içi pratik içindir.',
+                  'Günlük Av tüm dünyada aynı 5 ülkeyi sorar ve sıralamaya işlenir. Pratik sekmesindeki Klasik, Harita ve Sonsuz modları ise cihaz içi pratik içindir.',
             ),
             const _GuideRow(
               icon: Icons.report_problem_outlined,
@@ -107,8 +126,8 @@ class _PracticePageState extends State<PracticePage> {
               child: FilledButton(
                 onPressed: () => Navigator.of(ctx).pop(),
                 style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.amber,
-                  foregroundColor: AppColors.background,
+                  backgroundColor: z.amber,
+                  foregroundColor: z.ink,
                 ),
                 child: const Text('Anladım, Başlayalım'),
               ),
@@ -122,6 +141,7 @@ class _PracticePageState extends State<PracticePage> {
   void _showStatsSheet() {
     final stats = _stats;
     if (stats == null) return;
+    final z = context.zonara;
 
     showModalBottomSheet<void>(
       context: context,
@@ -131,14 +151,14 @@ class _PracticePageState extends State<PracticePage> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Row(
+            Row(
               children: [
-                Icon(Icons.bar_chart_rounded, color: AppColors.emerald),
-                SizedBox(width: 8),
+                Icon(Icons.bar_chart_rounded, color: z.emerald),
+                const SizedBox(width: 8),
                 Text(
                   'Bu cihazdaki istatistikler',
                   style: TextStyle(
-                    color: AppColors.textPrimary,
+                    color: z.textPrimary,
                     fontSize: 18,
                     fontWeight: FontWeight.w800,
                   ),
@@ -189,6 +209,7 @@ class _PracticePageState extends State<PracticePage> {
   void _showSettingsSheet() {
     final stats = _stats;
     if (stats == null) return;
+    final z = context.zonara;
 
     double volume = stats.volume;
     bool haptics = stats.hapticsEnabled;
@@ -202,14 +223,14 @@ class _PracticePageState extends State<PracticePage> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Row(
+              Row(
                 children: [
-                  Icon(Icons.tune_rounded, color: AppColors.amber),
-                  SizedBox(width: 8),
+                  Icon(Icons.tune_rounded, color: z.amber),
+                  const SizedBox(width: 8),
                   Text(
-                    'Ayarlar',
+                    'Oyun Ayarları',
                     style: TextStyle(
-                      color: AppColors.textPrimary,
+                      color: z.textPrimary,
                       fontSize: 18,
                       fontWeight: FontWeight.w800,
                     ),
@@ -219,23 +240,20 @@ class _PracticePageState extends State<PracticePage> {
               const SizedBox(height: 16),
               Row(
                 children: [
-                  const Icon(
-                    Icons.volume_up_rounded,
-                    color: AppColors.textSecondary,
-                  ),
+                  Icon(Icons.volume_up_rounded, color: z.textSecondary),
                   const SizedBox(width: 10),
-                  const Text(
+                  Text(
                     'Varsayılan Ses',
                     style: TextStyle(
-                      color: AppColors.textPrimary,
+                      color: z.textPrimary,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                   const Spacer(),
                   Text(
                     '%${(volume * 100).round()}',
-                    style: const TextStyle(
-                      color: AppColors.amber,
+                    style: TextStyle(
+                      color: z.amber,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -243,7 +261,7 @@ class _PracticePageState extends State<PracticePage> {
               ),
               Slider(
                 value: volume,
-                activeColor: AppColors.amber,
+                activeColor: z.amber,
                 onChanged: (v) => setSheetState(() => volume = v),
                 onChangeEnd: (v) async {
                   await _storage.saveVolume(v);
@@ -252,21 +270,18 @@ class _PracticePageState extends State<PracticePage> {
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text(
+                title: Text(
                   'Titreşim Geri Bildirimi',
                   style: TextStyle(
-                    color: AppColors.textPrimary,
+                    color: z.textPrimary,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                subtitle: const Text(
+                subtitle: Text(
                   'Doğru/yanlış tahminlerde hafif titreşim',
-                  style: TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 12,
-                  ),
+                  style: TextStyle(color: z.textSecondary, fontSize: 12),
                 ),
-                activeThumbColor: AppColors.amber,
+                activeThumbColor: z.amber,
                 value: haptics,
                 onChanged: (val) async {
                   setSheetState(() => haptics = val);
@@ -274,17 +289,17 @@ class _PracticePageState extends State<PracticePage> {
                   await _refreshStats();
                 },
               ),
-              const Divider(color: AppColors.border, height: 24),
+              Divider(color: z.border, height: 24),
               OutlinedButton.icon(
                 onPressed: () async {
                   final ok = await showDialog<bool>(
                     context: ctx,
                     builder: (dCtx) => AlertDialog(
-                      backgroundColor: AppColors.surface,
+                      backgroundColor: z.surface,
                       title: const Text('İstatistikler sıfırlansın mı?'),
-                      content: const Text(
-                        'Bu cihazdaki antrenman rekorları silinecek.',
-                        style: TextStyle(color: AppColors.textSecondary),
+                      content: Text(
+                        'Bu cihazdaki antrenman rekorları silinecek. Favorilerin ve pasaportun korunur.',
+                        style: TextStyle(color: z.textSecondary),
                       ),
                       actions: [
                         TextButton(
@@ -294,7 +309,7 @@ class _PracticePageState extends State<PracticePage> {
                         FilledButton(
                           onPressed: () => Navigator.of(dCtx).pop(true),
                           style: FilledButton.styleFrom(
-                            backgroundColor: AppColors.coral,
+                            backgroundColor: z.coral,
                             foregroundColor: Colors.white,
                           ),
                           child: const Text('Sıfırla'),
@@ -318,15 +333,15 @@ class _PracticePageState extends State<PracticePage> {
                 icon: const Icon(Icons.delete_outline_rounded, size: 18),
                 label: const Text('İstatistikleri Sıfırla'),
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.coral,
-                  side: BorderSide(color: AppColors.coral.withAlpha(120)),
+                  foregroundColor: z.coral,
+                  side: BorderSide(color: z.coral.withAlpha(120)),
                 ),
               ),
               const SizedBox(height: 10),
-              const Text(
+              Text(
                 'Radio Browser Açık Dizin · OpenStreetMap',
                 textAlign: TextAlign.center,
-                style: TextStyle(color: AppColors.textSecondary, fontSize: 11),
+                style: TextStyle(color: z.textSecondary, fontSize: 11),
               ),
             ],
           ),
@@ -336,90 +351,92 @@ class _PracticePageState extends State<PracticePage> {
   }
 
   @override
-  Widget build(BuildContext context) => ListView(
-    padding: studioPadding,
-    children: [
-      const Kicker('SERBEST OYUN'),
-      const SizedBox(height: 8),
-      const Text('Rastgele', style: heroTitle),
-      const SizedBox(height: 9),
-      const Text(
-        'Yeni bir frekansa geç. İstediğin kadar oyna.',
-        style: TextStyle(color: AppColors.textSecondary, fontSize: 16),
-      ),
-      const SizedBox(height: 22),
-      StudioPanel(
-        color: const Color(0xff264b3e),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+  Widget build(BuildContext context) {
+    final z = context.zonara;
+    return ListView(
+      padding: studioPadding,
+      children: [
+        const Kicker('SERBEST ANTRENMAN'),
+        const SizedBox(height: 8),
+        const Text('Pratik', style: heroTitle),
+        const SizedBox(height: 9),
+        Text(
+          'Yeni bir frekansa geç. İstediğin kadar oyna, yeni ülkeleri pasaportuna ekle.',
+          style: TextStyle(color: z.textSecondary, fontSize: 16),
+        ),
+        const SizedBox(height: 22),
+        StudioPanel(
+          color: z.featurePanel,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              StudioGlyph(StudioTab.challenge, size: 38, color: z.amber),
+              const SizedBox(height: 22),
+              const Text('Klasik av', style: sectionTitle),
+              const SizedBox(height: 5),
+              Text(
+                '5 yayın · 4 ülke seçeneği',
+                style: TextStyle(color: z.textSecondary),
+              ),
+              const SizedBox(height: 16),
+              PrimaryAction(
+                'Rastgele oyuna başla',
+                () => _startMode(GameMode.classic),
+                icon: Icons.play_arrow_rounded,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 18),
+        for (final mode in [GameMode.map, GameMode.endless])
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: StudioPanel(
+              padding: EdgeInsets.zero,
+              child: ListTile(
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 17,
+                  vertical: 5,
+                ),
+                leading: Icon(
+                  mode == GameMode.map
+                      ? Icons.travel_explore_rounded
+                      : Icons.all_inclusive_rounded,
+                  color: z.mint,
+                ),
+                title: Text(mode.labelTr),
+                subtitle: Text(
+                  mode.subtitleTr,
+                  style: TextStyle(color: z.textSecondary),
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => _startMode(mode),
+              ),
+            ),
+          ),
+        Wrap(
+          alignment: WrapAlignment.center,
           children: [
-            const StudioGlyph(
-              StudioTab.random,
-              size: 38,
-              color: AppColors.amber,
+            TextButton.icon(
+              onPressed: _showStatsSheet,
+              icon: const Icon(Icons.bar_chart),
+              label: const Text('İstatistik'),
             ),
-            const SizedBox(height: 22),
-            const Text('Klasik av', style: sectionTitle),
-            const SizedBox(height: 5),
-            const Text(
-              '5 yayın · 4 ülke seçeneği',
-              style: TextStyle(color: AppColors.textSecondary),
+            IconButton(
+              tooltip: 'Oyun ayarları',
+              onPressed: _showSettingsSheet,
+              icon: const Icon(Icons.tune),
             ),
-            const SizedBox(height: 16),
-            PrimaryAction(
-              'Rastgele oyuna başla',
-              () => _startMode(GameMode.classic),
-              icon: Icons.play_arrow_rounded,
+            IconButton(
+              tooltip: 'Nasıl oynanır?',
+              onPressed: _showHowToPlaySheet,
+              icon: const Icon(Icons.help_outline),
             ),
           ],
         ),
-      ),
-      const SizedBox(height: 18),
-      for (final mode in [GameMode.map, GameMode.endless])
-        Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: StudioPanel(
-            padding: EdgeInsets.zero,
-            child: ListTile(
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 17,
-                vertical: 5,
-              ),
-              leading: Icon(
-                mode == GameMode.map
-                    ? Icons.travel_explore_rounded
-                    : Icons.all_inclusive_rounded,
-                color: AppColors.mint,
-              ),
-              title: Text(mode.labelTr),
-              subtitle: Text(mode.subtitleTr),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => _startMode(mode),
-            ),
-          ),
-        ),
-      Wrap(
-        alignment: WrapAlignment.center,
-        children: [
-          TextButton.icon(
-            onPressed: _showStatsSheet,
-            icon: const Icon(Icons.bar_chart),
-            label: const Text('İstatistik'),
-          ),
-          IconButton(
-            tooltip: 'Oyun ayarları',
-            onPressed: _showSettingsSheet,
-            icon: const Icon(Icons.tune),
-          ),
-          IconButton(
-            tooltip: 'Nasıl oynanır?',
-            onPressed: _showHowToPlaySheet,
-            icon: const Icon(Icons.help_outline),
-          ),
-        ],
-      ),
-    ],
-  );
+      ],
+    );
+  }
 }
 
 class _GuideRow extends StatelessWidget {
@@ -435,12 +452,13 @@ class _GuideRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final z = context.zonara;
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: AppColors.amber, size: 20),
+          Icon(icon, color: z.amber, size: 20),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -448,8 +466,8 @@ class _GuideRow extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
-                    color: AppColors.textPrimary,
+                  style: TextStyle(
+                    color: z.textPrimary,
                     fontWeight: FontWeight.w700,
                     fontSize: 14,
                   ),
@@ -457,8 +475,8 @@ class _GuideRow extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   body,
-                  style: const TextStyle(
-                    color: AppColors.textSecondary,
+                  style: TextStyle(
+                    color: z.textSecondary,
                     fontSize: 12.5,
                     height: 1.35,
                   ),
@@ -480,12 +498,13 @@ class _BigStatTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final z = context.zonara;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: AppColors.background,
+        color: z.background,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: z.border),
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -493,8 +512,8 @@ class _BigStatTile extends StatelessWidget {
         children: [
           Text(
             value,
-            style: const TextStyle(
-              color: AppColors.textPrimary,
+            style: TextStyle(
+              color: z.textPrimary,
               fontSize: 18,
               fontWeight: FontWeight.w900,
             ),
@@ -502,10 +521,7 @@ class _BigStatTile extends StatelessWidget {
           const SizedBox(height: 2),
           Text(
             label,
-            style: const TextStyle(
-              color: AppColors.textSecondary,
-              fontSize: 11.5,
-            ),
+            style: TextStyle(color: z.textSecondary, fontSize: 11.5),
           ),
         ],
       ),

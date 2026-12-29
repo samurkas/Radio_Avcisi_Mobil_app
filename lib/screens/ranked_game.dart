@@ -1,9 +1,16 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:share_plus/share_plus.dart';
 import '../data/countries.dart';
 import '../data/language_labels.dart';
+import '../models/game_models.dart';
+import '../models/station_item.dart';
+import '../services/global_audio_service.dart';
 import '../services/league_service.dart';
+import '../services/library_service.dart';
 import '../services/radio_audio_controller.dart';
+import '../services/scoring_service.dart';
 import '../services/stream_validator_service.dart';
 import '../services/storage_service.dart';
 import '../theme/app_theme.dart';
@@ -14,7 +21,19 @@ String _country(String code) => findCountryByCode(code)?.nameTr ?? code;
 class RankedGame extends StatefulWidget {
   final LeagueService league;
   final DailyRun initial;
-  const RankedGame({super.key, required this.league, required this.initial});
+  final GlobalAudioController? audioController;
+  final LibraryService? library;
+  final bool signedIn;
+
+  const RankedGame({
+    super.key,
+    required this.league,
+    required this.initial,
+    this.audioController,
+    this.library,
+    this.signedIn = false,
+  });
+
   @override
   State<RankedGame> createState() => _RankedGameState();
 }
@@ -83,14 +102,15 @@ class _RankedGameState extends State<RankedGame> with WidgetsBindingObserver {
   }
 
   Future<bool> _confirmExit() async {
+    final z = context.zonara;
     final shouldLeave = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surface,
+        backgroundColor: z.surface,
         title: const Text('Günlük turdan çıkılsın mı?'),
-        content: const Text(
+        content: Text(
           'Açılan turun sunucu süresi işlemeye devam eder. İstediğin zaman kaldığın yerden dönebilirsin.',
-          style: TextStyle(color: AppColors.textSecondary),
+          style: TextStyle(color: z.textSecondary),
         ),
         actions: [
           TextButton(
@@ -100,7 +120,7 @@ class _RankedGameState extends State<RankedGame> with WidgetsBindingObserver {
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(true),
             style: FilledButton.styleFrom(
-              backgroundColor: AppColors.coral,
+              backgroundColor: z.coral,
               foregroundColor: Colors.white,
             ),
             child: const Text('Çık'),
@@ -207,6 +227,15 @@ class _RankedGameState extends State<RankedGame> with WidgetsBindingObserver {
         matched ??= next.revealStations
             .where((s) => s.name.isNotEmpty)
             .firstOrNull;
+        final last = next.history.lastOrNull;
+        if (last != null && last.correct) {
+          unawaited(
+            widget.library?.recordChallengeDiscovery(
+              last.country,
+              stationName: matched?.name ?? '',
+            ),
+          );
+        }
         setState(() {
           run = next;
           _revealedStation = matched;
@@ -220,12 +249,41 @@ class _RankedGameState extends State<RankedGame> with WidgetsBindingObserver {
     }
   }
 
+  String _buildDailyShareText() {
+    final emojiBar = run.history
+        .map((h) => h.correct ? '🟢' : '🔴')
+        .join();
+    return ScoringService.buildShareSummaryFromEmojis(
+      mode: GameMode.daily,
+      emojiBar: emojiBar,
+      totalPoints: run.total,
+      dailyStreak: run.streak,
+      correctCount: run.correct,
+    );
+  }
+
+  Future<void> _copyShareSummary() async {
+    await Clipboard.setData(ClipboardData(text: _buildDailyShareText()));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Günlük Av sonucu panoya kopyalandı.')),
+    );
+  }
+
+  Future<void> _shareSummary() async {
+    await Share.share(_buildDailyShareText());
+  }
+
   @override
   Widget build(BuildContext context) {
+    final z = context.zonara;
     final last = run.history.lastOrNull;
     final active = run.choices.isNotEmpty;
     final seconds = (20 - listenTime.elapsed.inSeconds).clamp(0, 20);
     final mustConfirmExit = active && !run.done;
+    final revealedItem = (_revealedStation != null && last != null)
+        ? StationItem.fromRevealed(_revealedStation!, countryCode: last.country)
+        : null;
 
     return PopScope(
       canPop: !mustConfirmExit,
@@ -261,16 +319,13 @@ class _RankedGameState extends State<RankedGame> with WidgetsBindingObserver {
                   const SizedBox(height: 17),
                   if (active) ...[
                     StudioPanel(
-                      color: const Color(0xff214239),
+                      color: z.featurePanel,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Row(
                             children: [
-                              const Icon(
-                                Icons.graphic_eq,
-                                color: AppColors.amber,
-                              ),
+                              Icon(Icons.graphic_eq, color: z.amber),
                               const SizedBox(width: 8),
                               Text('Yayın ${run.index + 1} / 5'),
                               const Spacer(),
@@ -280,8 +335,8 @@ class _RankedGameState extends State<RankedGame> with WidgetsBindingObserver {
                           const SizedBox(height: 15),
                           LinearProgressIndicator(
                             value: seconds / 20,
-                            color: AppColors.amber,
-                            backgroundColor: AppColors.border,
+                            color: z.amber,
+                            backgroundColor: z.border,
                           ),
                           const SizedBox(height: 12),
                           Text(
@@ -292,9 +347,7 @@ class _RankedGameState extends State<RankedGame> with WidgetsBindingObserver {
                                 : audio.isPlaying
                                 ? 'Canlı yayın çalıyor'
                                 : 'Yayın bekleniyor',
-                            style: const TextStyle(
-                              color: AppColors.textSecondary,
-                            ),
+                            style: TextStyle(color: z.textSecondary),
                           ),
                         ],
                       ),
@@ -314,11 +367,11 @@ class _RankedGameState extends State<RankedGame> with WidgetsBindingObserver {
                           style: OutlinedButton.styleFrom(
                             alignment: Alignment.centerLeft,
                             minimumSize: const Size.fromHeight(48),
-                            foregroundColor: AppColors.textPrimary,
+                            foregroundColor: z.textPrimary,
                             side: BorderSide(
                               color: pendingChoice == code
-                                  ? AppColors.amber
-                                  : AppColors.border,
+                                  ? z.amber
+                                  : z.border,
                             ),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(13),
@@ -342,9 +395,7 @@ class _RankedGameState extends State<RankedGame> with WidgetsBindingObserver {
                                 : last.correct
                                 ? 'DOĞRU TAHMİN'
                                 : 'DOĞRU ÜLKE',
-                            color: last.correct
-                                ? AppColors.emerald
-                                : AppColors.amber,
+                            color: last.correct ? z.emerald : z.amber,
                           ),
                           const SizedBox(height: 6),
                           Text(_country(last.country), style: sectionTitle),
@@ -352,29 +403,29 @@ class _RankedGameState extends State<RankedGame> with WidgetsBindingObserver {
                           Text(
                             'Bu tur +${last.points} puan · Toplam ${run.total} puan',
                           ),
-                          if (_revealedStation != null) ...[
+                          if (revealedItem != null) ...[
                             const SizedBox(height: 12),
                             Container(
                               padding: const EdgeInsets.all(11),
                               decoration: BoxDecoration(
-                                color: AppColors.background,
+                                color: z.background,
                                 borderRadius: BorderRadius.circular(12),
-                                border: Border.all(color: AppColors.border),
+                                border: Border.all(color: z.border),
                               ),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Row(
                                     children: [
-                                      const Icon(
+                                      Icon(
                                         Icons.radio_rounded,
                                         size: 16,
-                                        color: AppColors.amber,
+                                        color: z.amber,
                                       ),
                                       const SizedBox(width: 7),
                                       Expanded(
                                         child: Text(
-                                          _revealedStation!.name,
+                                          revealedItem.name,
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                           style: const TextStyle(
@@ -385,31 +436,95 @@ class _RankedGameState extends State<RankedGame> with WidgetsBindingObserver {
                                       ),
                                     ],
                                   ),
-                                  if (_revealedStation!.state.isNotEmpty ||
-                                      _revealedStation!.language.isNotEmpty ||
-                                      _revealedStation!.tags.isNotEmpty) ...[
+                                  if (revealedItem.state.isNotEmpty ||
+                                      revealedItem.language.isNotEmpty ||
+                                      revealedItem.tags.isNotEmpty) ...[
                                     const SizedBox(height: 4),
                                     Text(
                                       [
-                                        if (_revealedStation!.state.isNotEmpty)
-                                          _revealedStation!.state,
-                                        if (_revealedStation!
-                                            .language
-                                            .isNotEmpty)
+                                        if (revealedItem.state.isNotEmpty)
+                                          revealedItem.state,
+                                        if (revealedItem.language.isNotEmpty)
                                           localizeLanguageTr(
-                                            _revealedStation!.language,
+                                            revealedItem.language,
                                           ),
-                                        if (_revealedStation!.tags.isNotEmpty)
-                                          _revealedStation!.tags
-                                              .take(2)
-                                              .join(', '),
+                                        if (revealedItem.tags.isNotEmpty)
+                                          revealedItem.tags.take(2).join(', '),
                                       ].join(' · '),
                                       maxLines: 2,
                                       overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 12,
-                                        color: AppColors.textSecondary,
+                                        color: z.textSecondary,
                                       ),
+                                    ),
+                                  ],
+                                  if (widget.library != null ||
+                                      (widget.audioController != null &&
+                                          revealedItem
+                                              .streamUrl
+                                              .isNotEmpty)) ...[
+                                    const SizedBox(height: 8),
+                                    Wrap(
+                                      spacing: 8,
+                                      runSpacing: 6,
+                                      children: [
+                                        if (widget.library != null &&
+                                            revealedItem.streamUrl.isNotEmpty)
+                                          ListenableBuilder(
+                                            listenable: widget.library!,
+                                            builder: (context, _) {
+                                              final isFav = widget.library!
+                                                  .isFavorite(
+                                                    revealedItem.streamUrl,
+                                                  );
+                                              return OutlinedButton.icon(
+                                                onPressed: () =>
+                                                    widget.library!
+                                                        .toggleFavorite(
+                                                          revealedItem,
+                                                          league: widget.league,
+                                                          signedIn:
+                                                              widget.signedIn,
+                                                        ),
+                                                icon: Icon(
+                                                  isFav
+                                                      ? Icons.favorite_rounded
+                                                      : Icons
+                                                            .favorite_border_rounded,
+                                                  size: 16,
+                                                  color: isFav
+                                                      ? z.coral
+                                                      : z.textSecondary,
+                                                ),
+                                                label: Text(
+                                                  isFav
+                                                      ? 'Favorilerde'
+                                                      : 'Favorilere Ekle',
+                                                ),
+                                              );
+                                            },
+                                          ),
+                                        if (widget.audioController != null &&
+                                            revealedItem.streamUrl.isNotEmpty)
+                                          FilledButton.tonalIcon(
+                                            onPressed: () async {
+                                              await widget.audioController!
+                                                  .playListening(
+                                                    revealedItem.toNowPlaying(),
+                                                  );
+                                              await widget.library
+                                                  ?.recordListening(
+                                                    revealedItem,
+                                                  );
+                                            },
+                                            icon: const Icon(
+                                              Icons.play_arrow_rounded,
+                                              size: 18,
+                                            ),
+                                            label: const Text('Dinle'),
+                                          ),
+                                      ],
                                     ),
                                   ],
                                 ],
@@ -421,12 +536,53 @@ class _RankedGameState extends State<RankedGame> with WidgetsBindingObserver {
                               padding: const EdgeInsets.only(top: 12),
                               child: Text(
                                 '${run.correct}/5 doğru · ${run.streak} günlük seri',
-                                style: const TextStyle(color: AppColors.mint),
+                                style: TextStyle(color: z.mint),
                               ),
                             ),
                         ],
                       ),
                     ),
+                    if (run.done) ...[
+                      const SizedBox(height: 12),
+                      StudioPanel(
+                        color: z.featurePanel,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Kicker('PAYLAŞILABİLİR ÖZET'),
+                            const SizedBox(height: 6),
+                            SelectableText(
+                              _buildDailyShareText(),
+                              style: const TextStyle(height: 1.45),
+                            ),
+                            const SizedBox(height: 12),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: OutlinedButton.icon(
+                                    onPressed: _copyShareSummary,
+                                    icon: const Icon(Icons.copy_rounded, size: 17),
+                                    label: const Text('Kopyala'),
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: FilledButton.icon(
+                                    onPressed: _shareSummary,
+                                    style: FilledButton.styleFrom(
+                                      backgroundColor: z.emerald,
+                                      foregroundColor: z.ink,
+                                    ),
+                                    icon: const Icon(Icons.share_rounded, size: 17),
+                                    label: const Text('Paylaş'),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 16),
                     PrimaryAction(
                       run.done ? 'Sıralamaya git' : 'Sonraki yayını aç',

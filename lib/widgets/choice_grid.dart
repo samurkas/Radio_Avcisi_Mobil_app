@@ -34,23 +34,24 @@ class ChoiceGrid extends StatelessWidget {
         childAspectRatio: 1.62,
       ),
       itemBuilder: (context, index) {
+        final z = context.zonara;
         final country = choices[index];
         final isSelected = selectedCountry == country;
         final isCorrect = country == correctCountry;
 
-        Color bgColor = AppColors.surface;
-        Color borderColor = AppColors.border;
-        Color textColor = AppColors.textPrimary;
+        Color bgColor = z.surface;
+        Color borderColor = z.border;
+        Color textColor = z.textPrimary;
 
         if (revealed) {
           if (isCorrect) {
-            bgColor = AppColors.emeraldSoft;
-            borderColor = AppColors.emerald;
+            bgColor = z.emeraldSoft;
+            borderColor = z.emerald;
           } else if (isSelected && !isCorrect) {
-            bgColor = AppColors.coralSoft;
-            borderColor = AppColors.coral;
+            bgColor = z.coralSoft;
+            borderColor = z.coral;
           } else {
-            textColor = AppColors.textSecondary;
+            textColor = z.textSecondary;
           }
         }
 
@@ -96,8 +97,8 @@ class ChoiceGrid extends StatelessWidget {
                         const SizedBox(height: 2),
                         Text(
                           'Seçenek ${index + 1}',
-                          style: const TextStyle(
-                            color: AppColors.textSecondary,
+                          style: TextStyle(
+                            color: z.textSecondary,
                             fontSize: 10.5,
                           ),
                         ),
@@ -105,15 +106,15 @@ class ChoiceGrid extends StatelessWidget {
                     ),
                   ),
                   if (revealed && isCorrect)
-                    const Icon(
+                    Icon(
                       Icons.check_circle_rounded,
-                      color: AppColors.emerald,
+                      color: z.emerald,
                       size: 20,
                     )
                   else if (revealed && isSelected && !isCorrect)
-                    const Icon(
+                    Icon(
                       Icons.cancel_rounded,
-                      color: AppColors.coral,
+                      color: z.coral,
                       size: 20,
                     ),
                 ],

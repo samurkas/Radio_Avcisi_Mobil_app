@@ -14,10 +14,10 @@ import 'theme/app_theme.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setSystemUIOverlayStyle(
-    const SystemUiOverlayStyle(
+    SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
       statusBarIconBrightness: Brightness.light,
-      systemNavigationBarColor: AppColors.background,
+      systemNavigationBarColor: ZonaraPalette.dark.background,
       systemNavigationBarIconBrightness: Brightness.light,
     ),
   );
@@ -98,11 +98,28 @@ class _RadyoAvcisiAppState extends State<RadyoAvcisiApp> {
         theme: AppTheme.buildLightTheme(),
         darkTheme: AppTheme.buildDarkTheme(),
         themeMode: _theme.mode,
-        home: AccountGate(
-          configured: widget.configured,
-          audioController: widget.audioController,
-          themeController: _theme,
-          libraryService: _library,
+        home: Builder(
+          builder: (context) {
+            final z = context.zonara;
+            final iconBrightness =
+                z.isDark ? Brightness.light : Brightness.dark;
+            return AnnotatedRegion<SystemUiOverlayStyle>(
+              value: SystemUiOverlayStyle(
+                statusBarColor: Colors.transparent,
+                statusBarIconBrightness: iconBrightness,
+                statusBarBrightness:
+                    z.isDark ? Brightness.dark : Brightness.light,
+                systemNavigationBarColor: z.background,
+                systemNavigationBarIconBrightness: iconBrightness,
+              ),
+              child: AccountGate(
+                configured: widget.configured,
+                audioController: widget.audioController,
+                themeController: _theme,
+                libraryService: _library,
+              ),
+            );
+          },
         ),
       ),
     );

@@ -94,6 +94,7 @@ class _FeedbackSheetState extends State<FeedbackSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final z = context.zonara;
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
     return Padding(
       padding: EdgeInsets.fromLTRB(22, 0, 22, 24 + bottomInset),
@@ -103,9 +104,9 @@ class _FeedbackSheetState extends State<FeedbackSheet> {
         children: [
           const Text('Beta Geri Bildirimi', style: sectionTitle),
           const SizedBox(height: 6),
-          const Text(
+          Text(
             'Karşılaştığın sorunları, bozuk istasyonları veya fikirlerini paylaşabilirsin.',
-            style: TextStyle(color: AppColors.textSecondary, fontSize: 13.5),
+            style: TextStyle(color: z.textSecondary, fontSize: 13.5),
           ),
           const SizedBox(height: 14),
           Wrap(
@@ -132,14 +133,14 @@ class _FeedbackSheetState extends State<FeedbackSheet> {
               hintText: 'Ne oldu veya neyi geliştirebiliriz?',
               errorText: _error,
               filled: true,
-              fillColor: AppColors.background,
+              fillColor: z.background,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: AppColors.border),
+                borderSide: BorderSide(color: z.border),
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: AppColors.border),
+                borderSide: BorderSide(color: z.border),
               ),
             ),
           ),

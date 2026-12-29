@@ -58,15 +58,16 @@ class _FrequencyVisualizerState extends State<FrequencyVisualizer>
 
   @override
   Widget build(BuildContext context) {
+    final z = context.zonara;
     final freqMhz = (87.5 + widget.dialProgress.clamp(0.0, 1.0) * 20.5)
         .toStringAsFixed(1);
 
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.background,
+        color: z.background,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: z.border),
       ),
       child: Column(
         children: [
@@ -79,8 +80,8 @@ class _FrequencyVisualizerState extends State<FrequencyVisualizer>
               const Spacer(),
               Text(
                 widget.isTuning ? 'FREKANS ARANIYOR...' : '$freqMhz MHz • GİZLİ',
-                style: const TextStyle(
-                  color: AppColors.amber,
+                style: TextStyle(
+                  color: z.amber,
                   fontSize: 12,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 1.2,
@@ -102,6 +103,9 @@ class _FrequencyVisualizerState extends State<FrequencyVisualizer>
                     energy: widget.isPlaying
                         ? (0.35 + 0.65 * widget.volume)
                         : (widget.isTuning ? 0.3 : 0.08),
+                    amber: z.amber,
+                    emerald: z.emerald,
+                    border: z.border,
                   ),
                   size: const Size(double.infinity, 62),
                 );
@@ -112,7 +116,11 @@ class _FrequencyVisualizerState extends State<FrequencyVisualizer>
           SizedBox(
             height: 22,
             child: CustomPaint(
-              painter: _DialTicksPainter(needlePosition: widget.dialProgress),
+              painter: _DialTicksPainter(
+                needlePosition: widget.dialProgress,
+                border: z.border,
+                amber: z.amber,
+              ),
               size: const Size(double.infinity, 22),
             ),
           ),
@@ -130,9 +138,10 @@ class _LiveIndicator extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final z = context.zonara;
     final Color dotColor = isPlaying
-        ? AppColors.emerald
-        : (isTuning ? AppColors.amber : AppColors.textSecondary);
+        ? z.emerald
+        : (isTuning ? z.amber : z.textSecondary);
     final String label = isPlaying
         ? 'CANLI'
         : (isTuning ? 'BAĞLANIYOR' : 'DURAKLATILDI');
@@ -176,12 +185,18 @@ class _EqualizerPainter extends CustomPainter {
   final bool isPlaying;
   final bool isTuning;
   final double energy;
+  final Color amber;
+  final Color emerald;
+  final Color border;
 
   const _EqualizerPainter({
     required this.phase,
     required this.isPlaying,
     required this.isTuning,
     required this.energy,
+    required this.amber,
+    required this.emerald,
+    required this.border,
   });
 
   @override
@@ -214,8 +229,8 @@ class _EqualizerPainter extends CustomPainter {
 
       final paint = Paint()
         ..color = isPlaying
-            ? Color.lerp(AppColors.amber, AppColors.emerald, norm * 0.45)!
-            : (isTuning ? AppColors.amber.withAlpha(150) : AppColors.border);
+            ? Color.lerp(amber, emerald, norm * 0.45)!
+            : (isTuning ? amber.withAlpha(150) : border);
 
       canvas.drawRRect(rect, paint);
     }
@@ -226,18 +241,27 @@ class _EqualizerPainter extends CustomPainter {
       oldDelegate.phase != phase ||
       oldDelegate.isPlaying != isPlaying ||
       oldDelegate.isTuning != isTuning ||
-      oldDelegate.energy != energy;
+      oldDelegate.energy != energy ||
+      oldDelegate.amber != amber ||
+      oldDelegate.emerald != emerald ||
+      oldDelegate.border != border;
 }
 
 class _DialTicksPainter extends CustomPainter {
   final double needlePosition;
+  final Color border;
+  final Color amber;
 
-  const _DialTicksPainter({required this.needlePosition});
+  const _DialTicksPainter({
+    required this.needlePosition,
+    required this.border,
+    required this.amber,
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
     final tickPaint = Paint()
-      ..color = AppColors.border
+      ..color = border
       ..strokeWidth = 1.4;
 
     const int tickCount = 36;
@@ -255,7 +279,7 @@ class _DialTicksPainter extends CustomPainter {
     final clamped = needlePosition.clamp(0.05, 0.95);
     final needleX = size.width * clamped;
     final needlePaint = Paint()
-      ..color = AppColors.amber
+      ..color = amber
       ..strokeWidth = 2.6
       ..strokeCap = StrokeCap.round;
 
@@ -268,5 +292,7 @@ class _DialTicksPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _DialTicksPainter oldDelegate) =>
-      oldDelegate.needlePosition != needlePosition;
+      oldDelegate.needlePosition != needlePosition ||
+      oldDelegate.border != border ||
+      oldDelegate.amber != amber;
 }

@@ -38,10 +38,11 @@ class RadioPlayerCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final z = context.zonara;
     final progress = (timeRemaining / totalTime).clamp(0.0, 1.0);
     final timerColor = timeRemaining <= 5
-        ? AppColors.coral
-        : (timeRemaining <= 10 ? AppColors.amber : AppColors.emerald);
+        ? z.coral
+        : (timeRemaining <= 10 ? z.amber : z.emerald);
 
     return AnimatedBuilder(
       animation: audioController,
@@ -49,9 +50,9 @@ class RadioPlayerCard extends StatelessWidget {
         return Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: AppColors.surface,
+            color: z.surface,
             borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: AppColors.border),
+            border: Border.all(color: z.border),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -86,7 +87,7 @@ class RadioPlayerCard extends StatelessWidget {
                       icon: const Icon(Icons.replay_10, size: 18),
                       label: const Text('+10 sn Dinle'),
                       style: TextButton.styleFrom(
-                        foregroundColor: AppColors.amber,
+                        foregroundColor: z.amber,
                         padding: const EdgeInsets.symmetric(horizontal: 8),
                         visualDensity: VisualDensity.compact,
                       ),
@@ -99,7 +100,7 @@ class RadioPlayerCard extends StatelessWidget {
                 child: LinearProgressIndicator(
                   value: progress,
                   minHeight: 7,
-                  backgroundColor: AppColors.background,
+                  backgroundColor: z.background,
                   valueColor: AlwaysStoppedAnimation<Color>(timerColor),
                 ),
               ),
@@ -110,8 +111,8 @@ class RadioPlayerCard extends StatelessWidget {
                     onPressed: canInteract && !timeExpired ? onTogglePlayPause : null,
                     tooltip: audioController.isPlaying ? 'Duraklat' : 'Oynat',
                     style: IconButton.styleFrom(
-                      backgroundColor: AppColors.surfaceElevated,
-                      foregroundColor: AppColors.amber,
+                      backgroundColor: z.surfaceElevated,
+                      foregroundColor: z.amber,
                     ),
                     icon: Icon(
                       audioController.isPlaying
@@ -123,7 +124,7 @@ class RadioPlayerCard extends StatelessWidget {
                   IconButton(
                     onPressed: audioController.toggleMute,
                     tooltip: audioController.isMuted ? 'Sesi Aç' : 'Sessize Al',
-                    color: AppColors.textSecondary,
+                    color: z.textSecondary,
                     icon: Icon(
                       audioController.isMuted || audioController.volume == 0
                           ? Icons.volume_off_rounded
@@ -133,9 +134,9 @@ class RadioPlayerCard extends StatelessWidget {
                   Expanded(
                     child: SliderTheme(
                       data: SliderTheme.of(context).copyWith(
-                        activeTrackColor: AppColors.amber,
-                        inactiveTrackColor: AppColors.border,
-                        thumbColor: AppColors.amber,
+                        activeTrackColor: z.amber,
+                        inactiveTrackColor: z.border,
+                        thumbColor: z.amber,
                         trackHeight: 4,
                       ),
                       child: Slider(
@@ -156,23 +157,23 @@ class RadioPlayerCard extends StatelessWidget {
                     vertical: 9,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.amberSoft,
+                    color: z.amberSoft,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppColors.amber.withAlpha(110)),
+                    border: Border.all(color: z.amber.withAlpha(110)),
                   ),
                   child: Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.lightbulb_outline_rounded,
-                        color: AppColors.amber,
+                        color: z.amber,
                         size: 18,
                       ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           hintText!,
-                          style: const TextStyle(
-                            color: AppColors.textPrimary,
+                          style: TextStyle(
+                            color: z.textPrimary,
                             fontSize: 13,
                             fontWeight: FontWeight.w500,
                           ),
@@ -196,11 +197,11 @@ class RadioPlayerCard extends StatelessWidget {
                         style: const TextStyle(fontSize: 12),
                       ),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.amber,
+                        foregroundColor: z.amber,
                         side: BorderSide(
                           color: (canInteract && !hintUsed)
-                              ? AppColors.amber.withAlpha(140)
-                              : AppColors.border,
+                              ? z.amber.withAlpha(140)
+                              : z.border,
                         ),
                         padding: const EdgeInsets.symmetric(vertical: 10),
                       ),
@@ -218,8 +219,8 @@ class RadioPlayerCard extends StatelessWidget {
                         style: TextStyle(fontSize: 12),
                       ),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.textSecondary,
-                        side: const BorderSide(color: AppColors.border),
+                        foregroundColor: z.textSecondary,
+                        side: BorderSide(color: z.border),
                         padding: const EdgeInsets.symmetric(vertical: 10),
                       ),
                     ),

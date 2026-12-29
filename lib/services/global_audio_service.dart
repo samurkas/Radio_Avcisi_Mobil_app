@@ -15,6 +15,10 @@ class NowPlayingStation {
   final String countryLabel;
   final String subtitle;
   final bool isSpoken;
+  final String stationUuid;
+  final String countryCode;
+  final String language;
+  final List<String> tags;
 
   const NowPlayingStation({
     required this.name,
@@ -22,6 +26,10 @@ class NowPlayingStation {
     this.countryLabel = '',
     this.subtitle = '',
     this.isSpoken = false,
+    this.stationUuid = '',
+    this.countryCode = '',
+    this.language = '',
+    this.tags = const [],
   });
 }
 
@@ -303,6 +311,7 @@ class GlobalAudioController extends ChangeNotifier {
   Timer? _sleepTimer;
   Timer? _fadeTimer;
   Duration? _sleepRemaining;
+  Duration? _sleepPreset;
   bool _disposed = false;
 
   GlobalAudioController({
@@ -368,6 +377,7 @@ class GlobalAudioController extends ChangeNotifier {
   double get volume => _handler?.volume ?? _volume;
   bool get isMuted => _handler?.isMuted ?? _muted;
   Duration? get sleepRemaining => _sleepRemaining;
+  Duration? get sleepPreset => _sleepPreset;
 
   Future<bool> playListening(NowPlayingStation station) async {
     _cancelFade();
@@ -465,9 +475,11 @@ class GlobalAudioController extends ChangeNotifier {
     _cancelFade();
     if (duration == null || duration <= Duration.zero) {
       _sleepRemaining = null;
+      _sleepPreset = null;
       _notifySafely();
       return;
     }
+    _sleepPreset = duration;
     _sleepRemaining = duration;
     _notifySafely();
     _sleepTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
@@ -484,6 +496,7 @@ class GlobalAudioController extends ChangeNotifier {
       if (next <= Duration.zero) {
         timer.cancel();
         _sleepRemaining = null;
+        _sleepPreset = null;
         _notifySafely();
         unawaited(_fadeOutAndPause());
       } else {

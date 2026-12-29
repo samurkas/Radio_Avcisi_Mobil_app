@@ -3,6 +3,9 @@ import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../models/game_models.dart';
+import '../models/station_item.dart';
+import '../services/league_service.dart';
+import '../services/library_service.dart';
 import '../services/scoring_service.dart';
 import '../theme/app_theme.dart';
 
@@ -11,6 +14,9 @@ class SummaryScreen extends StatelessWidget {
   final List<RoundResult> results;
   final int totalPoints;
   final PlayerStats updatedStats;
+  final LibraryService? library;
+  final LeagueService? league;
+  final bool signedIn;
 
   const SummaryScreen({
     super.key,
@@ -18,6 +24,9 @@ class SummaryScreen extends StatelessWidget {
     required this.results,
     required this.totalPoints,
     required this.updatedStats,
+    this.library,
+    this.league,
+    this.signedIn = false,
   });
 
   String _buildShareText() {
@@ -34,6 +43,7 @@ class SummaryScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final z = context.zonara;
     final correctCount = results.where((r) => r.isCorrect).length;
     final shareText = _buildShareText();
 
@@ -49,16 +59,16 @@ class SummaryScreen extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(22),
               decoration: BoxDecoration(
-                color: AppColors.surface,
+                color: z.surface,
                 borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: AppColors.amber.withAlpha(110)),
+                border: Border.all(color: z.amber.withAlpha(110)),
               ),
               child: Column(
                 children: [
                   Text(
                     mode.labelTr.toUpperCase(),
-                    style: const TextStyle(
-                      color: AppColors.amber,
+                    style: TextStyle(
+                      color: z.amber,
                       fontSize: 12,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 1.5,
@@ -67,16 +77,16 @@ class SummaryScreen extends StatelessWidget {
                   const SizedBox(height: 8),
                   Text(
                     '$totalPoints',
-                    style: const TextStyle(
-                      color: AppColors.textPrimary,
+                    style: TextStyle(
+                      color: z.textPrimary,
                       fontSize: 48,
                       fontWeight: FontWeight.w900,
                     ),
                   ),
-                  const Text(
+                  Text(
                     'TOPLAM PUAN',
                     style: TextStyle(
-                      color: AppColors.textSecondary,
+                      color: z.textSecondary,
                       fontSize: 12,
                       letterSpacing: 1.2,
                     ),
@@ -110,14 +120,14 @@ class SummaryScreen extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: AppColors.surfaceElevated,
+                color: z.surfaceElevated,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AppColors.border),
+                border: Border.all(color: z.border),
               ),
               child: Text(
                 shareText,
-                style: const TextStyle(
-                  color: AppColors.textPrimary,
+                style: TextStyle(
+                  color: z.textPrimary,
                   fontSize: 14,
                   height: 1.45,
                 ),
@@ -141,8 +151,8 @@ class SummaryScreen extends StatelessWidget {
                     icon: const Icon(Icons.copy_rounded, size: 18),
                     label: const Text('Kopyala'),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.textPrimary,
-                      side: const BorderSide(color: AppColors.border),
+                      foregroundColor: z.textPrimary,
+                      side: BorderSide(color: z.border),
                       padding: const EdgeInsets.symmetric(vertical: 13),
                     ),
                   ),
@@ -154,8 +164,8 @@ class SummaryScreen extends StatelessWidget {
                     icon: const Icon(Icons.share_rounded, size: 18),
                     label: const Text('Skoru Paylaş'),
                     style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.amber,
-                      foregroundColor: AppColors.background,
+                      backgroundColor: z.amber,
+                      foregroundColor: z.ink,
                       padding: const EdgeInsets.symmetric(vertical: 13),
                     ),
                   ),
@@ -163,10 +173,10 @@ class SummaryScreen extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 22),
-            const Text(
+            Text(
               'Tur Özeti',
               style: TextStyle(
-                color: AppColors.textPrimary,
+                color: z.textPrimary,
                 fontSize: 16,
                 fontWeight: FontWeight.w800,
               ),
@@ -177,9 +187,9 @@ class SummaryScreen extends StatelessWidget {
                 margin: const EdgeInsets.only(bottom: 10),
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: AppColors.surface,
+                  color: z.surface,
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: AppColors.border),
+                  border: Border.all(color: z.border),
                 ),
                 child: Row(
                   children: [
@@ -194,8 +204,8 @@ class SummaryScreen extends StatelessWidget {
                         children: [
                           Text(
                             '${r.roundNumber}. ${r.correctCountry.nameTr}',
-                            style: const TextStyle(
-                              color: AppColors.textPrimary,
+                            style: TextStyle(
+                              color: z.textPrimary,
                               fontWeight: FontWeight.w700,
                               fontSize: 14,
                             ),
@@ -204,20 +214,49 @@ class SummaryScreen extends StatelessWidget {
                             r.station.name,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: AppColors.textSecondary,
+                            style: TextStyle(
+                              color: z.textSecondary,
                               fontSize: 12,
                             ),
                           ),
                         ],
                       ),
                     ),
+                    if (library != null && r.station.streamUrl.isNotEmpty)
+                      ListenableBuilder(
+                        listenable: library!,
+                        builder: (context, _) {
+                          final item = StationItem.fromVerified(
+                            r.station,
+                            countryName: r.correctCountry.nameTr,
+                          );
+                          final isFav = library!.isFavorite(item.streamUrl);
+                          return IconButton(
+                            tooltip: isFav
+                                ? 'Favorilerden çıkar'
+                                : 'Favorilere ekle',
+                            visualDensity: VisualDensity.compact,
+                            icon: Icon(
+                              isFav
+                                  ? Icons.favorite_rounded
+                                  : Icons.favorite_border_rounded,
+                              color: isFav ? z.coral : z.textSecondary,
+                              size: 20,
+                            ),
+                            onPressed: () => library!.toggleFavorite(
+                              item,
+                              league: league,
+                              signedIn: signedIn,
+                            ),
+                          );
+                        },
+                      ),
                     Text(
                       '+${r.points}',
                       style: TextStyle(
                         color: r.isCorrect || r.points >= 600
-                            ? AppColors.emerald
-                            : AppColors.coral,
+                            ? z.emerald
+                            : z.coral,
                         fontWeight: FontWeight.w800,
                         fontSize: 15,
                       ),
@@ -231,8 +270,8 @@ class SummaryScreen extends StatelessWidget {
               icon: const Icon(Icons.home_rounded),
               label: const Text('Ana Menüye Dön'),
               style: FilledButton.styleFrom(
-                backgroundColor: AppColors.surfaceElevated,
-                foregroundColor: AppColors.textPrimary,
+                backgroundColor: z.surfaceElevated,
+                foregroundColor: z.textPrimary,
                 padding: const EdgeInsets.symmetric(vertical: 14),
               ),
             ),
@@ -251,12 +290,13 @@ class _StatPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final z = context.zonara;
     return Column(
       children: [
         Text(
           value,
-          style: const TextStyle(
-            color: AppColors.textPrimary,
+          style: TextStyle(
+            color: z.textPrimary,
             fontSize: 18,
             fontWeight: FontWeight.w800,
           ),
@@ -264,10 +304,7 @@ class _StatPill extends StatelessWidget {
         const SizedBox(height: 2),
         Text(
           label,
-          style: const TextStyle(
-            color: AppColors.textSecondary,
-            fontSize: 12,
-          ),
+          style: TextStyle(color: z.textSecondary, fontSize: 12),
         ),
       ],
     );

@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../models/station_item.dart';
 import '../services/global_audio_service.dart';
+import '../services/league_service.dart';
+import '../services/library_service.dart';
 import '../services/radio_audio_controller.dart';
 import '../theme/app_theme.dart';
 
@@ -12,8 +15,17 @@ String _formatSleep(Duration d) {
 
 class MiniPlayerBar extends StatelessWidget {
   final GlobalAudioController controller;
+  final LibraryService? library;
+  final LeagueService? league;
+  final bool signedIn;
 
-  const MiniPlayerBar({super.key, required this.controller});
+  const MiniPlayerBar({
+    super.key,
+    required this.controller,
+    this.library,
+    this.league,
+    this.signedIn = false,
+  });
 
   void _openExpandedSheet(BuildContext context) {
     showModalBottomSheet<void>(
@@ -21,22 +33,40 @@ class MiniPlayerBar extends StatelessWidget {
       showDragHandle: true,
       useSafeArea: true,
       isScrollControlled: true,
-      builder: (ctx) => _NowPlayingSheet(controller: controller),
+      builder: (ctx) => _NowPlayingSheet(
+        controller: controller,
+        library: library,
+        league: league,
+        signedIn: signedIn,
+      ),
     );
   }
 
+  StationItem _toStationItem(NowPlayingStation s) => StationItem(
+    stationUuid: StationItem.deriveUuid(s.streamUrl),
+    name: s.name,
+    streamUrl: s.streamUrl,
+    countryName: s.countryLabel,
+    isSpoken: s.isSpoken,
+  );
+
   @override
   Widget build(BuildContext context) {
+    final listenable = library != null
+        ? Listenable.merge([controller, library!])
+        : controller;
     return ListenableBuilder(
-      listenable: controller,
+      listenable: listenable,
       builder: (context, _) {
         final station = controller.activeStation;
         if (station == null) return const SizedBox.shrink();
 
+        final z = context.zonara;
         final status = controller.status;
         final isPlaying = status == RadioPlaybackStatus.playing;
         final isTuning = status == RadioPlaybackStatus.tuning;
         final isError = status == RadioPlaybackStatus.error;
+        final isFav = library?.isFavorite(station.streamUrl) ?? false;
         final subtitle = controller.error ??
             controller.icyTitle ??
             (isTuning
@@ -46,14 +76,14 @@ class MiniPlayerBar extends StatelessWidget {
                     .join(' · '));
 
         return Material(
-          color: AppColors.surfaceElevated,
+          color: z.surfaceElevated,
           child: InkWell(
             onTap: () => _openExpandedSheet(context),
             child: Container(
-              decoration: const BoxDecoration(
-                border: Border(top: BorderSide(color: AppColors.border)),
+              decoration: BoxDecoration(
+                border: Border(top: BorderSide(color: z.border)),
               ),
-              padding: const EdgeInsets.fromLTRB(14, 8, 6, 8),
+              padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
               child: Row(
                 children: [
                   Container(
@@ -61,18 +91,18 @@ class MiniPlayerBar extends StatelessWidget {
                     height: 38,
                     decoration: BoxDecoration(
                       color: isError
-                          ? AppColors.coralSoft
+                          ? z.coralSoft
                           : isPlaying
-                          ? AppColors.emeraldSoft
-                          : AppColors.amberSoft,
+                          ? z.emeraldSoft
+                          : z.amberSoft,
                       borderRadius: BorderRadius.circular(11),
                     ),
                     child: isTuning
-                        ? const Padding(
-                            padding: EdgeInsets.all(10),
+                        ? Padding(
+                            padding: const EdgeInsets.all(10),
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: AppColors.amber,
+                              color: z.amber,
                             ),
                           )
                         : Icon(
@@ -82,14 +112,14 @@ class MiniPlayerBar extends StatelessWidget {
                                 ? Icons.graphic_eq_rounded
                                 : Icons.radio_rounded,
                             color: isError
-                                ? AppColors.coral
+                                ? z.coral
                                 : isPlaying
-                                ? AppColors.emerald
-                                : AppColors.amber,
+                                ? z.emerald
+                                : z.amber,
                             size: 21,
                           ),
                   ),
-                  const SizedBox(width: 11),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -102,10 +132,10 @@ class MiniPlayerBar extends StatelessWidget {
                                 station.name,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontWeight: FontWeight.w700,
                                   fontSize: 13.5,
-                                  color: AppColors.textPrimary,
+                                  color: z.textPrimary,
                                 ),
                               ),
                             ),
@@ -113,10 +143,10 @@ class MiniPlayerBar extends StatelessWidget {
                               const SizedBox(width: 6),
                               Text(
                                 _formatSleep(controller.sleepRemaining!),
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w700,
-                                  color: AppColors.mint,
+                                  color: z.mint,
                                 ),
                               ),
                             ],
@@ -129,29 +159,46 @@ class MiniPlayerBar extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: 12,
-                              color: isError
-                                  ? AppColors.coral
-                                  : AppColors.textSecondary,
+                              color: isError ? z.coral : z.textSecondary,
                             ),
                           ),
                       ],
                     ),
                   ),
+                  if (library != null)
+                    IconButton(
+                      tooltip: isFav ? 'Favorilerden çıkar' : 'Favorilere ekle',
+                      visualDensity: VisualDensity.compact,
+                      onPressed: () => library!.toggleFavorite(
+                        _toStationItem(station),
+                        league: league,
+                        signedIn: signedIn,
+                      ),
+                      icon: Icon(
+                        isFav
+                            ? Icons.favorite_rounded
+                            : Icons.favorite_border_rounded,
+                        color: isFav ? z.coral : z.textSecondary,
+                        size: 20,
+                      ),
+                    ),
                   IconButton(
                     tooltip: isPlaying ? 'Duraklat' : 'Oynat',
+                    visualDensity: VisualDensity.compact,
                     onPressed: controller.togglePlayPause,
                     icon: Icon(
                       isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                      color: AppColors.amber,
+                      color: z.amber,
                       size: 26,
                     ),
                   ),
                   IconButton(
                     tooltip: 'Yayını kapat',
+                    visualDensity: VisualDensity.compact,
                     onPressed: controller.stopListening,
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.close_rounded,
-                      color: AppColors.textSecondary,
+                      color: z.textSecondary,
                       size: 20,
                     ),
                   ),
@@ -167,8 +214,16 @@ class MiniPlayerBar extends StatelessWidget {
 
 class _NowPlayingSheet extends StatelessWidget {
   final GlobalAudioController controller;
+  final LibraryService? library;
+  final LeagueService? league;
+  final bool signedIn;
 
-  const _NowPlayingSheet({required this.controller});
+  const _NowPlayingSheet({
+    required this.controller,
+    this.library,
+    this.league,
+    this.signedIn = false,
+  });
 
   static const List<({String label, Duration? duration})> _sleepOptions = [
     (label: 'Kapalı', duration: null),
@@ -180,8 +235,11 @@ class _NowPlayingSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final listenable = library != null
+        ? Listenable.merge([controller, library!])
+        : controller;
     return ListenableBuilder(
-      listenable: controller,
+      listenable: listenable,
       builder: (context, _) {
         final station = controller.activeStation;
         if (station == null) {
@@ -191,8 +249,10 @@ class _NowPlayingSheet extends StatelessWidget {
           return const SizedBox.shrink();
         }
 
+        final z = context.zonara;
         final isPlaying = controller.isPlaying;
         final isTuning = controller.isTuning;
+        final isFav = library?.isFavorite(station.streamUrl) ?? false;
 
         return Padding(
           padding: const EdgeInsets.fromLTRB(22, 4, 22, 26),
@@ -206,14 +266,12 @@ class _NowPlayingSheet extends StatelessWidget {
                     width: 48,
                     height: 48,
                     decoration: BoxDecoration(
-                      color: AppColors.emeraldSoft,
+                      color: z.emeraldSoft,
                       borderRadius: BorderRadius.circular(14),
                     ),
                     child: Icon(
-                      station.isSpoken
-                          ? Icons.mic_rounded
-                          : Icons.radio_rounded,
-                      color: AppColors.emerald,
+                      station.isSpoken ? Icons.mic_rounded : Icons.radio_rounded,
+                      color: z.emerald,
                     ),
                   ),
                   const SizedBox(width: 14),
@@ -227,11 +285,11 @@ class _NowPlayingSheet extends StatelessWidget {
                               : isPlaying
                               ? 'ŞİMDİ ÇALIYOR'
                               : 'DURAKLATILDI',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 11,
                             letterSpacing: 1.2,
                             fontWeight: FontWeight.w700,
-                            color: AppColors.mint,
+                            color: z.mint,
                           ),
                         ),
                         const SizedBox(height: 3),
@@ -239,10 +297,10 @@ class _NowPlayingSheet extends StatelessWidget {
                           station.name,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w800,
-                            color: AppColors.textPrimary,
+                            color: z.textPrimary,
                           ),
                         ),
                         if (station.countryLabel.isNotEmpty ||
@@ -251,14 +309,35 @@ class _NowPlayingSheet extends StatelessWidget {
                             [station.countryLabel, station.subtitle]
                                 .where((e) => e.isNotEmpty)
                                 .join(' · '),
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 13,
-                              color: AppColors.textSecondary,
+                              color: z.textSecondary,
                             ),
                           ),
                       ],
                     ),
                   ),
+                  if (library != null)
+                    IconButton(
+                      tooltip: isFav ? 'Favorilerden çıkar' : 'Favorilere ekle',
+                      onPressed: () => library!.toggleFavorite(
+                        StationItem(
+                          stationUuid: StationItem.deriveUuid(station.streamUrl),
+                          name: station.name,
+                          streamUrl: station.streamUrl,
+                          countryName: station.countryLabel,
+                          isSpoken: station.isSpoken,
+                        ),
+                        league: league,
+                        signedIn: signedIn,
+                      ),
+                      icon: Icon(
+                        isFav
+                            ? Icons.favorite_rounded
+                            : Icons.favorite_border_rounded,
+                        color: isFav ? z.coral : z.textSecondary,
+                      ),
+                    ),
                 ],
               ),
               if (controller.icyTitle != null) ...[
@@ -269,27 +348,20 @@ class _NowPlayingSheet extends StatelessWidget {
                     vertical: 10,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.background,
+                    color: z.background,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppColors.border),
+                    border: Border.all(color: z.border),
                   ),
                   child: Row(
                     children: [
-                      const Icon(
-                        Icons.music_note_rounded,
-                        size: 18,
-                        color: AppColors.amber,
-                      ),
+                      Icon(Icons.music_note_rounded, size: 18, color: z.amber),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           controller.icyTitle!,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 13,
-                            color: AppColors.textPrimary,
-                          ),
+                          style: TextStyle(fontSize: 13, color: z.textPrimary),
                         ),
                       ),
                     ],
@@ -300,7 +372,7 @@ class _NowPlayingSheet extends StatelessWidget {
                 const SizedBox(height: 12),
                 Text(
                   controller.error!,
-                  style: const TextStyle(color: AppColors.coral, fontSize: 13),
+                  style: TextStyle(color: z.coral, fontSize: 13),
                 ),
               ],
               const SizedBox(height: 18),
@@ -319,8 +391,8 @@ class _NowPlayingSheet extends StatelessWidget {
                   FilledButton.icon(
                     onPressed: controller.togglePlayPause,
                     style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.amber,
-                      foregroundColor: AppColors.ink,
+                      backgroundColor: z.amber,
+                      foregroundColor: z.ink,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 24,
                         vertical: 12,
@@ -343,22 +415,22 @@ class _NowPlayingSheet extends StatelessWidget {
                       controller.isMuted || controller.volume == 0
                           ? Icons.volume_off_rounded
                           : Icons.volume_up_rounded,
-                      color: AppColors.textSecondary,
+                      color: z.textSecondary,
                     ),
                   ),
                   Expanded(
                     child: Slider(
                       value: controller.isMuted ? 0.0 : controller.volume,
-                      activeColor: AppColors.amber,
+                      activeColor: z.amber,
                       onChanged: (v) => controller.setVolume(v, persist: false),
                       onChangeEnd: (v) => controller.setVolume(v, persist: true),
                     ),
                   ),
                   Text(
                     '%${((controller.isMuted ? 0.0 : controller.volume) * 100).round()}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
-                      color: AppColors.amber,
+                      color: z.amber,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -367,11 +439,7 @@ class _NowPlayingSheet extends StatelessWidget {
               const SizedBox(height: 10),
               Row(
                 children: [
-                  const Icon(
-                    Icons.bedtime_outlined,
-                    size: 18,
-                    color: AppColors.mint,
-                  ),
+                  Icon(Icons.bedtime_outlined, size: 18, color: z.mint),
                   const SizedBox(width: 8),
                   const Text(
                     'Uyku Zamanlayıcısı',
@@ -381,8 +449,8 @@ class _NowPlayingSheet extends StatelessWidget {
                   if (controller.sleepRemaining != null)
                     Text(
                       _formatSleep(controller.sleepRemaining!),
-                      style: const TextStyle(
-                        color: AppColors.amber,
+                      style: TextStyle(
+                        color: z.amber,
                         fontWeight: FontWeight.w700,
                         fontSize: 12.5,
                       ),

@@ -306,10 +306,9 @@ class GlobalAudioController extends ChangeNotifier {
   bool _disposed = false;
 
   GlobalAudioController({
-    RadioAudioHandler? handler,
+    this._handler,
     StorageService? storage,
-  }) : _handler = handler,
-       _storage = storage ?? StorageService() {
+  }) : _storage = storage ?? StorageService() {
     if (_handler != null) {
       _handler.onChanged = _notifySafely;
     }

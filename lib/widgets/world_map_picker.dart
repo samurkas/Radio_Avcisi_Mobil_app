@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../core/app_brand.dart';
 import '../models/game_models.dart';
 import '../services/scoring_service.dart';
 import '../theme/app_theme.dart';
@@ -30,6 +31,13 @@ class _WorldMapPickerState extends State<WorldMapPicker> {
   final MapController _mapController = MapController();
   LatLng? _pickedPoint;
   CountryMeta? _nearestCountry;
+  bool _tileError = false;
+
+  @override
+  void dispose() {
+    _mapController.dispose();
+    super.dispose();
+  }
 
   @override
   void didUpdateWidget(covariant WorldMapPicker oldWidget) {
@@ -37,6 +45,7 @@ class _WorldMapPickerState extends State<WorldMapPicker> {
     if (oldWidget.revealed && !widget.revealed) {
       _pickedPoint = null;
       _nearestCountry = null;
+      _tileError = false;
       _mapController.move(const LatLng(24.0, 14.0), 1.65);
     } else if (!oldWidget.revealed &&
         widget.revealed &&
@@ -125,34 +134,78 @@ class _WorldMapPickerState extends State<WorldMapPicker> {
             border: Border.all(color: AppColors.border),
           ),
           clipBehavior: Clip.antiAlias,
-          child: FlutterMap(
-            mapController: _mapController,
-            options: MapOptions(
-              initialCenter: const LatLng(24.0, 14.0),
-              initialZoom: 1.65,
-              minZoom: 1.2,
-              maxZoom: 8.0,
-              onTap: (_, point) {
-                if (!widget.enabled || widget.revealed) return;
-                final nearest = ScoringService.findNearestCountry(
-                  point.latitude,
-                  point.longitude,
-                );
-                setState(() {
-                  _pickedPoint = point;
-                  _nearestCountry = nearest;
-                });
-              },
-            ),
+          child: Stack(
             children: [
-              TileLayer(
-                urlTemplate:
-                    'https://basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png',
-                retinaMode: true,
-                userAgentPackageName: 'com.radyoavcisi.app',
+              FlutterMap(
+                mapController: _mapController,
+                options: MapOptions(
+                  initialCenter: const LatLng(24.0, 14.0),
+                  initialZoom: 1.65,
+                  minZoom: 1.2,
+                  maxZoom: 8.0,
+                  onTap: (_, point) {
+                    if (!widget.enabled || widget.revealed) return;
+                    final nearest = ScoringService.findNearestCountry(
+                      point.latitude,
+                      point.longitude,
+                    );
+                    setState(() {
+                      _pickedPoint = point;
+                      _nearestCountry = nearest;
+                    });
+                  },
+                ),
+                children: [
+                  TileLayer(
+                    urlTemplate:
+                        'https://basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
+                    retinaMode: RetinaMode.isHighDensity(context),
+                    userAgentPackageName: AppBrand.packageId,
+                    errorTileCallback: (_, __, ___) {
+                      if (mounted && !_tileError) {
+                        WidgetsBinding.instance.addPostFrameCallback((_) {
+                          if (mounted && !_tileError) {
+                            setState(() => _tileError = true);
+                          }
+                        });
+                      }
+                    },
+                  ),
+                  if (polylines.isNotEmpty) PolylineLayer(polylines: polylines),
+                  if (markers.isNotEmpty) MarkerLayer(markers: markers),
+                  const RichAttributionWidget(
+                    attributions: [
+                      TextSourceAttribution('© OpenStreetMap contributors'),
+                      TextSourceAttribution('© CARTO'),
+                    ],
+                  ),
+                ],
               ),
-              if (polylines.isNotEmpty) PolylineLayer(polylines: polylines),
-              if (markers.isNotEmpty) MarkerLayer(markers: markers),
+              if (_tileError)
+                Positioned(
+                  top: 8,
+                  left: 8,
+                  right: 8,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.surface.withAlpha(235),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    child: const Text(
+                      'Harita görselleri yüklenemedi. İnternet bağlantını kontrol et.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ),
+                ),
             ],
           ),
         ),

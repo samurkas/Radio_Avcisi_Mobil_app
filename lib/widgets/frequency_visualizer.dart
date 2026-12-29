@@ -26,13 +26,28 @@ class _FrequencyVisualizerState extends State<FrequencyVisualizer>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
 
+  bool get _shouldAnimate => widget.isPlaying || widget.isTuning;
+
   @override
   void initState() {
     super.initState();
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1400),
-    )..repeat();
+    );
+    if (_shouldAnimate) {
+      _controller.repeat();
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant FrequencyVisualizer oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_shouldAnimate && !_controller.isAnimating) {
+      _controller.repeat();
+    } else if (!_shouldAnimate && _controller.isAnimating) {
+      _controller.stop();
+    }
   }
 
   @override
@@ -207,7 +222,11 @@ class _EqualizerPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _EqualizerPainter oldDelegate) => true;
+  bool shouldRepaint(covariant _EqualizerPainter oldDelegate) =>
+      oldDelegate.phase != phase ||
+      oldDelegate.isPlaying != isPlaying ||
+      oldDelegate.isTuning != isTuning ||
+      oldDelegate.energy != energy;
 }
 
 class _DialTicksPainter extends CustomPainter {

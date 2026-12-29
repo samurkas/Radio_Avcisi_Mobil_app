@@ -131,11 +131,21 @@ class StorageService {
 
   Future<PlayerStats> resetStats() async {
     final prefs = await SharedPreferences.getInstance();
-    final savedVolume = prefs.getDouble(_kVolume) ?? 0.85;
-    final savedHaptics = prefs.getBool(_kHaptics) ?? true;
-    await prefs.clear();
-    await prefs.setDouble(_kVolume, savedVolume);
-    await prefs.setBool(_kHaptics, savedHaptics);
+    for (final key in const [
+      _kDailyStreak,
+      _kBestDailyStreak,
+      _kLastDailyDate,
+      _kLastDailyScore,
+      _kLastDailyOutcomes,
+      _kBestClassic,
+      _kBestMap,
+      _kBestEndless,
+      _kTotalGames,
+      _kTotalRounds,
+      _kTotalCorrect,
+    ]) {
+      await prefs.remove(key);
+    }
     return loadStats();
   }
 }

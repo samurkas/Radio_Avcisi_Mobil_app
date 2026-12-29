@@ -6,7 +6,13 @@ import '../widgets/studio.dart';
 class BoardScreen extends StatefulWidget {
   final bool preview;
   final LeagueService? league;
-  const BoardScreen({super.key, required this.preview, this.league});
+  final Future<void> Function()? onSignIn;
+  const BoardScreen({
+    super.key,
+    required this.preview,
+    this.league,
+    this.onSignIn,
+  });
   @override
   State<BoardScreen> createState() => _BoardScreenState();
 }
@@ -111,11 +117,19 @@ class _BoardScreenState extends State<BoardScreen> {
             },
           ),
           const SizedBox(height: 18),
-          if (widget.preview)
+          if (widget.preview) ...[
             const Notice(
-              'Sıralama, Google hesabıyla tamamlanan günlük serilerden oluşur. Önizlemede puan kaydedilmez.',
-            )
-          else ...[
+              'Sıralama, Google hesabıyla tamamlanan günlük serilerden oluşur. Misafir modunda puan kaydedilmez.',
+            ),
+            if (widget.onSignIn != null) ...[
+              const SizedBox(height: 12),
+              PrimaryAction(
+                'Google ile giriş yap',
+                () => widget.onSignIn?.call(),
+                icon: Icons.login_rounded,
+              ),
+            ],
+          ] else ...[
             StudioPanel(
               color: const Color(0xff244237),
               child: Row(
@@ -140,7 +154,11 @@ class _BoardScreenState extends State<BoardScreen> {
                         ),
                         if (mine != null)
                           Text(
-                            '${mine.plays} seri · ${mine.correct} doğru',
+                            [
+                              if (mine.rank != null) '#${mine.rank} sıra',
+                              '${mine.plays} seri',
+                              '${mine.correct} doğru',
+                            ].join(' · '),
                             style: const TextStyle(
                               color: AppColors.textSecondary,
                             ),

@@ -9,6 +9,7 @@ import 'ranked_game.dart';
 class DailyPage extends StatefulWidget {
   final bool preview;
   final VoidCallback onBoard, onAccount;
+  final Future<void> Function()? onSignIn;
   final LeagueService? league;
   final GlobalAudioController? audioController;
   const DailyPage({
@@ -16,6 +17,7 @@ class DailyPage extends StatefulWidget {
     required this.preview,
     required this.onBoard,
     required this.onAccount,
+    this.onSignIn,
     this.league,
     this.audioController,
   });
@@ -72,7 +74,11 @@ class _DailyPageState extends State<DailyPage> with WidgetsBindingObserver {
 
   Future<void> enter() async {
     if (widget.preview) {
-      widget.onAccount();
+      if (widget.onSignIn != null) {
+        await widget.onSignIn!();
+      } else {
+        widget.onAccount();
+      }
       return;
     }
     final current = run;
@@ -174,7 +180,9 @@ class _DailyPageState extends State<DailyPage> with WidgetsBindingObserver {
                       ],
                       PrimaryAction(
                         widget.preview
-                            ? 'Hesap durumunu gör'
+                            ? (widget.onSignIn != null
+                                  ? 'Google ile giriş yap'
+                                  : 'Hesap durumunu gör')
                             : done
                             ? 'Sıralamayı gör'
                             : loading && r == null

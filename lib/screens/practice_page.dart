@@ -91,9 +91,9 @@ class _PracticePageState extends State<PracticePage> {
             ),
             const _GuideRow(
               icon: Icons.public_rounded,
-              title: '3. 4 Farklı Mod',
+              title: '3. Günlük Av ve Pratik',
               body:
-                  'Günlük Av herkes için aynı 5 ülkeyi sorar. Harita Modu ise kuş uçuşu mesafeye göre puan verir.',
+                  'Günlük Av tüm dünyada aynı 5 ülkeyi sorar ve sıralamaya işlenir. Rastgele sekmesindeki Klasik, Harita ve Sonsuz modları ise cihaz içi pratik içindir.',
             ),
             const _GuideRow(
               icon: Icons.report_problem_outlined,
@@ -163,8 +163,8 @@ class _PracticePageState extends State<PracticePage> {
                   value: '%${stats.accuracyPercent}',
                 ),
                 _BigStatTile(
-                  label: 'Eski Yerel Seri',
-                  value: '🔥 ${stats.bestDailyStreak}',
+                  label: 'Doğru Tahmin',
+                  value: '${stats.totalCorrectGuesses}',
                 ),
                 _BigStatTile(
                   label: 'Klasik Rekor',
@@ -244,8 +244,8 @@ class _PracticePageState extends State<PracticePage> {
               Slider(
                 value: volume,
                 activeColor: AppColors.amber,
-                onChanged: (v) async {
-                  setSheetState(() => volume = v);
+                onChanged: (v) => setSheetState(() => volume = v),
+                onChangeEnd: (v) async {
                   await _storage.saveVolume(v);
                   await _refreshStats();
                 },
@@ -324,7 +324,7 @@ class _PracticePageState extends State<PracticePage> {
               ),
               const SizedBox(height: 10),
               const Text(
-                'Radyo Avcısı 2.0 • Radio Browser Açık Dizin',
+                'Radio Browser Açık Dizin · OpenStreetMap',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: AppColors.textSecondary, fontSize: 11),
               ),

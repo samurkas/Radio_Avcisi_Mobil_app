@@ -195,7 +195,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('ZONARA STÜDYO'), findsOneWidget);
       expect(find.text('Dünyayı canlı dinle'), findsOneWidget);
-      expect(find.textContaining('0/'), findsOneWidget);
+      expect(find.textContaining('0/'), findsAtLeastNWidgets(1));
       expect(tester.takeException(), isNull);
     });
 

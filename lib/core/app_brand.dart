@@ -4,9 +4,10 @@
 class AppBrand {
   AppBrand._();
 
-  static const String appName = 'Radyo Avcısı';
+  static const String appName = 'Zonara';
+  static const String tagline = 'Dünyanın canlı sesine bağlan.';
   static const String packageId = 'com.radyoavcisi.radyo_avcisi';
-  static const String userAgent = 'RadyoAvcisi/2.1';
+  static const String userAgent = 'Zonara/2.1';
   static const String workerUrl = String.fromEnvironment('RADIO_WORKER_URL');
 
   static Uri? get privacyUri => _legalUri('/gizlilik');

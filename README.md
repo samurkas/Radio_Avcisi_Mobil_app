@@ -1,8 +1,8 @@
-# Radyo Avcısı
+# Zonara
 
 **Bir radyoyu sesiyle tanıyabilir misin?** Dünyanın farklı yerlerinden canlı yayınları dinle. Duyduğun dil, müzik ya da kısa bir anons hangi ülkede olduğunu ele verebilir.
 
-![Radyo Avcısı’nın Günlük Av, Rastgele ve Dil Atölyesi ekranları](docs/radyo-studyosu.webp)
+![Zonara’nın Günlük Av, Rastgele ve Dil Atölyesi ekranları](docs/radyo-studyosu.webp)
 
 ## Oyunu keşfet
 

@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import '../core/app_brand.dart';
 import '../data/countries.dart';
 import '../models/game_models.dart';
 
@@ -111,9 +112,9 @@ class ScoringService {
   }) {
     final buffer = StringBuffer();
     if (mode == GameMode.daily && challengeNumber != null) {
-      buffer.writeln('📻 Radyo Avcısı — Günlük Av #$challengeNumber');
+      buffer.writeln('📻 ${AppBrand.appName} — Günlük Av #$challengeNumber');
     } else {
-      buffer.writeln('📻 Radyo Avcısı — ${mode.labelTr}');
+      buffer.writeln('📻 ${AppBrand.appName} — ${mode.labelTr}');
     }
 
     buffer.writeln('$emojiBar | ${_formatThousands(totalPoints)} Puan');

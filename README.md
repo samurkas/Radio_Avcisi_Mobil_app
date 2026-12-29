@@ -1,8 +1,8 @@
-# Radyo Avcısı
+# Zonara
 
 **Bir radyoyu sesiyle tanıyabilir misin?** Dünyanın farklı yerlerinden canlı yayınları dinle. Duyduğun dil, müzik ya da kısa bir anons hangi ülkede olduğunu ele verebilir.
 
-![Radyo Avcısı’nın Günlük Av, Rastgele ve Dil Atölyesi ekranları](docs/radyo-studyosu.webp)
+![Zonara’nın Günlük Av, Rastgele ve Dil Atölyesi ekranları](docs/radyo-studyosu.webp)
 
 ## Oyunu keşfet
 
@@ -21,13 +21,16 @@ Android telefon için **radyo-avcisi-android** paketini son başarılı derlemen
 
 ## Geliştiriciler için
 
-Arayüz Flutter ve Dart ile yazıldı. Radio Browser istasyonları sağlar. Google ile oturumu Firebase Authentication doğrular. Günlük turlar, kullanıcı adları ve sıralamalar Cloudflare Workers üzerinde çalışır ve D1 veritabanında saklanır. `functions/` klasörü alternatif Firebase sunucusunu içerir.
+Arayüz Flutter ve Dart ile yazıldı. Radio Browser istasyonları sağlar. Google ile oturumu Firebase Authentication doğrular; çökme günlükleri Firebase Crashlytics ile izlenir. Günlük turlar, kullanıcı adları, sıralamalar, 10 dakikalık istasyon önbelleği, hesap silme ve beta geri bildirimleri yalnızca **Cloudflare Workers + D1** üzerinde çalışır (`worker/`).
+
+Herkese açık yasal sayfalar Worker üzerinden sunulur: `/gizlilik`, `/kullanim-kosullari` ve `/hesap-sil`.
 
 Flutter 3.50.1 ile proje kökünde aşağıdaki komutları çalıştır. Hesaplı oyunu kendi ortamında denemek için önce Firebase ve Cloudflare yapılandırmasını tamamla, ardından son komuttaki adresi kendi Worker adresinle değiştir.
 
 ```bash
 flutter pub get
 flutter test
+npm test --prefix worker
 flutter run --dart-define=RADIO_WORKER_URL=https://WORKER-ADIN.workers.dev
 ```
 

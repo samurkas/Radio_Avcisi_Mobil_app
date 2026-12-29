@@ -1,6 +1,10 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../core/app_brand.dart';
+import '../services/global_audio_service.dart';
 import '../services/league_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/brand_logo.dart';
@@ -9,18 +13,27 @@ import 'home_screen.dart';
 
 class AccountGate extends StatefulWidget {
   final bool configured;
-  const AccountGate({super.key, required this.configured});
+  final GlobalAudioController? audioController;
+  final Stream<User?>? authStream;
+  final User? initialUser;
+  const AccountGate({
+    super.key,
+    required this.configured,
+    this.audioController,
+    this.authStream,
+    this.initialUser,
+  });
   @override
   State<AccountGate> createState() => _AccountGateState();
 }
 
 class _AccountGateState extends State<AccountGate> {
-  bool preview = false, busy = false;
+  bool preview = false, guestMode = false, busy = false;
   String? error;
   Future<void>? googleInit;
 
   Future<void> login() async {
-    if (busy) return;
+    if (busy || !widget.configured) return;
     setState(() {
       busy = true;
       error = null;
@@ -32,6 +45,7 @@ class _AccountGateState extends State<AccountGate> {
         idToken: account.authentication.idToken,
       );
       await FirebaseAuth.instance.signInWithCredential(credential);
+      if (mounted) setState(() => guestMode = false);
     } on GoogleSignInException catch (e) {
       if (mounted) {
         setState(
@@ -52,6 +66,10 @@ class _AccountGateState extends State<AccountGate> {
       setState(() => preview = false);
       return;
     }
+    if (guestMode) {
+      setState(() => guestMode = false);
+      return;
+    }
     try {
       await (googleInit ??= GoogleSignIn.instance.initialize());
       await GoogleSignIn.instance.signOut();
@@ -60,22 +78,52 @@ class _AccountGateState extends State<AccountGate> {
     }
   }
 
+  Future<void> _openLegal(Uri? uri) async {
+    if (uri == null) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Bu önizleme sürümünde bağlantı yapılandırılmamış.'),
+          ),
+        );
+      }
+      return;
+    }
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
+
   @override
   Widget build(BuildContext context) {
     if (!widget.configured) {
-      if (preview) return HomeScreen(onLogout: logout);
+      if (preview) {
+        return HomeScreen(
+          audioController: widget.audioController,
+          onLogout: logout,
+        );
+      }
       return _welcome();
     }
     return StreamBuilder<User?>(
-      stream: FirebaseAuth.instance.authStateChanges(),
-      initialData: FirebaseAuth.instance.currentUser,
+      stream: widget.authStream ?? FirebaseAuth.instance.authStateChanges(),
+      initialData: widget.authStream != null
+          ? widget.initialUser
+          : FirebaseAuth.instance.currentUser,
       builder: (ctx, snap) {
         final user = snap.data;
         if (user != null) {
           return HomeScreen(
             key: ValueKey(user.uid),
             user: user,
+            audioController: widget.audioController,
             onLogout: logout,
+          );
+        }
+        if (guestMode) {
+          return HomeScreen(
+            key: const ValueKey('guest'),
+            audioController: widget.audioController,
+            onLogout: logout,
+            onSignIn: login,
           );
         }
         return _welcome();
@@ -97,7 +145,7 @@ class _AccountGateState extends State<AccountGate> {
                   BrandLogo(size: 38),
                   SizedBox(width: 10),
                   Text(
-                    'Radyo Avcısı',
+                    AppBrand.appName,
                     style: TextStyle(
                       fontSize: 21,
                       letterSpacing: -.7,
@@ -121,10 +169,10 @@ class _AccountGateState extends State<AccountGate> {
               const SizedBox(height: 10),
               const DialRule(),
               const SizedBox(height: 22),
-              const Text('Bu ses hangi\nülkeden?', style: heroTitle),
+              const Text('Dünyanın canlı\nsesine bağlan.', style: heroTitle),
               const SizedBox(height: 12),
               const Text(
-                'Beş canlı yayın dinle, ülkeleri tahmin et. Günlük puanınla dünya sıralamasına katıl.',
+                'Canlı dünya radyolarını arka planda dinle, dil kulağını geliştir ve her gün 5 yayınla keşfe çık.',
                 style: TextStyle(
                   fontSize: 16,
                   height: 1.45,
@@ -158,14 +206,38 @@ class _AccountGateState extends State<AccountGate> {
                           height: 21,
                         ),
                       const SizedBox(width: 12),
-                      Text(
-                        busy ? 'Hesap açılıyor…' : 'Google ile devam et',
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
+                      Flexible(
+                        child: Text(
+                          busy ? 'Hesap açılıyor…' : 'Google ile devam et',
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
                     ],
+                  ),
+                ),
+                const SizedBox(height: 10),
+                OutlinedButton(
+                  onPressed: busy
+                      ? null
+                      : () => setState(() {
+                          guestMode = true;
+                          error = null;
+                        }),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.textPrimary,
+                    minimumSize: const Size.fromHeight(48),
+                    side: const BorderSide(color: AppColors.border),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                  child: const Text(
+                    'Giriş yapmadan keşfet',
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
                   ),
                 ),
                 if (error != null)
@@ -192,6 +264,40 @@ class _AccountGateState extends State<AccountGate> {
                   ),
                 ),
               ],
+              const SizedBox(height: 16),
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  TextButton(
+                    onPressed: () => _openLegal(AppBrand.privacyUri),
+                    child: const Text(
+                      'Gizlilik Politikası',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: AppColors.textSecondary,
+                        decoration: TextDecoration.underline,
+                      ),
+                    ),
+                  ),
+                  const Text(
+                    '·',
+                    style: TextStyle(color: AppColors.textSecondary),
+                  ),
+                  TextButton(
+                    onPressed: () => _openLegal(AppBrand.termsUri),
+                    child: const Text(
+                      'Kullanım Koşulları',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: AppColors.textSecondary,
+                        decoration: TextDecoration.underline,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ],
           ),
         ),

@@ -1,0 +1,416 @@
+{
+  "FR": {
+    "region": "europe",
+    "urls": [
+      "https://icecast.radiofrance.fr/fip-midfi.mp3"
+    ]
+  },
+  "CH": {
+    "region": "europe",
+    "urls": [
+      "https://stream.srg-ssr.ch/m/rsj/mp3_128"
+    ]
+  },
+  "DE": {
+    "region": "europe",
+    "urls": [
+      "https://st01.sslstream.dlf.de/dlf/01/128/mp3/stream.mp3"
+    ]
+  },
+  "US": {
+    "region": "northAmerica",
+    "urls": [
+      "https://ice2.somafm.com/groovesalad-128-mp3"
+    ]
+  },
+  "SE": {
+    "region": "europe",
+    "urls": [
+      "https://sverigesradio.se/topsy/direkt/164-hi-mp3.mp3"
+    ]
+  },
+  "AT": {
+    "region": "europe",
+    "urls": [
+      "https://orf-live.ors-shoutcast.at/fm4-q2a"
+    ]
+  },
+  "GB": {
+    "region": "europe",
+    "urls": [
+      "https://stream.live.vc.bbcmedia.co.uk/bbc_world_service"
+    ]
+  },
+  "TR": {
+    "region": "europe",
+    "urls": [
+      "https://live.powerapp.com.tr/powerturk/mpeg/icecast.audio"
+    ]
+  },
+  "NL": {
+    "region": "europe",
+    "urls": [
+      "https://icecast.omroep.nl/radio1-bb-mp3"
+    ]
+  },
+  "IE": {
+    "region": "europe",
+    "urls": [
+      "https://icecast.rte.ie/radio1"
+    ]
+  },
+  "NO": {
+    "region": "europe",
+    "urls": [
+      "https://lyd.nrk.no/nrk_radio_p1_ostlandssendingen_mp3_h"
+    ]
+  },
+  "FI": {
+    "region": "europe",
+    "urls": [
+      "https://icecast.live.yle.fi/radio/YleRadio1/icecast.audio"
+    ]
+  },
+  "IT": {
+    "region": "europe",
+    "urls": [
+      "https://icestreaming.rai.it/1.mp3"
+    ]
+  },
+  "ES": {
+    "region": "europe",
+    "urls": [
+      "https://dispatcher.rndfnk.com/crtve/rne1/main/mp3/high"
+    ]
+  },
+  "JP": {
+    "region": "asia",
+    "urls": [
+      "https://radio.retroko.com/listen/retroko/radio.mp3",
+      "https://stream2.rcast.net/70945"
+    ]
+  },
+  "IN": {
+    "region": "asia",
+    "urls": [
+      "https://stream.zeno.fm/6n6ewddtad0uv",
+      "https://azuracast.vibesounds.in:8010/radio.mp3"
+    ]
+  },
+  "KR": {
+    "region": "asia",
+    "urls": [
+      "https://stream.yojosuknam.com/live.mp3",
+      "https://listen.moe/kpop/fallback"
+    ]
+  },
+  "BR": {
+    "region": "southAmerica",
+    "urls": [
+      "https://stream.zeno.fm/c45wbq2us3buv",
+      "https://playerservices.streamtheworld.com/api/livestream-redirect/MIXFM_SAOPAULOAAC.aac"
+    ]
+  },
+  "AR": {
+    "region": "southAmerica",
+    "urls": [
+      "https://playerservices.streamtheworld.com/api/livestream-redirect/FM999_56.mp3",
+      "https://playerservices.streamtheworld.com/api/livestream-redirect/LA_RED_AM910AAC.aac"
+    ]
+  },
+  "CO": {
+    "region": "southAmerica",
+    "urls": [
+      "https://playerservices.streamtheworld.com/api/livestream-redirect/CARACOL_RADIOAAC.aac",
+      "https://playerservices.streamtheworld.com/api/livestream-redirect/OLP_MEDELLINAAC.aac"
+    ]
+  },
+  "ZA": {
+    "region": "africa",
+    "urls": [
+      "https://edge.iono.fm/xice/65_medium.aac",
+      "https://playerservices.streamtheworld.com/api/livestream-redirect/LESEDIAAC_SC",
+      "https://playerservices.streamtheworld.com/api/livestream-redirect/METROFMAAC.aac"
+    ]
+  },
+  "KE": {
+    "region": "africa",
+    "urls": [
+      "https://kamemefm-atunwadigital.streamguys1.com/kamemefm",
+      "https://atunwadigital.streamguys1.com/capitalfm"
+    ]
+  },
+  "AU": {
+    "region": "oceania",
+    "urls": [
+      "https://playerservices.streamtheworld.com/api/livestream-redirect/NOVA_SKYNEWSAAC.aac",
+      "https://tunein.cdnstream1.com/2868_96.mp3"
+    ]
+  },
+  "NZ": {
+    "region": "oceania",
+    "urls": [
+      "https://s26.myradiostream.com:20274/listen.mp3",
+      "https://digitalstreams.mediaworks.nz/rock_net_icy"
+    ]
+  },
+  "MX": {
+    "region": "northAmerica",
+    "urls": [
+      "https://18193.live.streamtheworld.com:443/ACIR20_S01AAC.aac",
+      "https://playerservices.streamtheworld.com/api/livestream-redirect/ACIR11_s01AAC.aac"
+    ]
+  },
+  "CA": {
+    "region": "northAmerica",
+    "urls": [
+      "https://cast1.torontocast.com:4610/stream",
+      "https://cast1.torontocast.com:4660/stream"
+    ]
+  },
+  "PT": {
+    "region": "europe",
+    "urls": [
+      "https://directo.tsf.pt/tsfdirecto.mp3",
+      "https://23603.live.streamtheworld.com/RFMAAC.aac"
+    ]
+  },
+  "PL": {
+    "region": "europe",
+    "urls": [
+      "https://n-11-21.dcs.redcdn.pl/sc/o2/radio357/live/radio357_pr.livx?preroll=0",
+      "https://waw.ic.smcdn.pl/6130-1.mp3"
+    ]
+  },
+  "GR": {
+    "region": "europe",
+    "urls": [
+      "https://stream.radiojar.com/pepper",
+      "https://stream.newageradio.gr/listen/jazz/radio.aac"
+    ]
+  },
+  "RO": {
+    "region": "europe",
+    "urls": [
+      "https://live.kissfm.ro/kissfm.aacp",
+      "https://live.magicfm.ro/magicfm.aacp"
+    ]
+  },
+  "HU": {
+    "region": "europe",
+    "urls": [
+      "https://icast.connectmedia.hu/5001/live.mp3",
+      "https://icast.connectmedia.hu/5202/live.mp3"
+    ]
+  },
+  "RS": {
+    "region": "europe",
+    "urls": [
+      "https://sslstream.okradio.net/;?type=http&nocache=8804",
+      "https://naxidigital-exyu128ssl.streaming.rs:8242/;stream.nsv"
+    ]
+  },
+  "ID": {
+    "region": "asia",
+    "urls": [
+      "https://stream.rcs.revma.com/h77wwp48kxcwv",
+      "https://animefm.stream.laut.fm/animefm"
+    ]
+  },
+  "TH": {
+    "region": "asia",
+    "urls": [
+      "https://coolism-web3rd.cdn.byteark.com/stream/1/",
+      "https://a10.asurahosting.com:8250/radio.mp3"
+    ]
+  },
+  "VN": {
+    "region": "asia",
+    "urls": [
+      "https://rfienvietnamien64k.ice.infomaniak.ch/rfienvietnamien-64.mp3",
+      "https://stream-37.zeno.fm/4q7y9hvkp2zuv"
+    ]
+  },
+  "PH": {
+    "region": "asia",
+    "urls": [
+      "https://azura.easyrock.com.ph/listen/easy_rock_manila/radio.mp3",
+      "https://us1.amfmph.com/ssl/christmasradio?mp=/stream&1641738050672"
+    ]
+  },
+  "MY": {
+    "region": "asia",
+    "urls": [
+      "https://stream.zeno.fm/ooaqxeogpfdvv",
+      "https://stream.zeno.fm/hiut6cwfoneuv"
+    ]
+  },
+  "TW": {
+    "region": "asia",
+    "urls": [
+      "https://n03.rcs.revma.com/78fm9wyy2tzuv",
+      "https://n17a-eu.rcs.revma.com/pntx1639ntzuv"
+    ]
+  },
+  "KZ": {
+    "region": "asia",
+    "urls": [
+      "https://lux-radio.com:8015/stream",
+      "https://daystream.palmerablanca.com/daystream-128.mp3"
+    ]
+  },
+  "AZ": {
+    "region": "asia",
+    "urls": [
+      "https://icecast.livetv.az/yurdfm",
+      "https://s40.myradiostream.com/:22546/listen.mp3?"
+    ]
+  },
+  "IL": {
+    "region": "asia",
+    "urls": [
+      "https://28563.live.streamtheworld.com/KAN_BET.mp3",
+      "https://api.bynetcdn.com/Redirector/glz/glglz/ICE-LIVE"
+    ]
+  },
+  "LB": {
+    "region": "asia",
+    "urls": [
+      "https://stream.zeno.fm/xkhnk4vee18uv",
+      "https://edge.mixlr.com/channel/qtqeb"
+    ]
+  },
+  "AE": {
+    "region": "asia",
+    "urls": [
+      "https://streaming.exclusive.radio/er/christmaspop/icecast.audio",
+      "https://eu8.fastcast4u.com/proxy/clyedupq/?mp=/1"
+    ]
+  },
+  "EG": {
+    "region": "africa",
+    "urls": [
+      "https://stream.zeno.fm/zsgrfxg71s8uv",
+      "https://stream-159.zeno.fm/qb1zvsykm98uv?zt=eyJhbGciOiJIUzI1NiJ9.eyJzdHJlYW0iOiJxYjF6dnN5a205OHV2IiwiaG9zdCI6InN0cmVhbS0xNTkuemVuby5mbSIsInJ0dGwiOjUsImp0aSI6Ild2WTItbVhJU2Z5VlBEOHc3a2J1X0EiLCJpYXQiOjE3NzA5ODcyOTUsImV4cCI6MTc3MDk4NzM1NX0.ob8jdjoAgAzIcrxMk5b127wgaxpnJHEASSChnE5v5ro"
+    ]
+  },
+  "MA": {
+    "region": "africa",
+    "urls": [
+      "https://stream.zeno.fm/ivdufrl7q0quv",
+      "https://radiomars.ice.infomaniak.ch/radiomars-128.mp3"
+    ]
+  },
+  "TN": {
+    "region": "africa",
+    "urls": [
+      "https://streaming.diwanfm.net/stream",
+      "https://radio.radiotunisienne.tn/radiozaitouna"
+    ]
+  },
+  "DZ": {
+    "region": "africa",
+    "urls": [
+      "https://webradio1.tda.dz:8001/Chaine1_64K.mp3",
+      "https://webradio3.tda.dz:8001/ElBahdja_64K.mp3"
+    ]
+  },
+  "NG": {
+    "region": "africa",
+    "urls": [
+      "https://a6.asurahosting.com:8880/radio.mp3",
+      "https://nigeriainfofmlagos993-atunwadigital.streamguys1.com/nigeriainfofmlagos993"
+    ]
+  },
+  "GH": {
+    "region": "africa",
+    "urls": [
+      "https://citi973fm.radioca.st/index.html:80/;stream.mp3",
+      "https://mmg.streamguys1.com/JoyFM-mp3?key=8689cc761932e3151f94ddbdbfdf4aa0f4000234b5caeaaa179a2fc0d59a4be9b8b774c3653cb14d1fd76f5cbf80e482&awparams=playerid%3ASGplayer%3B&amsparams=playerid%3ASGplayer%3Bskey%3A1609840716923%3B&aw_0_req.gdpr=true&us_privacy=1YNN"
+    ]
+  },
+  "SN": {
+    "region": "africa",
+    "urls": [
+      "https://stream.zeno.fm/e0grbn8e3rquv",
+      "https://10gb1.acangroup.org:8000/rsi"
+    ]
+  },
+  "UG": {
+    "region": "africa",
+    "urls": [
+      "https://stream.zeno.fm/ahtmyttw5mftv",
+      "https://stream.zeno.fm/muzrp86994zuv"
+    ]
+  },
+  "CU": {
+    "region": "northAmerica",
+    "urls": [
+      "https://theonestopradio.com/stream?url=https://icecast.teveo.cu/zrXXWK9F",
+      "https://securestreams7.autopo.st/?uri=https://icecast.teveo.cu/kHKL7tWd"
+    ]
+  },
+  "JM": {
+    "region": "northAmerica",
+    "urls": [
+      "https://stream.iriefm.net:8008/stream",
+      "https://stream.zeno.fm/ebqnzkvyv9duv"
+    ]
+  },
+  "DO": {
+    "region": "northAmerica",
+    "urls": [
+      "https://streampanel.online/8495/stream",
+      "https://radio.dominiserver.com/proxy/topurbano?mp=/stream"
+    ]
+  },
+  "CR": {
+    "region": "northAmerica",
+    "urls": [
+      "https://usa18.fastcast4u.com/proxy/rmoohhrw?mp=/1",
+      "https://live.turadio.stream:7005/stream?type=http&nocache=596"
+    ]
+  },
+  "CL": {
+    "region": "southAmerica",
+    "urls": [
+      "https://unlimited3-cl.dps.live/biobiosantiago/aac/icecast.audio",
+      "https://stream.radioclub80.cl:8052/trance80.flac"
+    ]
+  },
+  "PE": {
+    "region": "southAmerica",
+    "urls": [
+      "https://mdstrm.com/audio/5fab3416b5f9ef165cfab6e9/icecast.audio",
+      "https://us-b4-p-e-zs14-audio.cdn.mdstrm.com/live-audio-aw/6839e1c82cc4c480fcd318dd"
+    ]
+  },
+  "EC": {
+    "region": "southAmerica",
+    "urls": [
+      "https://laotrafm.makrodigital.com/stream/laotrafmquito",
+      "https://canelaradio.makrodigital.com:9280/stream"
+    ]
+  },
+  "UY": {
+    "region": "southAmerica",
+    "urls": [
+      "https://streaming3.hostingmontevideo.com/8064/stream",
+      "https://azul-2.nty.uy/"
+    ]
+  },
+  "VE": {
+    "region": "southAmerica",
+    "urls": [
+      "https://stream.zeno.fm/07brb24epkhvv",
+      "https://stream.zeno.fm/ftly191pojttv"
+    ]
+  },
+  "FJ": {
+    "region": "oceania",
+    "urls": [
+      "https://stream.rcs.revma.com/5f56gd8a303vv",
+      "https://stream.zeno.fm/7681nkdb0rhvv"
+    ]
+  }
+}

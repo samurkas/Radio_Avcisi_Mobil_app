@@ -11,5 +11,5 @@ foreach ($permission in 'android.permission.INTERNET','android.permission.ACCESS
         $doc.DocumentElement.InsertBefore($node, $app) | Out-Null
     }
 }
-$app.SetAttribute('label', $ns, "Radyo Avc$([char]0x131)s$([char]0x131)") | Out-Null
+$app.SetAttribute('label', $ns, 'Zonara') | Out-Null
 $doc.Save($path)

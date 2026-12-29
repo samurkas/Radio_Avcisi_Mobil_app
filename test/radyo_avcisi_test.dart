@@ -10,9 +10,9 @@ import 'package:radyo_avcisi/services/stream_validator_service.dart';
 
 void main() {
   group('Faz 1 — Ülke Havuzu, Fallback ve Günlük PRNG', () {
-    test('60 benzersiz ülke ve HTTPS fallback listesi doğrulanmalı', () {
-      expect(kCuratedCountries.length, 60);
-      expect(kCuratedCountries.map((e) => e.code).toSet().length, 60);
+    test('61 benzersiz ülke ve HTTPS fallback listesi doğrulanmalı', () {
+      expect(kCuratedCountries.length, 61);
+      expect(kCuratedCountries.map((e) => e.code).toSet().length, 61);
 
       for (final station in kFallbackStations) {
         expect(station.streamUrl.startsWith('https://'), isTrue);

@@ -28,8 +28,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm ci --prefix functions && npm test --prefix functions
-      - run: node --test worker/test/*.test.mjs
+      - run: npm ci --prefix worker && npm test --prefix worker
       - name: Analyze and test Flutter
         run: bash scripts/build_apk.sh test
       - name: Read Android client configuration
@@ -80,7 +79,7 @@ jobs:
           RADIO_WORKER_URL: ${{ vars.RADIO_WORKER_URL }}
         run: |
           test -n "$RADIO_WORKER_URL"
-          flutter build appbundle --release --dart-define="RADIO_WORKER_URL=$RADIO_WORKER_URL"
+          flutter build appbundle --release --obfuscate --split-debug-info=build/app/outputs/symbols --dart-define="RADIO_WORKER_URL=$RADIO_WORKER_URL"
           bundle=build/app/outputs/bundle/release/app-release.aab
           jarsigner -verify "$bundle" > "$RUNNER_TEMP/bundle-signature.txt"
           grep -F 'jar verified.' "$RUNNER_TEMP/bundle-signature.txt"
@@ -93,3 +92,9 @@ jobs:
           name: radyo-avcisi-google-play
           path: build/app/outputs/bundle/release/app-release.aab
           if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: github.event_name != 'pull_request'
+        with:
+          name: radyo-avcisi-symbols
+          path: build/app/outputs/symbols
+          if-no-files-found: warn

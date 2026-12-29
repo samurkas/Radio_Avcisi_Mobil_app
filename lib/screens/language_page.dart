@@ -3,36 +3,37 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../data/countries.dart';
 import '../models/language_station.dart';
+import '../services/global_audio_service.dart';
 import '../services/radio_audio_controller.dart';
 import '../services/radio_browser_service.dart';
-import '../services/storage_service.dart';
-import '../services/stream_validator_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/studio.dart';
 
 class LanguagePage extends StatefulWidget {
   final RadioBrowserService? directory;
-  const LanguagePage({super.key, this.directory});
+  final GlobalAudioController? audioController;
+  const LanguagePage({super.key, this.directory, this.audioController});
   @override
   State<LanguagePage> createState() => _LanguagePageState();
 }
 
-class _LanguagePageState extends State<LanguagePage>
-    with WidgetsBindingObserver {
+class _LanguagePageState extends State<LanguagePage> {
   late final directory = widget.directory ?? RadioBrowserService();
-  final probe = StreamValidatorService();
-  RadioAudioController? audio;
+  late final bool _ownsAudio = widget.audioController == null;
+  late final GlobalAudioController audio =
+      widget.audioController ?? GlobalAudioController();
+  final TextEditingController _searchController = TextEditingController();
+
   StudyLanguage? language;
-  LanguageStation? active;
   List<LanguageStation> stations = [];
-  bool loading = false, tuning = false;
-  int query = 0, play = 0;
-  String? error, playerError;
+  String _searchQuery = '';
+  bool loading = false;
+  int query = 0;
+  String? error;
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
     restore();
   }
 
@@ -45,33 +46,25 @@ class _LanguagePageState extends State<LanguagePage>
   }
 
   @override
-  void didChangeAppLifecycleState(AppLifecycleState state) =>
-      audio?.setForeground(state == AppLifecycleState.resumed);
-  @override
   void dispose() {
     query++;
-    play++;
-    WidgetsBinding.instance.removeObserver(this);
-    audio?.dispose();
+    _searchController.dispose();
+    if (_ownsAudio) audio.dispose();
     directory.dispose();
     super.dispose();
   }
 
   Future<void> select(StudyLanguage next) async {
     final request = ++query;
-    ++play;
-    final stopping = audio?.stop();
     setState(() {
       language = next;
       stations = [];
-      active = null;
       error = null;
-      playerError = null;
-      tuning = false;
       loading = true;
+      _searchQuery = '';
+      _searchController.clear();
     });
     try {
-      await stopping;
       final prefs = await SharedPreferences.getInstance();
       if (!mounted || request != query) return;
       await prefs.setString('radio_study_language', next.name);
@@ -90,49 +83,23 @@ class _LanguagePageState extends State<LanguagePage>
   }
 
   Future<void> listen(LanguageStation station) async {
-    final request = ++play;
-    final player = audio ??= RadioAudioController();
-    player.onUnexpectedPlaybackFailure = () {
-      if (mounted) {
-        setState(
-          () => playerError =
-              'Yayın kesildi. Tekrar oynatabilir veya başka bir kanal seçebilirsin.',
-        );
-      }
-    };
-    if (active?.url == station.url && player.isPlaying) {
-      await player.pause();
-      if (mounted) setState(() {});
+    if (audio.activeStation?.streamUrl == station.url &&
+        (audio.isPlaying || audio.isTuning)) {
+      await audio.togglePlayPause();
       return;
     }
-    setState(() {
-      active = station;
-      playerError = null;
-      tuning = true;
-    });
-    try {
-      await player.stop();
-      if (!mounted || request != play) return;
-      final ok = await probe.validateStream(station.url);
-      if (!mounted || request != play) return;
-      if (!ok) throw StateError('Yayın yanıt vermedi.');
-      final prefs = await StorageService().loadStats();
-      if (!mounted || request != play) return;
-      await player.setVolume(prefs.volume);
-      if (!mounted || request != play) return;
-      if (!await player.playUrl(station.url)) {
-        throw StateError('Ses açılamadı.');
-      }
-    } catch (_) {
-      if (mounted && request == play) {
-        setState(
-          () => playerError =
-              'Bu kanal şu anda çalmıyor. Başka bir kanal seçebilir veya tekrar deneyebilirsin.',
-        );
-      }
-    } finally {
-      if (mounted && request == play) setState(() => tuning = false);
-    }
+    final countryName = station.country.isNotEmpty
+        ? (findCountryByCode(station.country)?.nameTr ?? station.country)
+        : '';
+    await audio.playListening(
+      NowPlayingStation(
+        name: station.name,
+        streamUrl: station.url,
+        countryLabel: countryName,
+        subtitle: station.spoken ? 'Konuşma / haber' : (language?.label ?? ''),
+        isSpoken: station.spoken,
+      ),
+    );
   }
 
   Future<void> pick() async {
@@ -163,183 +130,241 @@ class _LanguagePageState extends State<LanguagePage>
     if (mounted && next != null) await select(next);
   }
 
+  List<LanguageStation> get _filteredStations {
+    final q = _searchQuery.trim().toLowerCase();
+    if (q.isEmpty) return stations;
+    return stations.where((entry) {
+      final countryName =
+          findCountryByCode(entry.country)?.nameTr.toLowerCase() ?? '';
+      return entry.name.toLowerCase().contains(q) ||
+          entry.country.toLowerCase().contains(q) ||
+          countryName.contains(q) ||
+          entry.tags.any((t) => t.contains(q));
+    }).toList();
+  }
+
   @override
-  Widget build(BuildContext context) => ListView(
-    padding: studioPadding,
-    children: [
-      const Kicker('DİNLEME PRATİĞİ'),
-      const SizedBox(height: 8),
-      const Text('Dil Atölyesi', style: heroTitle),
-      const SizedBox(height: 8),
-      const Text(
-        'Bir dil seç, o dilde yayın yapan radyoları dinle.',
-        style: TextStyle(
-          fontSize: 16,
-          color: AppColors.textSecondary,
-          height: 1.4,
-        ),
-      ),
-      const SizedBox(height: 16),
-      if (language == null) ...[
-        const SizedBox(height: 1),
-        LayoutBuilder(
-          builder: (context, box) {
-            final columns = box.maxWidth >= 300 ? 2 : 1;
-            final width = (box.maxWidth - 10 * (columns - 1)) / columns;
-            return Wrap(
-              spacing: 10,
-              runSpacing: 10,
-              children: [
-                for (final l in StudyLanguage.values)
-                  SizedBox(
-                    width: width,
-                    child: StudioPanel(
-                      padding: EdgeInsets.zero,
-                      child: InkWell(
-                        onTap: () => select(l),
-                        child: Padding(
-                          padding: const EdgeInsets.all(14),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Text(
-                                    l.name.toUpperCase(),
-                                    style: const TextStyle(
-                                      color: AppColors.amber,
-                                      fontWeight: FontWeight.w900,
-                                      fontSize: 22,
-                                      letterSpacing: -1,
+  Widget build(BuildContext context) {
+    final filtered = _filteredStations;
+    return ListenableBuilder(
+      listenable: audio,
+      builder: (context, _) => CustomScrollView(
+        slivers: [
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+            sliver: SliverToBoxAdapter(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Kicker('DİNLEME PRATİĞİ'),
+                  const SizedBox(height: 8),
+                  const Text('Dil Atölyesi', style: heroTitle),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Bir dil seç, arka planda kesintisiz dinleyerek kulağını geliştir.',
+                    style: TextStyle(
+                      fontSize: 16,
+                      color: AppColors.textSecondary,
+                      height: 1.4,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  if (language == null)
+                    LayoutBuilder(
+                      builder: (context, box) {
+                        final columns = box.maxWidth >= 300 ? 2 : 1;
+                        final width =
+                            (box.maxWidth - 10 * (columns - 1)) / columns;
+                        return Wrap(
+                          spacing: 10,
+                          runSpacing: 10,
+                          children: [
+                            for (final l in StudyLanguage.values)
+                              SizedBox(
+                                width: width,
+                                child: StudioPanel(
+                                  padding: EdgeInsets.zero,
+                                  child: InkWell(
+                                    onTap: () => select(l),
+                                    child: Padding(
+                                      padding: const EdgeInsets.all(14),
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Row(
+                                            children: [
+                                              Text(
+                                                l.name.toUpperCase(),
+                                                style: const TextStyle(
+                                                  color: AppColors.amber,
+                                                  fontWeight: FontWeight.w900,
+                                                  fontSize: 22,
+                                                  letterSpacing: -1,
+                                                ),
+                                              ),
+                                              const Spacer(),
+                                              const Icon(
+                                                Icons.north_east_rounded,
+                                                size: 16,
+                                                color: AppColors.mint,
+                                              ),
+                                            ],
+                                          ),
+                                          const SizedBox(height: 10),
+                                          Text(
+                                            l.label,
+                                            style: const TextStyle(
+                                              fontSize: 16,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
                                     ),
                                   ),
-                                  const Spacer(),
-                                  const Icon(
-                                    Icons.north_east_rounded,
-                                    size: 16,
-                                    color: AppColors.mint,
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 10),
-                              Text(
-                                l.label,
-                                style: const TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w700,
                                 ),
                               ),
-                            ],
-                          ),
+                          ],
+                        );
+                      },
+                    )
+                  else ...[
+                    StudioPanel(
+                      color: const Color(0xff233d38),
+                      padding: EdgeInsets.zero,
+                      child: ListTile(
+                        onTap: pick,
+                        leading: const StudioGlyph(StudioTab.language, size: 32),
+                        title: Text(language!.label, style: sectionTitle),
+                        subtitle: const Text('Dinlediğin dil'),
+                        trailing: const Icon(Icons.expand_more),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: _searchController,
+                      onChanged: (v) => setState(() => _searchQuery = v),
+                      decoration: InputDecoration(
+                        hintText: 'Kanal, ülke veya tür ara…',
+                        prefixIcon: const Icon(Icons.search_rounded),
+                        suffixIcon: _searchQuery.isEmpty
+                            ? null
+                            : IconButton(
+                                tooltip: 'Aramayı temizle',
+                                icon: const Icon(Icons.close_rounded),
+                                onPressed: () {
+                                  _searchController.clear();
+                                  setState(() => _searchQuery = '');
+                                },
+                              ),
+                        filled: true,
+                        fillColor: AppColors.surface,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: const BorderSide(color: AppColors.border),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: const BorderSide(color: AppColors.border),
                         ),
                       ),
                     ),
-                  ),
-              ],
-            );
-          },
-        ),
-      ] else ...[
-        StudioPanel(
-          color: const Color(0xff233d38),
-          padding: EdgeInsets.zero,
-          child: ListTile(
-            onTap: pick,
-            leading: const StudioGlyph(StudioTab.language, size: 32),
-            title: Text(language!.label, style: sectionTitle),
-            subtitle: const Text('Dinlediğin dil'),
-            trailing: const Icon(Icons.expand_more),
-          ),
-        ),
-        const SizedBox(height: 16),
-      ],
-      if (active != null && audio != null) ...[
-        AnimatedBuilder(
-          animation: audio!,
-          builder: (ctx, _) => StudioPanel(
-            child: Row(
-              children: [
-                const Icon(Icons.graphic_eq, color: AppColors.amber, size: 33),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Kicker(
-                        tuning || audio!.isTuning
-                            ? 'BAĞLANIYOR'
-                            : audio!.isPlaying
-                            ? 'ŞİMDİ ÇALIYOR'
-                            : 'SEÇİLİ YAYIN',
+                    const SizedBox(height: 12),
+                  ],
+                  if (loading) const LinearProgressIndicator(),
+                  if (error != null) ...[
+                    const SizedBox(height: 10),
+                    Notice(error!, retry: () => select(language!)),
+                  ],
+                  if (language != null && !loading && error == null) ...[
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Text(
+                        _searchQuery.trim().isEmpty
+                            ? 'Kanallar · ${stations.length}'
+                            : 'Bulunan · ${filtered.length} / ${stations.length}',
+                        style: sectionTitle,
                       ),
-                      const SizedBox(height: 3),
-                      Text(
-                        active!.name,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
+                    ),
+                    if (filtered.isEmpty)
+                      Notice(
+                        _searchQuery.trim().isEmpty
+                            ? 'Bu dilde uygun canlı kanal bulunamadı. Başka bir dil seçebilirsin.'
+                            : 'Aramana uygun kanal bulunamadı.',
                       ),
-                    ],
-                  ),
-                ),
-                IconButton.filled(
-                  tooltip: audio!.isPlaying ? 'Duraklat' : 'Oynat',
-                  onPressed: tuning ? null : () => listen(active!),
-                  icon: Icon(audio!.isPlaying ? Icons.pause : Icons.play_arrow),
-                ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-      ],
-      if (playerError != null) Notice(playerError!),
-      if (loading) const LinearProgressIndicator(),
-      if (error != null) Notice(error!, retry: () => select(language!)),
-      if (language != null && !loading && error == null) ...[
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          child: Text('Kanallar · ${stations.length}', style: sectionTitle),
-        ),
-        if (stations.isEmpty)
-          const Notice(
-            'Bu dilde uygun canlı kanal bulunamadı. Başka bir dil seçebilirsin.',
-          ),
-        for (final entry in stations)
-          ListTile(
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 2,
-              vertical: 3,
-            ),
-            leading: CircleAvatar(
-              backgroundColor: AppColors.surfaceElevated,
-              child: Icon(
-                entry.spoken ? Icons.mic_none_rounded : Icons.radio_outlined,
-                color: AppColors.mint,
+                  ],
+                ],
               ),
             ),
-            title: Text(
-              entry.name,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-            subtitle: Text(
-              [
-                if (entry.country.isNotEmpty)
-                  findCountryByCode(entry.country)?.nameTr ?? entry.country,
-                entry.spoken ? 'Konuşma / haber' : language!.label,
-              ].join(' · '),
-            ),
-            trailing: Icon(
-              entry.url == active?.url
-                  ? Icons.graphic_eq
-                  : Icons.play_arrow_rounded,
-              color: entry.url == active?.url
-                  ? AppColors.amber
-                  : AppColors.textSecondary,
-            ),
-            onTap: () => listen(entry),
           ),
-      ],
-    ],
-  );
+          if (language != null && !loading && error == null && filtered.isNotEmpty)
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 26),
+              sliver: SliverList.builder(
+                itemCount: filtered.length,
+                itemBuilder: (context, index) {
+                  final entry = filtered[index];
+                  final isActive = audio.activeStation?.streamUrl == entry.url;
+                  final isPlaying = isActive && audio.isPlaying;
+                  final isError =
+                      isActive && audio.status == RadioPlaybackStatus.error;
+                  return ListTile(
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 2,
+                      vertical: 3,
+                    ),
+                    leading: CircleAvatar(
+                      backgroundColor: isActive
+                          ? AppColors.amberSoft
+                          : AppColors.surfaceElevated,
+                      child: Icon(
+                        entry.spoken
+                            ? Icons.mic_none_rounded
+                            : Icons.radio_outlined,
+                        color: isError
+                            ? AppColors.coral
+                            : isActive
+                            ? AppColors.amber
+                            : AppColors.mint,
+                      ),
+                    ),
+                    title: Text(
+                      entry.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    subtitle: Text(
+                      [
+                        if (entry.country.isNotEmpty)
+                          findCountryByCode(entry.country)?.nameTr ??
+                              entry.country,
+                        entry.spoken ? 'Konuşma / haber' : language!.label,
+                      ].join(' · '),
+                    ),
+                    trailing: Icon(
+                      isPlaying
+                          ? Icons.pause_circle_outline_rounded
+                          : isActive
+                          ? Icons.graphic_eq_rounded
+                          : Icons.play_arrow_rounded,
+                      color: isActive
+                          ? AppColors.amber
+                          : AppColors.textSecondary,
+                    ),
+                    onTap: () => listen(entry),
+                  );
+                },
+              ),
+            )
+          else
+            const SliverPadding(padding: EdgeInsets.only(bottom: 26)),
+        ],
+      ),
+    );
+  }
 }

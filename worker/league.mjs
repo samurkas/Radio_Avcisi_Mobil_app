@@ -1,42 +1,113 @@
-import core from '../functions/league-core.cjs';
-const { dayKey, offsetDay, view, score, periods, alias, playerKey, makeChallenge, directoryFeeds, ROUNDS, PAGE_SIZE } = core;
+import {
+  ROUNDS,
+  PAGE_SIZE,
+  CACHE_TTL_MS,
+  dayKey,
+  offsetDay,
+  periods,
+  makeChallenge,
+  score,
+  playerKey,
+  alias,
+  view,
+  directoryFeeds,
+  username as validateUsername,
+} from './core.mjs';
+
 export class LeagueError extends Error {
-  constructor(code, message) { super(message); this.code = code; }
+  constructor(code, message) {
+    super(message);
+    this.code = code;
+  }
 }
-function requireInput(valid) {
-  if (!valid) throw new LeagueError('INVALID_ARGUMENT', 'Geçersiz istek.');
+
+function requireInput(valid, message = 'Geçersiz istek.') {
+  if (!valid) throw new LeagueError('INVALID_ARGUMENT', message);
 }
+
 // Firebase callable clients can send a 64-bit integer as a typed JSON object.
 function nonnegativeInteger(raw) {
   let value = raw;
   if (raw && typeof raw === 'object') {
     const type = raw['@type'];
-    requireInput(type === 'type.googleapis.com/google.protobuf.Int64Value' ||
-      type === 'type.googleapis.com/google.protobuf.UInt64Value');
+    requireInput(
+      type === 'type.googleapis.com/google.protobuf.Int64Value' ||
+        type === 'type.googleapis.com/google.protobuf.UInt64Value',
+    );
     requireInput(typeof raw.value === 'string' && /^(0|[1-9][0-9]*)$/.test(raw.value));
     value = Number(raw.value);
   }
   requireInput(Number.isSafeInteger(value) && value >= 0);
   return value;
 }
+
 function checkDay(expected, ms) {
-  if (expected !== dayKey(ms)) throw new LeagueError('FAILED_PRECONDITION', 'Yeni günlük seri açıldı.');
+  if (expected !== dayKey(ms)) {
+    throw new LeagueError('FAILED_PRECONDITION', 'Yeni günlük seri açıldı.');
+  }
 }
+
+function normalizeFeedResult(raw) {
+  if (Array.isArray(raw)) {
+    const urls = raw.filter((u) => typeof u === 'string' && u.length > 0);
+    return {
+      urls,
+      stations: urls.map((url) => ({ url, name: '', language: '', state: '', tags: [] })),
+    };
+  }
+  const urls = Array.isArray(raw?.urls) ? raw.urls.filter((u) => typeof u === 'string' && u.length > 0) : [];
+  const stations = Array.isArray(raw?.stations)
+    ? raw.stations
+    : urls.map((url) => ({ url, name: '', language: '', state: '', tags: [] }));
+  return { urls, stations };
+}
+
+const FEEDBACK_CATEGORIES = new Set(['bug', 'broken_stream', 'suggestion', 'other']);
 
 export function league(db, { now = Date.now, feeds = directoryFeeds } = {}) {
   const sql = (query, ...values) => db.prepare(query).bind(...values);
+
   async function state(player, day) {
     const session = await sql('SELECT answers, opened FROM sessions WHERE player=? AND day=?', player, day).first();
     const profile = await sql('SELECT lastDay, streak FROM profiles WHERE player=?', player).first();
-    return { ...view(day, session && {answers: JSON.parse(session.answers), openedAt: session.opened}, profile),
-      untilRolloverMs: Math.max(1, Date.parse(offsetDay(day, 1) + 'T00:00:00+03:00') - now()) };
+    return {
+      ...view(day, session && { answers: JSON.parse(session.answers), openedAt: session.opened }, profile),
+      untilRolloverMs: Math.max(1, Date.parse(offsetDay(day, 1) + 'T00:00:00+03:00') - now()),
+    };
   }
+
+  async function getCachedFeeds(country) {
+    const cached = await sql(
+      'SELECT urls, stations, fetched_at FROM station_cache WHERE country=?',
+      country,
+    ).first();
+    if (cached && now() - Number(cached.fetched_at) < CACHE_TTL_MS) {
+      return {
+        urls: JSON.parse(cached.urls),
+        stations: JSON.parse(cached.stations || '[]'),
+      };
+    }
+    const fresh = normalizeFeedResult(await feeds(country));
+    if (fresh.urls.length > 0) {
+      await sql(
+        `INSERT INTO station_cache(country, urls, stations, fetched_at) VALUES (?,?,?,?)
+         ON CONFLICT(country) DO UPDATE SET urls=excluded.urls, stations=excluded.stations, fetched_at=excluded.fetched_at`,
+        country,
+        JSON.stringify(fresh.urls),
+        JSON.stringify(fresh.stations),
+        now(),
+      ).run();
+    }
+    return fresh;
+  }
+
   async function daily(uid, input) {
-    const player = playerKey(uid), day = dayKey(now());
+    const player = playerKey(uid);
+    const day = dayKey(now());
     if (input.action === 'status') return state(player, day);
     checkDay(input.day, now());
     const i = nonnegativeInteger(input.index);
-    requireInput(['open','answer','skip'].includes(input.action) && i < ROUNDS);
+    requireInput(['open', 'answer', 'skip'].includes(input.action) && i < ROUNDS);
     let current = await state(player, day);
     if (current.index !== i) return current;
     let challenge = await sql('SELECT rounds FROM challenges WHERE day=?', day).first();
@@ -46,63 +117,145 @@ export function league(db, { now = Date.now, feeds = directoryFeeds } = {}) {
     }
     const round = JSON.parse(challenge.rounds)[i];
     if (input.action === 'open') {
-      const urls = await feeds(round.country);
+      const feedData = await getCachedFeeds(round.country);
       checkDay(day, now());
-      const {week, month} = periods(day);
+      const { week, month } = periods(day);
       await db.batch([
         sql('INSERT OR IGNORE INTO sessions(player, day, week, month) VALUES (?,?,?,?)', player, day, week, month),
-        sql('UPDATE sessions SET opened=? WHERE player=? AND day=? AND turn=? AND opened IS NULL', now(), player, day, i)
+        sql('UPDATE sessions SET opened=? WHERE player=? AND day=? AND turn=? AND opened IS NULL', now(), player, day, i),
       ]);
       current = await state(player, day);
-      return current.index === i ? {...current, clip:{urls, choices:round.choices}} : current;
+      return current.index === i ? { ...current, clip: { urls: feedData.urls, choices: round.choices } } : current;
     }
     const skipped = input.action === 'skip';
     requireInput(skipped || round.choices.includes(input.choice));
-    if (current.openedAt == null) throw new LeagueError('FAILED_PRECONDITION','Önce turu başlat.');
+    if (current.openedAt == null) throw new LeagueError('FAILED_PRECONDITION', 'Önce turu başlat.');
     const ms = now();
     checkDay(day, ms);
-    const correct = !skipped && round.country === input.choice, elapsedMs = Math.max(0, ms-current.openedAt);
+    const correct = !skipped && round.country === input.choice;
+    const elapsedMs = Math.max(0, ms - current.openedAt);
     const points = score(correct, elapsedMs);
-    const answer = {country:round.country, choice:skipped ? '' : input.choice, correct, elapsedMs, points};
-    await sql(`UPDATE sessions SET answers=json_insert(answers,'$[#]',json(?)), turn=turn+1,
-      opened=NULL, points=points+?, correct=correct+? WHERE player=? AND day=? AND turn=? AND opened=?`,
-      JSON.stringify(answer), points, Number(correct), player, day, i, current.openedAt).run();
-    return state(player, day);
+    const answer = { country: round.country, choice: skipped ? '' : input.choice, correct, elapsedMs, points };
+    await sql(
+      `UPDATE sessions SET answers=json_insert(answers,'$[#]',json(?)), turn=turn+1,
+       opened=NULL, points=points+?, correct=correct+? WHERE player=? AND day=? AND turn=? AND opened=?`,
+      JSON.stringify(answer),
+      points,
+      Number(correct),
+      player,
+      day,
+      i,
+      current.openedAt,
+    ).run();
+    const next = await state(player, day);
+    const cached = await sql('SELECT stations FROM station_cache WHERE country=?', round.country).first();
+    const revealStations = cached?.stations ? JSON.parse(cached.stations) : [];
+    return { ...next, revealStations };
   }
+
   async function profile(uid, input) {
     const player = playerKey(uid);
     if (input.action === 'get') {
-      const row = await sql('SELECT name FROM usernames WHERE player=?',player).first();
-      return {name:row?.name ?? null};
+      const row = await sql('SELECT name FROM usernames WHERE player=?', player).first();
+      return { name: row?.name ?? null };
     }
     requireInput(input.action === 'set');
-    const name = core.username(input.name);
-    requireInput(name !== null);
+    const name = validateUsername(input.name);
+    requireInput(name !== null, 'Bu kullanıcı adı geçersiz veya kullanılamaz.');
     const key = name.toLocaleLowerCase('tr');
-    const saved = await sql(`INSERT INTO usernames(player,name,name_key)
-      SELECT ?,?,? WHERE NOT EXISTS (SELECT 1 FROM usernames WHERE name_key=? AND player<>?)
-      ON CONFLICT(player) DO UPDATE SET name=excluded.name,name_key=excluded.name_key RETURNING name`,
-      player,name,key,key,player).first();
-    if (!saved) throw new LeagueError('ALREADY_EXISTS','Bu kullanıcı adı alınmış.');
+    const saved = await sql(
+      `INSERT INTO usernames(player,name,name_key)
+       SELECT ?,?,? WHERE NOT EXISTS (SELECT 1 FROM usernames WHERE name_key=? AND player<>?)
+       ON CONFLICT(player) DO UPDATE SET name=excluded.name,name_key=excluded.name_key RETURNING name`,
+      player,
+      name,
+      key,
+      key,
+      player,
+    ).first();
+    if (!saved) throw new LeagueError('ALREADY_EXISTS', 'Bu kullanıcı adı alınmış.');
     return saved;
   }
+
   async function board(uid, input) {
-    requireInput(['day','week','month'].includes(input.period));
-    const periodKey = periods(dayKey(now()))[input.period], player = playerKey(uid);
-    if (input.periodKey && input.periodKey !== periodKey) throw new LeagueError('FAILED_PRECONDITION','Sıralamayı yenile.');
-    let filter = '', args = [periodKey];
+    requireInput(['day', 'week', 'month'].includes(input.period));
+    const periodKey = periods(dayKey(now()))[input.period];
+    const player = playerKey(uid);
+    if (input.periodKey && input.periodKey !== periodKey) {
+      throw new LeagueError('FAILED_PRECONDITION', 'Sıralamayı yenile.');
+    }
+    let filter = '';
+    const args = [periodKey];
     if (input.after != null) {
-      const {id} = input.after;
+      const { id } = input.after;
       const points = nonnegativeInteger(input.after.points);
       requireInput(typeof id === 'string' && /^[a-f0-9]{64}$/.test(id));
-      filter = ' AND (points,player)<(?,?)'; args.push(points,id);
+      filter = ' AND (points,player)<(?,?)';
+      args.push(points, id);
     }
-    const select = 'SELECT player AS id, name, points, correct, plays FROM scores LEFT JOIN usernames USING(player) WHERE period=?';
-    const {results} = await sql(select+filter+' ORDER BY points DESC,player DESC LIMIT ?', ...args, PAGE_SIZE+1).all();
-    const own = await sql(select+' AND player=?',periodKey,player).first();
-    const row = r => ({...r, name:r.name ?? alias(r.id), me:r.id === player});
-    const rows = results.slice(0,PAGE_SIZE).map(row), last = rows.at(-1);
-    return {periodKey,rows,mine:own && row(own),after:results.length>PAGE_SIZE ? {id:last.id,points:last.points} : null};
+    const select =
+      'SELECT player AS id, name, points, correct, plays FROM scores LEFT JOIN usernames USING(player) WHERE period=?';
+    const { results } = await sql(
+      select + filter + ' ORDER BY points DESC,player DESC LIMIT ?',
+      ...args,
+      PAGE_SIZE + 1,
+    ).all();
+    const own = await sql(select + ' AND player=?', periodKey, player).first();
+    let mineRank = null;
+    if (own) {
+      const rankRow = await sql(
+        'SELECT COUNT(*) + 1 AS rank FROM scores WHERE period=? AND (points > ? OR (points = ? AND player > ?))',
+        periodKey,
+        own.points,
+        own.points,
+        player,
+      ).first();
+      mineRank = Number(rankRow?.rank ?? 1);
+    }
+    const row = (r, extra = {}) => ({ ...r, name: r.name ?? alias(r.id), me: r.id === player, ...extra });
+    const rows = results.slice(0, PAGE_SIZE).map((r) => row(r));
+    const last = rows.at(-1);
+    return {
+      periodKey,
+      rows,
+      mine: own ? row(own, { rank: mineRank }) : null,
+      after: results.length > PAGE_SIZE ? { id: last.id, points: last.points } : null,
+    };
   }
-  return {daily,board,profile};
+
+  async function account(uid, input) {
+    requireInput(input.action === 'delete');
+    const player = playerKey(uid);
+    await db.batch([
+      sql('DELETE FROM sessions WHERE player=?', player),
+      sql('DELETE FROM profiles WHERE player=?', player),
+      sql('DELETE FROM scores WHERE player=?', player),
+      sql('DELETE FROM usernames WHERE player=?', player),
+      sql('DELETE FROM favorites WHERE player=?', player),
+      sql('UPDATE beta_feedback SET player=NULL WHERE player=?', player),
+    ]);
+    return { deleted: true };
+  }
+
+  async function feedback(uidOrNull, input) {
+    const category = typeof input.category === 'string' ? input.category.trim() : '';
+    const message = typeof input.message === 'string' ? input.message.trim() : '';
+    const appVersion = typeof input.appVersion === 'string' ? input.appVersion.trim().slice(0, 40) : '';
+    const deviceInfo = typeof input.deviceInfo === 'string' ? input.deviceInfo.trim().slice(0, 160) : '';
+    requireInput(FEEDBACK_CATEGORIES.has(category), 'Geçersiz geri bildirim kategorisi.');
+    requireInput(message.length >= 5 && message.length <= 1000, 'Mesaj 5–1000 karakter arasında olmalı.');
+    const player = uidOrNull ? playerKey(uidOrNull) : null;
+    await sql(
+      'INSERT INTO beta_feedback(player, category, message, app_version, device_info, created_at) VALUES (?,?,?,?,?,?)',
+      player,
+      category,
+      message,
+      appVersion,
+      deviceInfo,
+      now(),
+    ).run();
+    return { ok: true };
+  }
+
+  return { daily, board, profile, account, feedback };
 }

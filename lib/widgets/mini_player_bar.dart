@@ -42,14 +42,6 @@ class MiniPlayerBar extends StatelessWidget {
     );
   }
 
-  StationItem _toStationItem(NowPlayingStation s) => StationItem(
-    stationUuid: StationItem.deriveUuid(s.streamUrl),
-    name: s.name,
-    streamUrl: s.streamUrl,
-    countryName: s.countryLabel,
-    isSpoken: s.isSpoken,
-  );
-
   @override
   Widget build(BuildContext context) {
     final listenable = library != null
@@ -170,7 +162,7 @@ class MiniPlayerBar extends StatelessWidget {
                       tooltip: isFav ? 'Favorilerden çıkar' : 'Favorilere ekle',
                       visualDensity: VisualDensity.compact,
                       onPressed: () => library!.toggleFavorite(
-                        _toStationItem(station),
+                        StationItem.fromNowPlaying(station),
                         league: league,
                         signedIn: signedIn,
                       ),
@@ -321,13 +313,7 @@ class _NowPlayingSheet extends StatelessWidget {
                     IconButton(
                       tooltip: isFav ? 'Favorilerden çıkar' : 'Favorilere ekle',
                       onPressed: () => library!.toggleFavorite(
-                        StationItem(
-                          stationUuid: StationItem.deriveUuid(station.streamUrl),
-                          name: station.name,
-                          streamUrl: station.streamUrl,
-                          countryName: station.countryLabel,
-                          isSpoken: station.isSpoken,
-                        ),
+                        StationItem.fromNowPlaying(station),
                         league: league,
                         signedIn: signedIn,
                       ),
@@ -465,9 +451,7 @@ class _NowPlayingSheet extends StatelessWidget {
                   for (final option in _sleepOptions)
                     ChoiceChip(
                       label: Text(option.label),
-                      selected: option.duration == null
-                          ? controller.sleepRemaining == null
-                          : false,
+                      selected: controller.sleepPreset == option.duration,
                       onSelected: (_) =>
                           controller.setSleepTimer(option.duration),
                     ),

@@ -112,14 +112,15 @@ class _PlayScreenState extends State<PlayScreen> with WidgetsBindingObserver {
   }
 
   Future<bool> _confirmExit() async {
+    final z = context.zonara;
     final shouldLeave = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surface,
+        backgroundColor: z.surface,
         title: const Text('Oyundan çıkılsın mı?'),
-        content: const Text(
+        content: Text(
           'Mevcut oyun ilerlemen kaydedilmeyecek. Ana menüye dönmek istediğine emin misin?',
-          style: TextStyle(color: AppColors.textSecondary),
+          style: TextStyle(color: z.textSecondary),
         ),
         actions: [
           TextButton(
@@ -129,7 +130,7 @@ class _PlayScreenState extends State<PlayScreen> with WidgetsBindingObserver {
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(true),
             style: FilledButton.styleFrom(
-              backgroundColor: AppColors.coral,
+              backgroundColor: z.coral,
               foregroundColor: Colors.white,
             ),
             child: const Text('Çık'),
@@ -438,6 +439,9 @@ class _PlayScreenState extends State<PlayScreen> with WidgetsBindingObserver {
               results: _results,
               totalPoints: _totalPoints,
               updatedStats: updated,
+              library: widget.library,
+              league: widget.league,
+              signedIn: widget.signedIn,
             ),
           ),
         );
@@ -477,6 +481,7 @@ class _PlayScreenState extends State<PlayScreen> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
+    final z = context.zonara;
     final round = _currentRound;
     final headerTitle = widget.mode == GameMode.endless
         ? 'Tur $_roundNumber'
@@ -510,9 +515,7 @@ class _PlayScreenState extends State<PlayScreen> with WidgetsBindingObserver {
                         i < _livesRemaining
                             ? Icons.favorite_rounded
                             : Icons.favorite_border_rounded,
-                        color: i < _livesRemaining
-                            ? AppColors.coral
-                            : AppColors.textSecondary,
+                        color: i < _livesRemaining ? z.coral : z.textSecondary,
                         size: 20,
                       ),
                     ),
@@ -524,8 +527,8 @@ class _PlayScreenState extends State<PlayScreen> with WidgetsBindingObserver {
                     padding: const EdgeInsets.only(right: 16),
                     child: Text(
                       '$_totalPoints P',
-                      style: const TextStyle(
-                        color: AppColors.amber,
+                      style: TextStyle(
+                        color: z.amber,
                         fontWeight: FontWeight.w800,
                         fontSize: 15,
                       ),

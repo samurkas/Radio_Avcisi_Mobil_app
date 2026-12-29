@@ -185,8 +185,26 @@ class StationItem {
       countryLabel: countryName,
       subtitle: subtitleParts.join(' · '),
       isSpoken: isSpoken,
+      stationUuid: stationUuid,
+      countryCode: countryCode,
+      language: language,
+      tags: tags,
     );
   }
+
+  factory StationItem.fromNowPlaying(NowPlayingStation s) => StationItem(
+    stationUuid: s.stationUuid.isNotEmpty
+        ? s.stationUuid
+        : deriveUuid(s.streamUrl),
+    name: s.name,
+    streamUrl: s.streamUrl,
+    countryCode: s.countryCode,
+    countryName: s.countryLabel,
+    language: s.language,
+    tags: s.tags,
+    isSpoken: s.isSpoken,
+    timestampMs: DateTime.now().millisecondsSinceEpoch,
+  );
 }
 
 class PassportStamp {

@@ -1,37 +1,38 @@
 # Zonara
 
-**Bir radyoyu sesiyle tanıyabilir misin?** Dünyanın farklı yerlerinden canlı yayınları dinle. Duyduğun dil, müzik ya da kısa bir anons hangi ülkede olduğunu ele verebilir.
+**Dünyanın canlı sesine bağlan.** 61 ülkeden doğrulanmış canlı radyoları gece/gündüz haritasında keşfet, dil stüdyosunda kulağını geliştir, favorilerini senkronize et ve günlük meydan okumayla ülke damgaları topla.
 
-![Zonara’nın Günlük Av, Rastgele ve Dil Atölyesi ekranları](docs/radyo-studyosu.webp)
+![Zonara’nın canlı radyo ve stüdyo arayüzü](docs/radyo-studyosu.webp)
 
-## Oyunu keşfet
+## Zonara v2.1 Özellikleri
 
 | Bölüm | Nasıl çalışır? |
 | --- | --- |
-| **Günlük Av** | Her gün beş tur. Yayını 20 saniyeye kadar dinle ve ülkeyi seç. Doğru ve hızlı cevap daha çok puan getirir. Bir yayın açılmazsa turu sıfır puanla geçebilirsin. |
-| **Rastgele** | Klasik, harita ve sonsuz modlarında istediğin kadar pratik yap. |
-| **Dil Atölyesi** | Pratik yapmak istediğin dili seç ve o dilde yayın yapan istasyonları dinle. |
-| **Sıralama** | Günlük, haftalık ve aylık puanlarını karşılaştır. Profilinden seçtiğin kullanıcı adı, daha önce kazandığın puanların yanında da görünür. |
+| **Keşfet** | Küratörlü ruh hâli kartları, tek dokunuşla **Sürpriz Frekans**, hızlı dil çipleri, favoriler ve son dinlenenler. |
+| **Atlas** | Harici API gerektirmeyen canlı gece/gündüz çizgisi (güneş terminatörü), 61 ülke işareti, yaklaşık yerel saat, kıta/`Keşfettiklerim` filtreleri ve **Rastgele ülke** ışınlanması. |
+| **Dil Stüdyosu** | Hedef dile göre konuşma/haber, müzik ve favori filtreleriyle arka planda kesintisiz canlı dinleme. |
+| **Meydan Okuma** | **Günlük Av**, **Pratik** (Klasik, Harita, Sonsuz) ve **Sıralama** tek çatı altında; açıklanan istasyonu tek tıkla favorileme/dinleme ve spoiler içermeyen Günlük Av paylaşım kartı. |
+| **Profil & Dünya Ses Pasaportu** | 6 kıta kırılımlı keşif ilerlemesi, 6 kademeli kaşif rütbesi, 8 açılabilir keşif rozeti, bulut favori senkronizasyonu ve iki aşamalı hesap silme. |
+| **Ayarlar & Tema** | `Sistem` / `Koyu` / `Açık` tema desteği, canlı ses & titreşim ayarları, uyku zamanlayıcısı, beta geri bildirimi ve yasal sayfalar. |
 
-## Uygulamayı dene
+## Uygulamayı indir ve dene
 
-Android telefon için **radyo-avcisi-android** paketini son başarılı derlemenin **Artifacts** bölümünden indir. ZIP içindeki `app-release.apk` dosyasını telefonda aç. Google hesabınla giriş yaptığında günlük serine kaldığın turdan devam edebilirsin.
-
-[Android derlemeleri](https://github.com/samurkas/Radio_Avcisi_Mobil_app/actions/workflows/build_apk.yml)
+- **Doğrudan APK (1-tıkla indirme):** [GitHub Releases](https://github.com/samurkas/Radio_Avcisi_Mobil_app/releases) sayfasından son `Zonara-v*.apk` dosyasını indirip Android telefonuna kurabilirsin.
+- **CI derlemeleri ve Google Play AAB:** [Zonara Android derlemeleri](https://github.com/samurkas/Radio_Avcisi_Mobil_app/actions/workflows/build_apk.yml) altındaki `radyo-avcisi-android` (APK), `radyo-avcisi-google-play` (imzalı `.aab`) ve `radyo-avcisi-symbols` paketlerini indirebilirsin.
+- **Kapalı Beta hazırlığı:** [Kapalı Beta Rehberi](docs/Kapali-Beta-Rehberi.md)
 
 ## Geliştiriciler için
 
-Arayüz Flutter ve Dart ile yazıldı. Radio Browser istasyonları sağlar. Google ile oturumu Firebase Authentication doğrular; çökme günlükleri Firebase Crashlytics ile izlenir. Günlük turlar, kullanıcı adları, sıralamalar, 10 dakikalık istasyon önbelleği, hesap silme ve beta geri bildirimleri yalnızca **Cloudflare Workers + D1** üzerinde çalışır (`worker/`).
+Arayüz Flutter ve Dart ile yazıldı (`com.radyoavcisi.radyo_avcisi`). Radio Browser canlı istasyonları sağlar. Google ile oturumu Firebase Authentication doğrular; çökme günlükleri Firebase Crashlytics ile izlenir. Günlük turlar, kullanıcı adları, sıralamalar, favori senkronizasyonu, 10 dakikalık istasyon önbelleği, hesap silme ve beta geri bildirimleri **Cloudflare Workers + D1** üzerinde çalışır (`worker/`).
 
 Herkese açık yasal sayfalar Worker üzerinden sunulur: `/gizlilik`, `/kullanim-kosullari` ve `/hesap-sil`.
 
-Flutter 3.50.1 ile proje kökünde aşağıdaki komutları çalıştır. Hesaplı oyunu kendi ortamında denemek için önce Firebase ve Cloudflare yapılandırmasını tamamla, ardından son komuttaki adresi kendi Worker adresinle değiştir.
-
 ```bash
 flutter pub get
+flutter analyze --no-fatal-infos
 flutter test
 npm test --prefix worker
 flutter run --dart-define=RADIO_WORKER_URL=https://WORKER-ADIN.workers.dev
 ```
 
-[Firebase ve Android imzası](docs/Firebase-Kurulumu.md) · [Cloudflare ve D1 kurulumu](docs/Cloudflare-Kurulumu.md) · [DM Sans lisansı](assets/fonts/OFL.txt)
+[Firebase ve Android imzası](docs/Firebase-Kurulumu.md) · [Cloudflare ve D1 kurulumu](docs/Cloudflare-Kurulumu.md) · [Kapalı Beta Rehberi](docs/Kapali-Beta-Rehberi.md) · [DM Sans lisansı](assets/fonts/OFL.txt)

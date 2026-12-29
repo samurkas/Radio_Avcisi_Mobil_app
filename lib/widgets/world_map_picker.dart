@@ -73,6 +73,10 @@ class _WorldMapPickerState extends State<WorldMapPicker> {
 
   @override
   Widget build(BuildContext context) {
+    final z = context.zonara;
+    final tileUrl = z.isDark
+        ? 'https://basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
+        : 'https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
     final markers = <Marker>[];
     final polylines = <Polyline>[];
 
@@ -82,9 +86,9 @@ class _WorldMapPickerState extends State<WorldMapPicker> {
           point: _pickedPoint!,
           width: 38,
           height: 38,
-          child: const Icon(
+          child: Icon(
             Icons.location_on_rounded,
-            color: AppColors.amber,
+            color: z.amber,
             size: 34,
           ),
         ),
@@ -99,13 +103,13 @@ class _WorldMapPickerState extends State<WorldMapPicker> {
           height: 40,
           child: Container(
             decoration: BoxDecoration(
-              color: AppColors.emerald.withAlpha(55),
+              color: z.emerald.withAlpha(55),
               shape: BoxShape.circle,
-              border: Border.all(color: AppColors.emerald, width: 2),
+              border: Border.all(color: z.emerald, width: 2),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.radio_rounded,
-              color: AppColors.emerald,
+              color: z.emerald,
               size: 22,
             ),
           ),
@@ -117,7 +121,7 @@ class _WorldMapPickerState extends State<WorldMapPicker> {
           Polyline(
             points: [_pickedPoint!, widget.actualLocation!],
             strokeWidth: 3.0,
-            color: AppColors.amber,
+            color: z.amber,
           ),
         );
       }
@@ -129,9 +133,9 @@ class _WorldMapPickerState extends State<WorldMapPicker> {
         Container(
           height: 260,
           decoration: BoxDecoration(
-            color: const Color(0xFF0E1726),
+            color: z.isDark ? const Color(0xFF0E1726) : const Color(0xFFD8E4EA),
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: AppColors.border),
+            border: Border.all(color: z.border),
           ),
           clipBehavior: Clip.antiAlias,
           child: Stack(
@@ -157,8 +161,7 @@ class _WorldMapPickerState extends State<WorldMapPicker> {
                 ),
                 children: [
                   TileLayer(
-                    urlTemplate:
-                        'https://basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
+                    urlTemplate: tileUrl,
                     retinaMode: RetinaMode.isHighDensity(context),
                     userAgentPackageName: AppBrand.packageId,
                     errorTileCallback: (_, __, ___) {
@@ -192,16 +195,16 @@ class _WorldMapPickerState extends State<WorldMapPicker> {
                       vertical: 6,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.surface.withAlpha(235),
+                      color: z.surface.withAlpha(235),
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: AppColors.border),
+                      border: Border.all(color: z.border),
                     ),
-                    child: const Text(
+                    child: Text(
                       'Harita görselleri yüklenemedi. İnternet bağlantını kontrol et.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 11.5,
-                        color: AppColors.textSecondary,
+                        color: z.textSecondary,
                       ),
                     ),
                   ),
@@ -217,8 +220,8 @@ class _WorldMapPickerState extends State<WorldMapPicker> {
                 _pickedPoint == null
                     ? 'Haritada radyonun geldiği noktaya dokun'
                     : 'Seçilen bölge: ${_nearestCountry?.flag ?? ''} ${_nearestCountry?.nameTr ?? ''}',
-                style: const TextStyle(
-                  color: AppColors.textSecondary,
+                style: TextStyle(
+                  color: z.textSecondary,
                   fontSize: 13,
                   fontWeight: FontWeight.w500,
                 ),
@@ -235,8 +238,8 @@ class _WorldMapPickerState extends State<WorldMapPicker> {
               icon: const Icon(Icons.check_rounded, size: 18),
               label: const Text('Tahmini Onayla'),
               style: FilledButton.styleFrom(
-                backgroundColor: AppColors.amber,
-                foregroundColor: AppColors.background,
+                backgroundColor: z.amber,
+                foregroundColor: z.ink,
               ),
             ),
           ],

@@ -1,7 +1,11 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 
 import '../data/countries.dart';
 import '../data/curated_picks.dart';
+import '../data/fallback_stations.dart';
+import '../data/passport_badges.dart';
 import '../models/language_station.dart';
 import '../models/station_item.dart';
 import '../services/global_audio_service.dart';
@@ -42,6 +46,21 @@ class DiscoverPage extends StatelessWidget {
     await library.recordListening(item);
   }
 
+  Future<void> _playSurprise() async {
+    final currentUrl = audioController.activeStation?.streamUrl;
+    final others = kFallbackStations
+        .where((s) => s.streamUrl != currentUrl)
+        .toList();
+    final undiscovered = others
+        .where((s) => !library.isCountryDiscovered(s.countryCode))
+        .toList();
+    final pool = undiscovered.isNotEmpty
+        ? undiscovered
+        : (others.isNotEmpty ? others : kFallbackStations);
+    final chosen = pool[Random().nextInt(pool.length)];
+    await _play(StationItem.fromVerified(chosen));
+  }
+
   @override
   Widget build(BuildContext context) {
     final picks = buildCuratedPicks();
@@ -51,6 +70,7 @@ class DiscoverPage extends StatelessWidget {
         final z = context.zonara;
         final favorites = library.favorites;
         final recent = library.history;
+        final rank = resolveExplorerRank(library.discoveredCount);
 
         return ListView(
           padding: const EdgeInsets.fromLTRB(20, 10, 20, 28),
@@ -58,13 +78,22 @@ class DiscoverPage extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Expanded(
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Kicker('ZONARA STÜDYO'),
-                      SizedBox(height: 6),
-                      Text('Dünyayı canlı dinle', style: heroTitle),
+                      const Kicker('ZONARA STÜDYO'),
+                      const SizedBox(height: 6),
+                      const Text('Dünyayı canlı dinle', style: heroTitle),
+                      const SizedBox(height: 6),
+                      Text(
+                        '${rank.title} · ${library.discoveredCount}/${kCuratedCountries.length} ülke keşfedildi',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: z.textSecondary,
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -99,6 +128,24 @@ class DiscoverPage extends StatelessWidget {
                   ),
                 ),
               ],
+            ),
+            const SizedBox(height: 14),
+            OutlinedButton.icon(
+              onPressed: _playSurprise,
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(44),
+                backgroundColor: z.surface,
+                foregroundColor: z.amber,
+                side: BorderSide(color: z.amber.withAlpha(120)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+              icon: const Icon(Icons.shuffle_rounded, size: 19),
+              label: const Text(
+                'Sürpriz Frekans',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
             ),
             const SizedBox(height: 18),
             Row(

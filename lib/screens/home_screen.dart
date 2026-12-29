@@ -59,6 +59,7 @@ class _HomeScreenState extends State<HomeScreen> {
   final StorageService _storage = StorageService();
 
   int _nameRevision = 0;
+  int _languageRequestId = 0;
   StudioTab _tab = StudioTab.discover;
   StudyLanguage? _quickLanguage;
 
@@ -87,6 +88,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void _openLanguage(StudyLanguage lang) {
     setState(() {
       _quickLanguage = lang;
+      _languageRequestId++;
       _tab = StudioTab.language;
     });
   }
@@ -203,6 +205,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         league: _league,
                         signedIn: signedIn,
                         initialLanguage: _quickLanguage,
+                        languageRequestId: _languageRequestId,
                       ),
                       ChallengeHubPage(
                         preview: preview,

@@ -140,13 +140,13 @@ class _AccountGateState extends State<AccountGate> {
             shrinkWrap: true,
             padding: const EdgeInsets.fromLTRB(22, 20, 22, 26),
             children: [
-              Row(
+              const Row(
                 children: [
-                  const BrandLogo(size: 38),
-                  const SizedBox(width: 10),
+                  BrandLogo(size: 38),
+                  SizedBox(width: 10),
                   Text(
                     AppBrand.appName,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 21,
                       letterSpacing: -.7,
                       fontWeight: FontWeight.w800,
@@ -206,11 +206,14 @@ class _AccountGateState extends State<AccountGate> {
                           height: 21,
                         ),
                       const SizedBox(width: 12),
-                      Text(
-                        busy ? 'Hesap açılıyor…' : 'Google ile devam et',
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
+                      Flexible(
+                        child: Text(
+                          busy ? 'Hesap açılıyor…' : 'Google ile devam et',
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
                     ],

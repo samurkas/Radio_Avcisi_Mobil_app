@@ -134,20 +134,37 @@ class _HomeScreenState extends State<HomeScreen> {
       await _audio.stopListening();
       await _league.deleteAccount();
       await _storage.resetStats();
-      await user.delete();
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Hesabın ve verilerin silindi.')),
-        );
-      }
-      await widget.onLogout();
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(studioError(e))),
         );
       }
+      return;
     }
+
+    String feedback = 'Hesabın ve verilerin silindi.';
+    try {
+      await user.delete();
+    } on FirebaseAuthException catch (e) {
+      if (e.code == 'requires-recent-login') {
+        feedback =
+            'Sunucu oyun verilerin silindi. Google oturum kaydını tamamen kaldırmak için yeniden giriş yapıp tekrar dene.';
+      } else {
+        feedback =
+            'Sunucu oyun verilerin silindi; ancak Google oturum kaydı silinemedi (${e.code}).';
+      }
+    } catch (_) {
+      feedback =
+          'Sunucu oyun verilerin silindi; ancak Google oturum kaydı silinemedi.';
+    }
+
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(feedback)),
+      );
+    }
+    await widget.onLogout();
   }
 
   Future<void> _showSettingsSheet() async {
@@ -478,7 +495,10 @@ class _HomeScreenState extends State<HomeScreen> {
                         preview: preview,
                         league: _league,
                         audioController: _audio,
-                        onBoard: () => select(StudioTab.boards),
+                        onBoard: () => setState(() {
+                          nameRevision++;
+                          tab = StudioTab.boards;
+                        }),
                         onAccount: account,
                         onSignIn: widget.onSignIn,
                       ),

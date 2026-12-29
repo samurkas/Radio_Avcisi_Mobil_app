@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:http/http.dart' as http;
 
+import '../core/app_brand.dart';
+
 class StreamValidatorService {
   static const Duration validationTimeout = Duration(milliseconds: 2000);
 
@@ -31,7 +33,7 @@ class StreamValidatorService {
     try {
       final request = http.Request('GET', uri);
       request.headers.addAll(const {
-        'User-Agent': 'RadyoAvcisi/1.1 (StreamHealthCheck)',
+        'User-Agent': '${AppBrand.userAgent} (StreamHealthCheck)',
         'Accept': 'audio/*, application/ogg;q=0.9, */*;q=0.1',
         'Icy-MetaData': '0',
       });
@@ -47,6 +49,11 @@ class StreamValidatorService {
 
       final contentType = streamedResponse.headers['content-type'];
       if (!isAudioContentType(contentType)) {
+        return false;
+      }
+
+      final remaining = validationTimeout - elapsed.elapsed;
+      if (remaining <= Duration.zero) {
         return false;
       }
 
@@ -71,7 +78,7 @@ class StreamValidatorService {
       );
 
       final receivedBytes = await firstChunkCompleter.future.timeout(
-        validationTimeout - elapsed.elapsed,
+        remaining,
         onTimeout: () => false,
       );
 
@@ -79,8 +86,8 @@ class StreamValidatorService {
     } catch (_) {
       return false;
     } finally {
-      client.close();
       await subscription?.cancel();
+      client.close();
     }
   }
 }

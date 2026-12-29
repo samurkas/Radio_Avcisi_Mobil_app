@@ -20,6 +20,7 @@ const List<CountryMeta> kCuratedCountries = [
   CountryMeta(code: 'RO', nameTr: 'Romanya', nameEn: 'Romania', continent: Continent.europe, flag: '🇷🇴', lat: 45.94, lng: 24.96),
   CountryMeta(code: 'HU', nameTr: 'Macaristan', nameEn: 'Hungary', continent: Continent.europe, flag: '🇭🇺', lat: 47.16, lng: 19.50),
   CountryMeta(code: 'RS', nameTr: 'Sırbistan', nameEn: 'Serbia', continent: Continent.europe, flag: '🇷🇸', lat: 44.01, lng: 21.00),
+  CountryMeta(code: 'FI', nameTr: 'Finlandiya', nameEn: 'Finland', continent: Continent.europe, flag: '🇫🇮', lat: 61.92, lng: 25.74),
 
   // Asya (14)
   CountryMeta(code: 'JP', nameTr: 'Japonya', nameEn: 'Japan', continent: Continent.asia, flag: '🇯🇵', lat: 36.20, lng: 138.25),

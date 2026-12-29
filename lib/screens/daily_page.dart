@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../services/global_audio_service.dart';
 import '../services/league_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/studio.dart';
@@ -9,12 +10,14 @@ class DailyPage extends StatefulWidget {
   final bool preview;
   final VoidCallback onBoard, onAccount;
   final LeagueService? league;
+  final GlobalAudioController? audioController;
   const DailyPage({
     super.key,
     required this.preview,
     required this.onBoard,
     required this.onAccount,
     this.league,
+    this.audioController,
   });
   @override
   State<DailyPage> createState() => _DailyPageState();
@@ -75,6 +78,11 @@ class _DailyPageState extends State<DailyPage> with WidgetsBindingObserver {
     final current = run;
     if (current == null || playing || current.done) return;
     playing = true;
+    await widget.audioController?.pauseListeningForChallenge();
+    if (!mounted) {
+      playing = false;
+      return;
+    }
     final ranking = await Navigator.push<bool>(
       context,
       MaterialPageRoute(

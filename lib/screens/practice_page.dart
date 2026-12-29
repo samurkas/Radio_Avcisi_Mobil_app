@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import '../models/game_models.dart';
+import '../services/global_audio_service.dart';
 import '../services/storage_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/studio.dart';
 import 'play_screen.dart';
 
 class PracticePage extends StatefulWidget {
-  const PracticePage({super.key});
+  final GlobalAudioController? audioController;
+  const PracticePage({super.key, this.audioController});
 
   @override
   State<PracticePage> createState() => _PracticePageState();
@@ -35,6 +37,7 @@ class _PracticePageState extends State<PracticePage> {
     if (_openingGame) return;
     _openingGame = true;
     try {
+      await widget.audioController?.pauseListeningForChallenge();
       final stats = await _storage.loadStats();
       if (!mounted) return;
 

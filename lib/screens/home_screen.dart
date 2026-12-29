@@ -1,7 +1,9 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import '../services/global_audio_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/brand_logo.dart';
+import '../widgets/mini_player_bar.dart';
 import '../widgets/studio.dart';
 import 'daily_page.dart';
 import 'practice_page.dart';
@@ -12,16 +14,31 @@ import 'username_dialog.dart';
 class HomeScreen extends StatefulWidget {
   final User? user;
   final Future<void> Function() onLogout;
-  const HomeScreen({super.key, this.user, required this.onLogout});
+  final GlobalAudioController? audioController;
+  const HomeScreen({
+    super.key,
+    this.user,
+    required this.onLogout,
+    this.audioController,
+  });
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  late final bool _ownsAudio = widget.audioController == null;
+  late final GlobalAudioController _audio =
+      widget.audioController ?? GlobalAudioController();
   int nameRevision = 0;
   StudioTab tab = StudioTab.daily;
   void select(StudioTab value) {
     if (value != tab) setState(() => tab = value);
+  }
+
+  @override
+  void dispose() {
+    if (_ownsAudio) _audio.dispose();
+    super.dispose();
   }
 
   Future<void> account() async {
@@ -89,16 +106,6 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final preview = widget.user == null;
-    final body = switch (tab) {
-      StudioTab.daily => DailyPage(
-        preview: preview,
-        onBoard: () => select(StudioTab.boards),
-        onAccount: account,
-      ),
-      StudioTab.random => const PracticePage(),
-      StudioTab.language => const LanguagePage(),
-      StudioTab.boards => BoardScreen(key: ValueKey(nameRevision), preview: preview),
-    };
     return Scaffold(
       body: SafeArea(
         bottom: false,
@@ -134,16 +141,38 @@ class _HomeScreenState extends State<HomeScreen> {
                     ],
                   ),
                 ),
-                Expanded(child: body),
+                Expanded(
+                  child: IndexedStack(
+                    index: tab.index,
+                    children: [
+                      DailyPage(
+                        preview: preview,
+                        audioController: _audio,
+                        onBoard: () => select(StudioTab.boards),
+                        onAccount: account,
+                      ),
+                      PracticePage(audioController: _audio),
+                      LanguagePage(audioController: _audio),
+                      BoardScreen(
+                        key: ValueKey(nameRevision),
+                        preview: preview,
+                      ),
+                    ],
+                  ),
+                ),
               ],
             ),
           ),
         ),
       ),
-      bottomNavigationBar: DecoratedBox(
-        decoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: AppColors.border)),
-        ),
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          MiniPlayerBar(controller: _audio),
+          DecoratedBox(
+            decoration: const BoxDecoration(
+              border: Border(top: BorderSide(color: AppColors.border)),
+            ),
         child: NavigationBarTheme(
           data: NavigationBarThemeData(
             backgroundColor: AppColors.surface,
@@ -182,6 +211,8 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
           ),
         ),
+          ),
+        ],
       ),
     );
   }

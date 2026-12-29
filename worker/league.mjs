@@ -257,5 +257,48 @@ export function league(db, { now = Date.now, feeds = directoryFeeds } = {}) {
     return { ok: true };
   }
 
-  return { daily, board, profile, account, feedback };
+  async function favorites(uid, input) {
+    const player = playerKey(uid);
+    if (input.action === 'list') {
+      const { results } = await sql(
+        `SELECT station_uuid AS stationUuid, name, stream_url AS streamUrl,
+                country_code AS countryCode, language, tags, created_at AS createdAt
+         FROM favorites WHERE player=? ORDER BY created_at DESC LIMIT 200`,
+        player,
+      ).all();
+      return { items: results };
+    }
+    const stationUuid = typeof input.stationUuid === 'string' ? input.stationUuid.trim() : '';
+    requireInput(stationUuid.length >= 1 && stationUuid.length <= 128, 'Geçersiz istasyon kimliği.');
+    if (input.action === 'remove') {
+      await sql('DELETE FROM favorites WHERE player=? AND station_uuid=?', player, stationUuid).run();
+      return { removed: true };
+    }
+    requireInput(input.action === 'add');
+    const name = typeof input.name === 'string' ? input.name.trim() : '';
+    const streamUrl = typeof input.streamUrl === 'string' ? input.streamUrl.trim() : '';
+    const countryCode = typeof input.countryCode === 'string' ? input.countryCode.trim().toUpperCase().slice(0, 8) : '';
+    const language = typeof input.language === 'string' ? input.language.trim().slice(0, 64) : '';
+    const tags = typeof input.tags === 'string' ? input.tags.trim().slice(0, 200) : '';
+    requireInput(name.length >= 1 && name.length <= 160, 'Geçersiz istasyon adı.');
+    requireInput(/^https:\/\//i.test(streamUrl) && streamUrl.length <= 512, 'Yalnızca HTTPS yayın adresi kaydedilebilir.');
+    await sql(
+      `INSERT INTO favorites(player, station_uuid, name, stream_url, country_code, language, tags, created_at)
+       VALUES (?,?,?,?,?,?,?,?)
+       ON CONFLICT(player, station_uuid) DO UPDATE SET
+         name=excluded.name, stream_url=excluded.stream_url,
+         country_code=excluded.country_code, language=excluded.language, tags=excluded.tags`,
+      player,
+      stationUuid,
+      name,
+      streamUrl,
+      countryCode,
+      language,
+      tags,
+      now(),
+    ).run();
+    return { saved: true };
+  }
+
+  return { daily, board, profile, account, feedback, favorites };
 }

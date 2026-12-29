@@ -341,4 +341,22 @@ class LeagueService {
       requireAuth: false,
     );
   }
+
+  Future<List<Json>> listFavorites() async {
+    final data = await _call('radioFavorites', {'action': 'list'});
+    final items = data['items'];
+    if (items is! List) return const [];
+    return items.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+  }
+
+  Future<void> addFavorite(Json station) async {
+    await _call('radioFavorites', {'action': 'add', ...station});
+  }
+
+  Future<void> removeFavorite(String stationUuid) async {
+    await _call('radioFavorites', {
+      'action': 'remove',
+      'stationUuid': stationUuid,
+    });
+  }
 }

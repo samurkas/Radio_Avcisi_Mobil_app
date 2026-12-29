@@ -194,9 +194,49 @@ test('Two devices, D1 station cache, reveal metadata, rank, username uniqueness,
     { ok: true },
   );
 
-  // Account deletion wipes player data and anonymizes feedback
+  // Favorites (add, list, validation, remove, wiped on account delete)
+  await assert.rejects(
+    api.favorites('a', {
+      action: 'add',
+      stationUuid: 'bad-http',
+      name: 'HTTP Radio',
+      streamUrl: 'http://example.test/insecure.mp3',
+    }),
+    { code: 'INVALID_ARGUMENT' },
+  );
+  assert.deepEqual(
+    await api.favorites('a', {
+      action: 'add',
+      stationUuid: 'fip-fr',
+      name: 'FIP',
+      streamUrl: 'https://icecast.radiofrance.fr/fip-midfi.mp3',
+      countryCode: 'FR',
+      language: 'french',
+      tags: 'jazz,culture',
+    }),
+    { saved: true },
+  );
+  assert.deepEqual(
+    await api.favorites('a', {
+      action: 'add',
+      stationUuid: 'dlf-de',
+      name: 'Deutschlandfunk',
+      streamUrl: 'https://st01.sslstream.dlf.de/dlf/01/128/mp3/stream.mp3',
+      countryCode: 'DE',
+    }),
+    { saved: true },
+  );
+  const favList1 = await api.favorites('a', { action: 'list' });
+  assert.equal(favList1.items.length, 2);
+  assert.deepEqual(await api.favorites('a', { action: 'remove', stationUuid: 'dlf-de' }), { removed: true });
+  const favList2 = await api.favorites('a', { action: 'list' });
+  assert.equal(favList2.items.length, 1);
+  assert.equal(favList2.items[0].stationUuid, 'fip-fr');
+
+  // Account deletion wipes player data, favorites, and anonymizes feedback
   assert.deepEqual(await api.account('a', { action: 'delete' }), { deleted: true });
   assert.equal((await api.profile('a', { action: 'get' })).name, null);
+  assert.equal((await api.favorites('a', { action: 'list' })).items.length, 0);
   assert.equal((await api.board('a', { period: 'day' })).mine, null);
   assert.equal((await api.board('b', { period: 'day' })).mine.rank, 1);
   assert.equal((await api.daily('a', { action: 'status' })).stage, 'idle');
@@ -245,6 +285,35 @@ test('HTTP router serves legal pages, supports both envelope styles, and enforce
   );
   assert.equal(plainRes.status, 200);
   assert.deepEqual(await plainRes.json(), { data: { name: null } });
+
+  // Authenticated favorites route
+  const favAddRes = await worker.fetch(
+    new Request('https://worker.test/radioFavorites', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer valid', 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'add',
+        stationUuid: 'fip-1',
+        name: 'FIP',
+        streamUrl: 'https://icecast.radiofrance.fr/fip-midfi.mp3',
+        countryCode: 'FR',
+      }),
+    }),
+    env,
+  );
+  assert.equal(favAddRes.status, 200);
+  assert.deepEqual(await favAddRes.json(), { data: { saved: true } });
+
+  const favListRes = await worker.fetch(
+    new Request('https://worker.test/radioFavorites', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer valid', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'list' }),
+    }),
+    env,
+  );
+  assert.equal(favListRes.status, 200);
+  assert.equal((await favListRes.json()).data.items.length, 1);
 
   // Unauthenticated guest feedback allowed
   const fbRes = await worker.fetch(

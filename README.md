@@ -23,7 +23,9 @@
 
 ## PC'de Tarayıcı (Chrome) Önizlemesi
 
-Zonara, `web/` hedefiyle PC tarayıcısında hızlıca test edilebilir:
+- **Tek tıkla canlı önizleme (GitHub Pages):** https://samurkas.github.io/Radio_Avcisi_Mobil_app/
+
+Zonara, `web/` hedefiyle yerel olarak da PC tarayıcısında test edilebilir:
 
 ```bash
 flutter run -d chrome

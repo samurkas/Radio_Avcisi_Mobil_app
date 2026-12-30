@@ -10,8 +10,10 @@ void main() {
     (tester) async {
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.localeTestValue = const Locale('tr', 'TR');
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.platformDispatcher.clearLocaleTestValue);
       SharedPreferences.setMockInitialValues({});
       PackageInfo.setMockInitialValues(
         appName: 'Zonara',

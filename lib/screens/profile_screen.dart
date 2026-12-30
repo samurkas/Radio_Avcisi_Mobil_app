@@ -1,6 +1,8 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+import '../core/app_strings.dart';
 import '../data/countries.dart';
 import '../data/passport_badges.dart';
 import '../models/game_models.dart';
@@ -47,10 +49,15 @@ class _ProfilePassportScreenState extends State<ProfilePassportScreen> {
       return;
     }
     await widget.audioController.playListening(item.toNowPlaying());
-    await widget.library.recordListening(item);
+    await widget.library.recordListening(
+      item,
+      league: widget.league,
+      signedIn: widget.user != null,
+    );
   }
 
   Future<void> _editUsername() async {
+    final l = context.l10n;
     final saved = await showDialog<bool>(
       context: context,
       builder: (_) => UsernameDialog(league: widget.league),
@@ -58,7 +65,14 @@ class _ProfilePassportScreenState extends State<ProfilePassportScreen> {
     if (saved == true && mounted) {
       widget.onUsernameUpdated?.call();
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Sıralama kullanıcı adın kaydedildi.')),
+        SnackBar(
+          content: Text(
+            l.t(
+              'Sıralama kullanıcı adın kaydedildi.',
+              'Leaderboard username saved.',
+            ),
+          ),
+        ),
       );
     }
   }
@@ -69,14 +83,20 @@ class _ProfilePassportScreenState extends State<ProfilePassportScreen> {
   }
 
   Future<void> _handleLogout() async {
+    final l = context.l10n;
     try {
       await widget.onLogout();
       if (mounted) Navigator.of(context).pop();
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Oturum işlemi tamamlanamadı. Tekrar dene.'),
+          SnackBar(
+            content: Text(
+              l.t(
+                'Oturum işlemi tamamlanamadı. Tekrar dene.',
+                'Session action failed. Please try again.',
+              ),
+            ),
           ),
         );
       }
@@ -87,20 +107,24 @@ class _ProfilePassportScreenState extends State<ProfilePassportScreen> {
     final user = widget.user;
     if (user == null) return;
     final z = context.zonara;
+    final l = context.l10n;
 
     final step1 = await showDialog<bool>(
       context: context,
       builder: (dCtx) => AlertDialog(
         backgroundColor: z.surface,
-        title: const Text('Hesabın silinsin mi?'),
+        title: Text(l.t('Hesabın silinsin mi?', 'Delete your account?')),
         content: Text(
-          'Günlük Av geçmişin, sıralama puanların, bulut favorilerin, kullanıcı adın ve hesabın kalıcı olarak silinecek. Bu işlem geri alınamaz.',
+          l.t(
+            'Günlük Av geçmişin, sıralama puanların, bulut favorilerin, pasaport damgaların, yakalanan şarkıların, kullanıcı adın ve hesabın kalıcı olarak silinecek. Bu işlem geri alınamaz.',
+            'Your Daily Hunt history, leaderboard scores, cloud favorites, passport stamps, captured tracks, username, and account will be permanently deleted. This cannot be undone.',
+          ),
           style: TextStyle(color: z.textSecondary),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dCtx, false),
-            child: const Text('Vazgeç'),
+            child: Text(l.t('Vazgeç', 'Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dCtx, true),
@@ -108,7 +132,7 @@ class _ProfilePassportScreenState extends State<ProfilePassportScreen> {
               backgroundColor: z.coral,
               foregroundColor: Colors.white,
             ),
-            child: const Text('Devam et'),
+            child: Text(l.t('Devam et', 'Continue')),
           ),
         ],
       ),
@@ -119,15 +143,18 @@ class _ProfilePassportScreenState extends State<ProfilePassportScreen> {
       context: context,
       builder: (dCtx) => AlertDialog(
         backgroundColor: z.surface,
-        title: const Text('Son onay'),
+        title: Text(l.t('Son onay', 'Final confirmation')),
         content: Text(
-          'Tüm sunucu ve hesap verilerinin kalıcı olarak silinmesini onaylıyor musun?',
+          l.t(
+            'Tüm sunucu ve hesap verilerinin kalıcı olarak silinmesini onaylıyor musun?',
+            'Do you confirm permanently deleting all server and account data?',
+          ),
           style: TextStyle(color: z.textSecondary),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dCtx, false),
-            child: const Text('İptal'),
+            child: Text(l.t('İptal', 'Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dCtx, true),
@@ -135,7 +162,7 @@ class _ProfilePassportScreenState extends State<ProfilePassportScreen> {
               backgroundColor: z.coral,
               foregroundColor: Colors.white,
             ),
-            child: const Text('Kalıcı olarak sil'),
+            child: Text(l.t('Kalıcı olarak sil', 'Delete permanently')),
           ),
         ],
       ),
@@ -150,26 +177,35 @@ class _ProfilePassportScreenState extends State<ProfilePassportScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(studioError(e))),
+          SnackBar(content: Text(studioError(e, isEn: l.isEn))),
         );
       }
       return;
     }
 
-    String feedback = 'Hesabın ve verilerin silindi.';
+    String feedback = l.t(
+      'Hesabın ve verilerin silindi.',
+      'Your account and data have been deleted.',
+    );
     try {
       await user.delete();
     } on FirebaseAuthException catch (e) {
       if (e.code == 'requires-recent-login') {
-        feedback =
-            'Sunucu oyun verilerin silindi. Google oturum kaydını tamamen kaldırmak için yeniden giriş yapıp tekrar dene.';
+        feedback = l.t(
+          'Sunucu oyun verilerin silindi. Google oturum kaydını tamamen kaldırmak için yeniden giriş yapıp tekrar dene.',
+          'Your server data was deleted. Sign in again and retry to remove your Google auth record completely.',
+        );
       } else {
-        feedback =
-            'Sunucu oyun verilerin silindi; ancak Google oturum kaydı silinemedi (${e.code}).';
+        feedback = l.t(
+          'Sunucu oyun verilerin silindi; ancak Google oturum kaydı silinemedi (${e.code}).',
+          'Your server data was deleted, but your Google auth record could not be removed (${e.code}).',
+        );
       }
     } catch (_) {
-      feedback =
-          'Sunucu oyun verilerin silindi; ancak Google oturum kaydı silinemedi.';
+      feedback = l.t(
+        'Sunucu oyun verilerin silindi; ancak Google oturum kaydı silinemedi.',
+        'Your server data was deleted, but your Google auth record could not be removed.',
+      );
     }
 
     if (mounted) {
@@ -183,17 +219,20 @@ class _ProfilePassportScreenState extends State<ProfilePassportScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     final user = widget.user;
     final signedIn = user != null;
     final displayName =
         user?.displayName ??
-        (widget.onSignIn != null ? 'Misafir Gezgin' : 'Cihaz önizlemesi');
+        (widget.onSignIn != null
+            ? l.t('Misafir Gezgin', 'Guest Explorer')
+            : l.t('Cihaz önizlemesi', 'Device preview'));
     final initial = displayName.trim().isNotEmpty
         ? displayName.trim()[0].toUpperCase()
         : 'Z';
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Profil & Pasaport')),
+      appBar: AppBar(title: Text(l.t('Profil & Pasaport', 'Profile & Passport'))),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -214,10 +253,14 @@ class _ProfilePassportScreenState extends State<ProfilePassportScreen> {
                     .where((c) => widget.library.isCountryDiscovered(c.code))
                     .toList();
                 final favorites = widget.library.favorites;
+                final tracks = widget.library.savedTracks;
                 final recent = widget.library.history.take(15).toList();
-                final rank = resolveExplorerRank(discovered);
+                final rank = resolveExplorerRank(discovered, isEn: l.isEn);
                 final remaining = rank.remainingToNext(discovered);
-                final badges = evaluatePassportBadges(widget.library);
+                final badges = evaluatePassportBadges(
+                  widget.library,
+                  isEn: l.isEn,
+                );
                 final unlockedCount = badges.where((b) => b.unlocked).length;
 
                 return ListView(
@@ -250,7 +293,10 @@ class _ProfilePassportScreenState extends State<ProfilePassportScreen> {
                                     const SizedBox(height: 3),
                                     Text(
                                       user?.email ??
-                                          'Misafir modunda favorilerin ve pasaportun bu cihazda saklanır.',
+                                          l.t(
+                                            'Misafir modunda favorilerin ve pasaportun bu cihazda saklanır.',
+                                            'In guest mode, your favorites and passport are stored on this device.',
+                                          ),
                                       style: TextStyle(
                                         color: z.textSecondary,
                                         fontSize: 13,
@@ -264,7 +310,7 @@ class _ProfilePassportScreenState extends State<ProfilePassportScreen> {
                           const SizedBox(height: 14),
                           if (!signedIn && widget.onSignIn != null)
                             PrimaryAction(
-                              'Google ile giriş yap',
+                              l.t('Google ile giriş yap', 'Sign in with Google'),
                               _handleSignIn,
                               icon: Icons.login_rounded,
                             )
@@ -272,7 +318,12 @@ class _ProfilePassportScreenState extends State<ProfilePassportScreen> {
                             OutlinedButton.icon(
                               onPressed: _editUsername,
                               icon: const Icon(Icons.edit_outlined, size: 18),
-                              label: const Text('Sıralama kullanıcı adı'),
+                              label: Text(
+                                l.t(
+                                  'Sıralama kullanıcı adı',
+                                  'Leaderboard username',
+                                ),
+                              ),
                             ),
                         ],
                       ),
@@ -287,9 +338,12 @@ class _ProfilePassportScreenState extends State<ProfilePassportScreen> {
                             children: [
                               Icon(Icons.public_rounded, color: z.emerald),
                               const SizedBox(width: 8),
-                              const Expanded(
+                              Expanded(
                                 child: Text(
-                                  'Dünya Ses Pasaportu',
+                                  l.t(
+                                    'Dünya Ses Pasaportu',
+                                    'World Audio Passport',
+                                  ),
                                   style: sectionTitle,
                                 ),
                               ),
@@ -343,8 +397,14 @@ class _ProfilePassportScreenState extends State<ProfilePassportScreen> {
                               ),
                               Text(
                                 remaining != null
-                                    ? 'Sonraki rütbeye $remaining ülke'
-                                    : 'En yüksek rütbedesin!',
+                                    ? l.t(
+                                        'Sonraki rütbeye $remaining ülke',
+                                        '$remaining countries to next rank',
+                                      )
+                                    : l.t(
+                                        'En yüksek rütbedesin!',
+                                        'You reached the highest rank!',
+                                      ),
                                 style: TextStyle(
                                   fontSize: 12,
                                   color: z.textSecondary,
@@ -369,7 +429,7 @@ class _ProfilePassportScreenState extends State<ProfilePassportScreen> {
                             children: [
                               for (final continent in Continent.values)
                                 _ContinentChip(
-                                  label: continent.labelTr,
+                                  label: l.continentLabel(continent),
                                   found: kCuratedCountries
                                       .where(
                                         (c) =>
@@ -388,7 +448,7 @@ class _ProfilePassportScreenState extends State<ProfilePassportScreen> {
                           if (stampedCountries.isNotEmpty) ...[
                             const SizedBox(height: 14),
                             Text(
-                              'Damgalanan ülkeler',
+                              l.t('Damgalanan ülkeler', 'Stamped countries'),
                               style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,
@@ -403,7 +463,9 @@ class _ProfilePassportScreenState extends State<ProfilePassportScreen> {
                                 for (final c in stampedCountries)
                                   Chip(
                                     visualDensity: VisualDensity.compact,
-                                    label: Text('${c.flag} ${c.nameTr}'),
+                                    label: Text(
+                                      '${c.flag} ${l.countryName(c)}',
+                                    ),
                                     backgroundColor: z.surface,
                                     side: BorderSide(color: z.border),
                                   ),
@@ -412,7 +474,10 @@ class _ProfilePassportScreenState extends State<ProfilePassportScreen> {
                           ] else ...[
                             const SizedBox(height: 12),
                             Text(
-                              'Atlas’tan canlı bir istasyon dinleyerek veya Meydan Okuma’da doğru tahmin yaparak ilk ülke damganı kazan.',
+                              l.t(
+                                'Atlas’tan canlı bir istasyon dinleyerek veya Meydan Okuma’da doğru tahmin yaparak ilk ülke damganı kazan.',
+                                'Earn your first stamp by listening live from the Atlas or guessing right in a Challenge.',
+                              ),
                               style: TextStyle(
                                 color: z.textSecondary,
                                 fontSize: 13,
@@ -425,7 +490,10 @@ class _ProfilePassportScreenState extends State<ProfilePassportScreen> {
                     ),
                     const SizedBox(height: 20),
                     Text(
-                      'Keşif Rozetleri ($unlockedCount/${badges.length})',
+                      l.t(
+                        'Keşif Rozetleri ($unlockedCount/${badges.length})',
+                        'Explorer Badges ($unlockedCount/${badges.length})',
+                      ),
                       style: sectionTitle,
                     ),
                     const SizedBox(height: 10),
@@ -513,13 +581,19 @@ class _ProfilePassportScreenState extends State<ProfilePassportScreen> {
                     ),
                     const SizedBox(height: 20),
                     Text(
-                      'Favori İstasyonlar · ${favorites.length}',
+                      l.t(
+                        'Favori İstasyonlar · ${favorites.length}',
+                        'Favorite Stations · ${favorites.length}',
+                      ),
                       style: sectionTitle,
                     ),
                     const SizedBox(height: 8),
                     if (favorites.isEmpty)
-                      const Notice(
-                        'Henüz favori istasyonun yok. Keşfet, Atlas veya Dil Stüdyosu’nda kalbe dokunarak ekleyebilirsin.',
+                      Notice(
+                        l.t(
+                          'Henüz favori istasyonun yok. Keşfet, Atlas veya Dil Stüdyosu’nda kalbe dokunarak ekleyebilirsin.',
+                          'No favorite stations yet. Tap the heart in Discover, Atlas, or Languages to save one.',
+                        ),
                       )
                     else
                       StudioPanel(
@@ -547,12 +621,56 @@ class _ProfilePassportScreenState extends State<ProfilePassportScreen> {
                       ),
                     const SizedBox(height: 20),
                     Text(
-                      'Son Dinlenenler · ${recent.length}',
+                      l.t(
+                        'Yakalanan Şarkılar · ${tracks.length}',
+                        'Captured Tracks · ${tracks.length}',
+                      ),
+                      style: sectionTitle,
+                    ),
+                    const SizedBox(height: 8),
+                    if (tracks.isEmpty)
+                      Notice(
+                        l.t(
+                          'Henüz yakaladığın şarkı yok. Çalarken oynatıcıyı açıp ayraç simgesine dokunarak parça adını kaydedebilirsin.',
+                          'No captured tracks yet. Open the player while listening and tap the bookmark icon to save a track.',
+                        ),
+                      )
+                    else
+                      StudioPanel(
+                        padding: EdgeInsets.zero,
+                        child: Column(
+                          children: [
+                            for (int i = 0; i < tracks.length; i++) ...[
+                              _SavedTrackTile(
+                                track: tracks[i],
+                                onRemove: () => widget.library.removeSavedTrack(
+                                  tracks[i].trackId,
+                                  league: widget.league,
+                                  signedIn: signedIn,
+                                ),
+                              ),
+                              if (i < tracks.length - 1)
+                                Divider(height: 1, color: z.border),
+                            ],
+                          ],
+                        ),
+                      ),
+                    const SizedBox(height: 20),
+                    Text(
+                      l.t(
+                        'Son Dinlenenler · ${recent.length}',
+                        'Recently Played · ${recent.length}',
+                      ),
                       style: sectionTitle,
                     ),
                     const SizedBox(height: 8),
                     if (recent.isEmpty)
-                      const Notice('Henüz dinleme geçmişin yok.')
+                      Notice(
+                        l.t(
+                          'Henüz dinleme geçmişin yok.',
+                          'No listening history yet.',
+                        ),
+                      )
                     else
                       StudioPanel(
                         padding: EdgeInsets.zero,
@@ -584,17 +702,23 @@ class _ProfilePassportScreenState extends State<ProfilePassportScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          const Kicker('HESAP İŞLEMLERİ'),
+                          Kicker(l.t('HESAP İŞLEMLERİ', 'ACCOUNT')),
                           const SizedBox(height: 10),
                           OutlinedButton.icon(
                             onPressed: _handleLogout,
                             icon: const Icon(Icons.logout_rounded),
                             label: Text(
                               signedIn
-                                  ? 'Oturumu kapat'
+                                  ? l.t('Oturumu kapat', 'Sign out')
                                   : (widget.onSignIn != null
-                                        ? 'Giriş ekranına dön'
-                                        : 'Önizlemeden çık'),
+                                        ? l.t(
+                                            'Giriş ekranına dön',
+                                            'Back to sign in',
+                                          )
+                                        : l.t(
+                                            'Önizlemeden çık',
+                                            'Exit preview',
+                                          )),
                             ),
                           ),
                           if (signedIn) ...[
@@ -608,7 +732,12 @@ class _ProfilePassportScreenState extends State<ProfilePassportScreen> {
                                 Icons.delete_forever_outlined,
                                 size: 19,
                               ),
-                              label: const Text('Hesabımı ve Verilerimi Sil'),
+                              label: Text(
+                                l.t(
+                                  'Hesabımı ve Verilerimi Sil',
+                                  'Delete My Account & Data',
+                                ),
+                              ),
                             ),
                           ],
                         ],
@@ -679,8 +808,12 @@ class _LibraryStationTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final z = context.zonara;
+    final l = context.l10n;
     final isActive = audioController.activeStation?.streamUrl == item.streamUrl;
     final isPlaying = isActive && audioController.isPlaying;
+    final countryLabel = item.countryCode.isNotEmpty
+        ? l.countryNameByCode(item.countryCode, fallback: item.countryName)
+        : item.countryName;
     return ListTile(
       leading: CircleAvatar(
         backgroundColor: isActive ? z.amberSoft : z.surfaceElevated,
@@ -693,7 +826,7 @@ class _LibraryStationTile extends StatelessWidget {
       title: Text(item.name, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: Text(
         [
-          if (item.countryName.isNotEmpty) item.countryName,
+          if (countryLabel.isNotEmpty) countryLabel,
           if (item.language.isNotEmpty) item.language,
         ].join(' · '),
         maxLines: 1,
@@ -704,7 +837,9 @@ class _LibraryStationTile extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           IconButton(
-            tooltip: isFavorite ? 'Favorilerden çıkar' : 'Favorilere ekle',
+            tooltip: isFavorite
+                ? l.t('Favorilerden çıkar', 'Remove favorite')
+                : l.t('Favorilere ekle', 'Add to favorites'),
             icon: Icon(
               isFavorite
                   ? Icons.favorite_rounded
@@ -723,6 +858,122 @@ class _LibraryStationTile extends StatelessWidget {
         ],
       ),
       onTap: onPlay,
+    );
+  }
+}
+
+class _SavedTrackTile extends StatelessWidget {
+  final SavedTrack track;
+  final VoidCallback onRemove;
+
+  const _SavedTrackTile({required this.track, required this.onRemove});
+
+  @override
+  Widget build(BuildContext context) {
+    final z = context.zonara;
+    final l = context.l10n;
+    final country = track.countryCode.isNotEmpty
+        ? l.countryNameByCode(track.countryCode, fallback: track.countryName)
+        : track.countryName;
+    final date = l.formatDate(track.capturedAt);
+    final subtitle = [
+      if (track.stationName.isNotEmpty) track.stationName,
+      if (country.isNotEmpty) country,
+      if (date.isNotEmpty) date,
+    ].join(' · ');
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 10, 6, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              CircleAvatar(
+                radius: 18,
+                backgroundColor: z.amberSoft,
+                child: Icon(Icons.music_note_rounded, color: z.amber, size: 19),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      track.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13.5,
+                        color: z.textPrimary,
+                      ),
+                    ),
+                    if (subtitle.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: z.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              IconButton(
+                visualDensity: VisualDensity.compact,
+                tooltip: l.t('Şarkıyı kaldır', 'Remove track'),
+                onPressed: onRemove,
+                icon: Icon(
+                  Icons.delete_outline_rounded,
+                  size: 19,
+                  color: z.textSecondary,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              ActionChip(
+                visualDensity: VisualDensity.compact,
+                avatar: Icon(
+                  Icons.play_circle_outline_rounded,
+                  size: 15,
+                  color: z.coral,
+                ),
+                label: const Text(
+                  'YouTube Music',
+                  style: TextStyle(fontSize: 11.5),
+                ),
+                onPressed: () => launchUrl(
+                  track.youtubeMusicSearchUri,
+                  mode: LaunchMode.externalApplication,
+                ),
+              ),
+              ActionChip(
+                visualDensity: VisualDensity.compact,
+                avatar: Icon(
+                  Icons.graphic_eq_rounded,
+                  size: 15,
+                  color: z.emerald,
+                ),
+                label: const Text('Spotify', style: TextStyle(fontSize: 11.5)),
+                onPressed: () => launchUrl(
+                  track.spotifySearchUri,
+                  mode: LaunchMode.externalApplication,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

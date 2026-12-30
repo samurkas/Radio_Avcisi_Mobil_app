@@ -4,9 +4,11 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/app_brand.dart';
+import '../core/app_strings.dart';
 import '../services/global_audio_service.dart';
 import '../services/league_service.dart';
 import '../services/library_service.dart';
+import '../services/locale_controller.dart';
 import '../services/theme_controller.dart';
 import '../theme/app_theme.dart';
 import '../widgets/brand_logo.dart';
@@ -17,6 +19,7 @@ class AccountGate extends StatefulWidget {
   final bool configured;
   final GlobalAudioController? audioController;
   final ThemeController? themeController;
+  final LocaleController? localeController;
   final LibraryService? libraryService;
   final Stream<User?>? authStream;
   final User? initialUser;
@@ -25,6 +28,7 @@ class AccountGate extends StatefulWidget {
     required this.configured,
     this.audioController,
     this.themeController,
+    this.localeController,
     this.libraryService,
     this.authStream,
     this.initialUser,
@@ -40,6 +44,7 @@ class _AccountGateState extends State<AccountGate> {
 
   Future<void> login() async {
     if (busy || !widget.configured) return;
+    final l = context.l10n;
     setState(() {
       busy = true;
       error = null;
@@ -56,12 +61,18 @@ class _AccountGateState extends State<AccountGate> {
       if (mounted) {
         setState(
           () => error = e.code == GoogleSignInExceptionCode.canceled
-              ? 'Hesap seçimi tamamlanmadı. Yeniden deneyebilirsin.'
-              : 'Google girişi tamamlanamadı (${e.code.name}).',
+              ? l.t(
+                  'Hesap seçimi tamamlanmadı. Yeniden deneyebilirsin.',
+                  'Account selection was canceled. You can try again.',
+                )
+              : l.t(
+                  'Google girişi tamamlanamadı (${e.code.name}).',
+                  'Google sign-in could not be completed (${e.code.name}).',
+                ),
         );
       }
     } catch (e) {
-      if (mounted) setState(() => error = studioError(e));
+      if (mounted) setState(() => error = studioError(e, isEn: l.isEn));
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -85,11 +96,17 @@ class _AccountGateState extends State<AccountGate> {
   }
 
   Future<void> _openLegal(Uri? uri) async {
+    final l = context.l10n;
     if (uri == null) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Bu önizleme sürümünde bağlantı yapılandırılmamış.'),
+          SnackBar(
+            content: Text(
+              l.t(
+                'Bu önizleme sürümünde bağlantı yapılandırılmamış.',
+                'This link is not configured in this preview build.',
+              ),
+            ),
           ),
         );
       }
@@ -105,6 +122,7 @@ class _AccountGateState extends State<AccountGate> {
         return HomeScreen(
           audioController: widget.audioController,
           themeController: widget.themeController,
+          localeController: widget.localeController,
           libraryService: widget.libraryService,
           onLogout: logout,
         );
@@ -124,6 +142,7 @@ class _AccountGateState extends State<AccountGate> {
             user: user,
             audioController: widget.audioController,
             themeController: widget.themeController,
+            localeController: widget.localeController,
             libraryService: widget.libraryService,
             onLogout: logout,
           );
@@ -133,6 +152,7 @@ class _AccountGateState extends State<AccountGate> {
             key: const ValueKey('guest'),
             audioController: widget.audioController,
             themeController: widget.themeController,
+            localeController: widget.localeController,
             libraryService: widget.libraryService,
             onLogout: logout,
             onSignIn: login,
@@ -145,6 +165,7 @@ class _AccountGateState extends State<AccountGate> {
 
   Widget _welcome(BuildContext context) {
     final z = context.zonara;
+    final l = context.l10n;
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -176,17 +197,29 @@ class _AccountGateState extends State<AccountGate> {
                     child: Image.asset(
                       artPath,
                       fit: BoxFit.cover,
-                      semanticLabel: 'Turuncu kısa dalga radyosu',
+                      semanticLabel: l.t(
+                        'Turuncu kısa dalga radyosu',
+                        'Orange shortwave radio',
+                      ),
                     ),
                   ),
                 ),
                 const SizedBox(height: 10),
                 const DialRule(),
                 const SizedBox(height: 22),
-                const Text('Dünyanın canlı\nsesine bağlan.', style: heroTitle),
+                Text(
+                  l.t(
+                    'Dünyanın canlı\nsesine bağlan.',
+                    'Tune into the\nlive sound of Earth.',
+                  ),
+                  style: heroTitle,
+                ),
                 const SizedBox(height: 12),
                 Text(
-                  'Canlı dünya radyolarını arka planda dinle, dil kulağını geliştir ve her gün 5 yayınla keşfe çık.',
+                  l.t(
+                    'Canlı dünya radyolarını arka planda dinle, dil kulağını geliştir ve her gün 5 yayınla keşfe çık.',
+                    'Listen to live world radio in the background, train your ear for languages, and explore 5 daily broadcasts.',
+                  ),
                   style: TextStyle(
                     fontSize: 16,
                     height: 1.45,
@@ -198,7 +231,7 @@ class _AccountGateState extends State<AccountGate> {
                   FilledButton(
                     onPressed: busy ? null : login,
                     style: FilledButton.styleFrom(
-                      backgroundColor: z.isDark ? z.textPrimary : z.textPrimary,
+                      backgroundColor: z.textPrimary,
                       foregroundColor: z.isDark ? z.ink : z.background,
                       minimumSize: const Size.fromHeight(52),
                       shape: RoundedRectangleBorder(
@@ -222,7 +255,12 @@ class _AccountGateState extends State<AccountGate> {
                         const SizedBox(width: 12),
                         Flexible(
                           child: Text(
-                            busy ? 'Hesap açılıyor…' : 'Google ile devam et',
+                            busy
+                                ? l.t('Hesap açılıyor…', 'Signing in…')
+                                : l.t(
+                                    'Google ile devam et',
+                                    'Continue with Google',
+                                  ),
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               fontSize: 16,
@@ -249,9 +287,12 @@ class _AccountGateState extends State<AccountGate> {
                         borderRadius: BorderRadius.circular(16),
                       ),
                     ),
-                    child: const Text(
-                      'Giriş yapmadan keşfet',
-                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                    child: Text(
+                      l.t('Giriş yapmadan keşfet', 'Explore without signing in'),
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                   if (error != null)
@@ -261,12 +302,15 @@ class _AccountGateState extends State<AccountGate> {
                     ),
                 ] else ...[
                   PrimaryAction(
-                    'Uygulamayı keşfet',
+                    l.t('Uygulamayı keşfet', 'Explore the app'),
                     () => setState(() => preview = true),
                   ),
                   const SizedBox(height: 10),
                   Text(
-                    'Önizleme sürümü · Keşfet, Atlas, serbest pratik ve dil radyoları açık. Hesaplı yarışma ve bulut favoriler için Firebase kurulumu gerekir.',
+                    l.t(
+                      'Önizleme sürümü · Keşfet, Atlas, serbest pratik ve dil radyoları açık. Hesaplı yarışma ve bulut favoriler için Firebase kurulumu gerekir.',
+                      'Preview build · Discover, Atlas, practice, and language radio are open. Firebase setup is needed for ranked daily play and cloud sync.',
+                    ),
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 12,
@@ -284,7 +328,7 @@ class _AccountGateState extends State<AccountGate> {
                     TextButton(
                       onPressed: () => _openLegal(AppBrand.privacyUri),
                       child: Text(
-                        'Gizlilik Politikası',
+                        l.t('Gizlilik Politikası', 'Privacy Policy'),
                         style: TextStyle(
                           fontSize: 12.5,
                           color: z.textSecondary,
@@ -296,7 +340,7 @@ class _AccountGateState extends State<AccountGate> {
                     TextButton(
                       onPressed: () => _openLegal(AppBrand.termsUri),
                       child: Text(
-                        'Kullanım Koşulları',
+                        l.t('Kullanım Koşulları', 'Terms of Use'),
                         style: TextStyle(
                           fontSize: 12.5,
                           color: z.textSecondary,

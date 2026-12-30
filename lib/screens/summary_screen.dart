@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../core/app_strings.dart';
 import '../models/game_models.dart';
 import '../models/station_item.dart';
 import '../services/league_service.dart';
@@ -44,12 +45,13 @@ class SummaryScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final z = context.zonara;
+    final l = context.l10n;
     final correctCount = results.where((r) => r.isCorrect).length;
     final shareText = _buildShareText();
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Av Tamamlandı'),
+        title: Text(l.t('Av Tamamlandı', 'Session Complete')),
         automaticallyImplyLeading: false,
       ),
       body: SafeArea(
@@ -66,7 +68,7 @@ class SummaryScreen extends StatelessWidget {
               child: Column(
                 children: [
                   Text(
-                    mode.labelTr.toUpperCase(),
+                    l.gameModeLabel(mode).toUpperCase(),
                     style: TextStyle(
                       color: z.amber,
                       fontSize: 12,
@@ -84,7 +86,7 @@ class SummaryScreen extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    'TOPLAM PUAN',
+                    l.t('TOPLAM PUAN', 'TOTAL POINTS'),
                     style: TextStyle(
                       color: z.textSecondary,
                       fontSize: 12,
@@ -96,17 +98,17 @@ class SummaryScreen extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                     children: [
                       _StatPill(
-                        label: 'Doğru',
+                        label: l.t('Doğru', 'Correct'),
                         value: '$correctCount / ${results.length}',
                       ),
                       if (mode == GameMode.daily)
                         _StatPill(
-                          label: 'Günlük Seri',
+                          label: l.t('Günlük Seri', 'Daily Streak'),
                           value: '🔥 ${updatedStats.dailyStreak}',
                         )
                       else
                         _StatPill(
-                          label: 'Rekor',
+                          label: l.t('Rekor', 'Best'),
                           value: mode == GameMode.endless
                               ? '${updatedStats.bestEndlessStreak}'
                               : '${mode == GameMode.map ? updatedStats.bestMapScore : updatedStats.bestClassicScore}',
@@ -142,14 +144,19 @@ class SummaryScreen extends StatelessWidget {
                       await Clipboard.setData(ClipboardData(text: shareText));
                       if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Skor kartı panoya kopyalandı!'),
+                          SnackBar(
+                            content: Text(
+                              l.t(
+                                'Skor kartı panoya kopyalandı!',
+                                'Score card copied to clipboard!',
+                              ),
+                            ),
                           ),
                         );
                       }
                     },
                     icon: const Icon(Icons.copy_rounded, size: 18),
-                    label: const Text('Kopyala'),
+                    label: Text(l.t('Kopyala', 'Copy')),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: z.textPrimary,
                       side: BorderSide(color: z.border),
@@ -162,7 +169,7 @@ class SummaryScreen extends StatelessWidget {
                   child: FilledButton.icon(
                     onPressed: () => Share.share(shareText),
                     icon: const Icon(Icons.share_rounded, size: 18),
-                    label: const Text('Skoru Paylaş'),
+                    label: Text(l.t('Skoru Paylaş', 'Share Score')),
                     style: FilledButton.styleFrom(
                       backgroundColor: z.amber,
                       foregroundColor: z.ink,
@@ -174,7 +181,7 @@ class SummaryScreen extends StatelessWidget {
             ),
             const SizedBox(height: 22),
             Text(
-              'Tur Özeti',
+              l.t('Tur Özeti', 'Round Summary'),
               style: TextStyle(
                 color: z.textPrimary,
                 fontSize: 16,
@@ -203,7 +210,7 @@ class SummaryScreen extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            '${r.roundNumber}. ${r.correctCountry.nameTr}',
+                            '${r.roundNumber}. ${l.countryName(r.correctCountry)}',
                             style: TextStyle(
                               color: z.textPrimary,
                               fontWeight: FontWeight.w700,
@@ -233,8 +240,8 @@ class SummaryScreen extends StatelessWidget {
                           final isFav = library!.isFavorite(item.streamUrl);
                           return IconButton(
                             tooltip: isFav
-                                ? 'Favorilerden çıkar'
-                                : 'Favorilere ekle',
+                                ? l.t('Favorilerden çıkar', 'Remove favorite')
+                                : l.t('Favorilere ekle', 'Add to favorites'),
                             visualDensity: VisualDensity.compact,
                             icon: Icon(
                               isFav
@@ -268,7 +275,7 @@ class SummaryScreen extends StatelessWidget {
             FilledButton.tonalIcon(
               onPressed: () => Navigator.of(context).popUntil((r) => r.isFirst),
               icon: const Icon(Icons.home_rounded),
-              label: const Text('Ana Menüye Dön'),
+              label: Text(l.t('Ana Menüye Dön', 'Back to Home')),
               style: FilledButton.styleFrom(
                 backgroundColor: z.surfaceElevated,
                 foregroundColor: z.textPrimary,

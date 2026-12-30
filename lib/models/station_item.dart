@@ -237,4 +237,114 @@ class PassportStamp {
     'stationName': stationName,
     'discoverCount': discoverCount,
   };
+
+  Map<String, dynamic> toCloudPayload() => {
+    'countryCode': countryCode.trim().toUpperCase(),
+    'firstDiscoveredMs': firstDiscoveredMs,
+    'source': source == 'challenge' ? 'challenge' : 'listen',
+    'stationName':
+        stationName.length > 160 ? stationName.substring(0, 160) : stationName,
+    'discoverCount': discoverCount < 1 ? 1 : discoverCount,
+  };
+}
+
+class SavedTrack {
+  final String trackId;
+  final String title;
+  final String stationName;
+  final String streamUrl;
+  final String countryCode;
+  final String countryName;
+  final int capturedAt;
+
+  const SavedTrack({
+    required this.trackId,
+    required this.title,
+    this.stationName = '',
+    this.streamUrl = '',
+    this.countryCode = '',
+    this.countryName = '',
+    required this.capturedAt,
+  });
+
+  static String deriveTrackId(String title, [String stationName = '']) {
+    final normalized =
+        '${title.trim().toLowerCase()}|${stationName.trim().toLowerCase()}';
+    int hash = 0x811c9dc5;
+    for (final unit in normalized.codeUnits) {
+      hash ^= unit;
+      hash = (hash * 0x01000193) & 0xffffffff;
+    }
+    return 'tk-${hash.toRadixString(16).padLeft(8, '0')}';
+  }
+
+  factory SavedTrack.fromNowPlaying({
+    required String title,
+    required NowPlayingStation station,
+    int? capturedAt,
+  }) {
+    final cleanTitle = title.trim();
+    return SavedTrack(
+      trackId: deriveTrackId(cleanTitle, station.name),
+      title: cleanTitle,
+      stationName: station.name.trim(),
+      streamUrl: station.streamUrl.trim(),
+      countryCode: station.countryCode.trim().toUpperCase(),
+      countryName: station.countryLabel.trim(),
+      capturedAt: capturedAt ?? DateTime.now().millisecondsSinceEpoch,
+    );
+  }
+
+  factory SavedTrack.fromJson(Map<String, dynamic> json) {
+    final title = (json['title'] as String? ?? '').trim();
+    final stationName = (json['stationName'] as String? ?? '').trim();
+    final rawId = (json['trackId'] as String? ?? '').trim();
+    return SavedTrack(
+      trackId: rawId.isNotEmpty ? rawId : deriveTrackId(title, stationName),
+      title: title,
+      stationName: stationName,
+      streamUrl: (json['streamUrl'] as String? ?? '').trim(),
+      countryCode: (json['countryCode'] as String? ?? '').trim().toUpperCase(),
+      countryName: (json['countryName'] as String? ?? '').trim(),
+      capturedAt: (json['capturedAt'] as num?)?.toInt() ?? 0,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'trackId': trackId,
+    'title': title,
+    'stationName': stationName,
+    'streamUrl': streamUrl,
+    'countryCode': countryCode,
+    'countryName': countryName,
+    'capturedAt': capturedAt,
+  };
+
+  Map<String, dynamic> toCloudPayload() {
+    final cleanStream = streamUrl.trim();
+    final safeStream = cleanStream.toLowerCase().startsWith('https://')
+        ? (cleanStream.length > 512 ? cleanStream.substring(0, 512) : cleanStream)
+        : '';
+    return {
+      'trackId': trackId.length > 128 ? trackId.substring(0, 128) : trackId,
+      'title': title.length > 200 ? title.substring(0, 200) : title,
+      'stationName':
+          stationName.length > 160 ? stationName.substring(0, 160) : stationName,
+      'streamUrl': safeStream,
+      'countryCode':
+          countryCode.length > 8 ? countryCode.substring(0, 8) : countryCode,
+      'countryName':
+          countryName.length > 80 ? countryName.substring(0, 80) : countryName,
+      'capturedAt': capturedAt,
+    };
+  }
+
+  Uri get youtubeMusicSearchUri =>
+      Uri.https('music.youtube.com', '/search', {'q': title.trim()});
+
+  Uri get spotifySearchUri => Uri(
+    scheme: 'https',
+    host: 'open.spotify.com',
+    pathSegments: ['search', title.trim()],
+  );
 }

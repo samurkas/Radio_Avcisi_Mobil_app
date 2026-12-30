@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/app_strings.dart';
 import '../services/league_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/studio.dart';
@@ -25,6 +26,7 @@ class _BoardScreenState extends State<BoardScreen> {
   bool loading = false;
   String? error;
   int query = 0;
+
   @override
   void initState() {
     super.initState();
@@ -55,19 +57,26 @@ class _BoardScreenState extends State<BoardScreen> {
         page = result;
       });
     } catch (e) {
-      if (mounted && id == query) setState(() => error = studioError(e));
+      if (mounted && id == query) {
+        setState(() => error = studioError(e, isEn: context.l10n.isEn));
+      }
     } finally {
       if (mounted && id == query) setState(() => loading = false);
     }
   }
 
-  String get dateLabel {
+  String _dateLabel(AppStrings l) {
     final key = page?.periodKey;
-    if (key == null) return 'Toplam puan';
+    if (key == null) return l.t('Toplam puan', 'Total score');
     final date = key.substring(2);
-    if (period == BoardPeriod.week) return '${trDate(date)} haftası';
+    if (period == BoardPeriod.week) {
+      return l.t(
+        '${l.formatDayKey(date)} haftası',
+        'Week of ${l.formatDayKey(date)}',
+      );
+    }
     if (period == BoardPeriod.month) {
-      const months = [
+      const trMonths = [
         'Ocak',
         'Şubat',
         'Mart',
@@ -81,14 +90,31 @@ class _BoardScreenState extends State<BoardScreen> {
         'Kasım',
         'Aralık',
       ];
-      return '${months[int.parse(date.substring(5)) - 1]} ${date.substring(0, 4)}';
+      const enMonths = [
+        'January',
+        'February',
+        'March',
+        'April',
+        'May',
+        'June',
+        'July',
+        'August',
+        'September',
+        'October',
+        'November',
+        'December',
+      ];
+      final m = int.parse(date.substring(5)) - 1;
+      final list = l.isEn ? enMonths : trMonths;
+      return '${list[m]} ${date.substring(0, 4)}';
     }
-    return trDate(date);
+    return l.formatDayKey(date);
   }
 
   @override
   Widget build(BuildContext context) {
     final z = context.zonara;
+    final l = context.l10n;
     final mine = page?.mine;
     return RefreshIndicator(
       onRefresh: () => fetch(),
@@ -96,19 +122,22 @@ class _BoardScreenState extends State<BoardScreen> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: studioPadding,
         children: [
-          const Kicker('GÜNLÜK AV LİGİ'),
+          Kicker(l.t('GÜNLÜK AV LİGİ', 'DAILY HUNT LEAGUE')),
           const SizedBox(height: 8),
-          const Text('Sıralama', style: heroTitle),
+          Text(l.t('Sıralama', 'Leaderboard'), style: heroTitle),
           const SizedBox(height: 8),
           Text(
-            'Günlük avlardan toplanan puanlarla oluşur.',
+            l.t(
+              'Günlük avlardan toplanan puanlarla oluşur.',
+              'Ranked by scores earned in Daily Hunts.',
+            ),
             style: TextStyle(color: z.textSecondary, fontSize: 16),
           ),
           const SizedBox(height: 18),
           SegmentedButton<BoardPeriod>(
             segments: [
               for (final p in BoardPeriod.values)
-                ButtonSegment(value: p, label: Text(p.label)),
+                ButtonSegment(value: p, label: Text(l.boardPeriodLabel(p))),
             ],
             selected: {period},
             showSelectedIcon: false,
@@ -119,13 +148,16 @@ class _BoardScreenState extends State<BoardScreen> {
           ),
           const SizedBox(height: 18),
           if (widget.preview) ...[
-            const Notice(
-              'Sıralama, Google hesabıyla tamamlanan günlük serilerden oluşur. Misafir modunda puan kaydedilmez.',
+            Notice(
+              l.t(
+                'Sıralama, Google hesabıyla tamamlanan günlük serilerden oluşur. Misafir modunda puan kaydedilmez.',
+                'Leaderboards track Daily Hunts completed with a Google account. Scores are not saved in guest mode.',
+              ),
             ),
             if (widget.onSignIn != null) ...[
               const SizedBox(height: 12),
               PrimaryAction(
-                'Google ile giriş yap',
+                l.t('Google ile giriş yap', 'Sign in with Google'),
                 () => widget.onSignIn?.call(),
                 icon: Icons.login_rounded,
               ),
@@ -145,20 +177,24 @@ class _BoardScreenState extends State<BoardScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Kicker(mine?.name ?? 'SENİN PUANIN'),
+                        Kicker(mine?.name ?? l.t('SENİN PUANIN', 'YOUR SCORE')),
                         const SizedBox(height: 3),
                         Text(
                           mine == null
-                              ? 'Henüz skorun yok'
-                              : '${mine.points} puan',
+                              ? l.t('Henüz skorun yok', 'No score yet')
+                              : l.t('${mine.points} puan', '${mine.points} pts'),
                           style: sectionTitle,
                         ),
                         if (mine != null)
                           Text(
                             [
-                              if (mine.rank != null) '#${mine.rank} sıra',
-                              '${mine.plays} seri',
-                              '${mine.correct} doğru',
+                              if (mine.rank != null)
+                                l.t('#${mine.rank} sıra', 'Rank #${mine.rank}'),
+                              l.t('${mine.plays} seri', '${mine.plays} runs'),
+                              l.t(
+                                '${mine.correct} doğru',
+                                '${mine.correct} correct',
+                              ),
                             ].join(' · '),
                             style: TextStyle(color: z.textSecondary),
                           ),
@@ -169,13 +205,16 @@ class _BoardScreenState extends State<BoardScreen> {
               ),
             ),
             const SizedBox(height: 21),
-            Text(dateLabel, style: sectionTitle),
+            Text(_dateLabel(l), style: sectionTitle),
             const SizedBox(height: 8),
             if (loading) const LinearProgressIndicator(),
             if (error != null) Notice(error!, retry: () => fetch()),
             if (!loading && error == null && rows.isEmpty)
-              const Notice(
-                'Bu dönemin ilk skoru henüz gelmedi. Günlük Av’ı tamamladığında burada görüneceksin.',
+              Notice(
+                l.t(
+                  'Bu dönemin ilk skoru henüz gelmedi. Günlük Av’ı tamamladığında burada görüneceksin.',
+                  'No scores posted for this period yet. Finish a Daily Hunt to appear here.',
+                ),
               ),
             for (final (i, r) in rows.indexed)
               Container(
@@ -205,11 +244,14 @@ class _BoardScreenState extends State<BoardScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            '${r.name}${r.me ? " · Sen" : ""}',
+                            '${r.name}${r.me ? l.t(" · Sen", " · You") : ""}',
                             style: const TextStyle(fontWeight: FontWeight.w700),
                           ),
                           Text(
-                            '${r.correct} doğru · ${r.plays} seri',
+                            l.t(
+                              '${r.correct} doğru · ${r.plays} seri',
+                              '${r.correct} correct · ${r.plays} runs',
+                            ),
                             style: TextStyle(
                               fontSize: 12,
                               color: z.textSecondary,
@@ -219,7 +261,7 @@ class _BoardScreenState extends State<BoardScreen> {
                       ),
                     ),
                     Text(
-                      '${r.points} p',
+                      l.t('${r.points} p', '${r.points} pts'),
                       style: const TextStyle(
                         fontWeight: FontWeight.w800,
                         fontSize: 17,
@@ -233,7 +275,7 @@ class _BoardScreenState extends State<BoardScreen> {
                 padding: const EdgeInsets.only(top: 14),
                 child: OutlinedButton(
                   onPressed: loading ? null : () => fetch(more: true),
-                  child: const Text('Daha fazla oyuncu'),
+                  child: Text(l.t('Daha fazla oyuncu', 'Load more players')),
                 ),
               ),
           ],

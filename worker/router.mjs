@@ -109,6 +109,8 @@ export function createWorker({
           '/radioAccount',
           '/radioFeedback',
           '/radioFavorites',
+          '/radioPassport',
+          '/radioTracks',
         ]);
         if (request.method !== 'POST' || !routes.has(path)) {
           throw new LeagueError('NOT_FOUND', 'Geçersiz yol.');
@@ -147,6 +149,8 @@ export function createWorker({
           '/radioAccount': () => api.account(uid, payload),
           '/radioFeedback': () => api.feedback(uid, payload),
           '/radioFavorites': () => api.favorites(uid, payload),
+          '/radioPassport': () => api.passport(uid, payload),
+          '/radioTracks': () => api.tracks(uid, payload),
         };
         const data = await handlers[path]();
         return Response.json({ data }, { headers: { 'Cache-Control': 'no-store' } });

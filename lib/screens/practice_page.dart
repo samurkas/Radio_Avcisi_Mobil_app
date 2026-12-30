@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/app_strings.dart';
 import '../models/game_models.dart';
 import '../services/global_audio_service.dart';
 import '../services/league_service.dart';
@@ -72,6 +73,7 @@ class _PracticePageState extends State<PracticePage> {
 
   void _showHowToPlaySheet() {
     final z = context.zonara;
+    final l = context.l10n;
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -86,7 +88,7 @@ class _PracticePageState extends State<PracticePage> {
                 Icon(Icons.help_outline_rounded, color: z.amber),
                 const SizedBox(width: 8),
                 Text(
-                  'Nasıl Oynanır?',
+                  l.t('Nasıl Oynanır?', 'How to Play'),
                   style: TextStyle(
                     color: z.textPrimary,
                     fontSize: 18,
@@ -96,29 +98,37 @@ class _PracticePageState extends State<PracticePage> {
               ],
             ),
             const SizedBox(height: 14),
-            const _GuideRow(
+            _GuideRow(
               icon: Icons.headphones_rounded,
-              title: '1. Canlı Radyoyu Dinle',
-              body:
-                  'Dünyanın rastgele bir ülkesinden o an yayında olan gerçek bir radyo çalar. Müzik tarzı, konuşulan dil ve aksan ipucundur.',
+              title: l.t('1. Canlı Radyoyu Dinle', '1. Listen Live'),
+              body: l.t(
+                'Dünyanın rastgele bir ülkesinden o an yayında olan gerçek bir radyo çalar. Müzik tarzı, konuşulan dil ve aksan ipucundur.',
+                'A real live radio station plays from a random country. Music style, spoken language, and accent are your clues.',
+              ),
             ),
-            const _GuideRow(
+            _GuideRow(
               icon: Icons.timer_rounded,
-              title: '2. Hızlı Tahmin Et',
-              body:
-                  '20 saniye içinde ne kadar hızlı doğru bilirsen o kadar yüksek puan (maksimum 1000 P) alırsın. Takılırsan -250 P karşılığı ipucu açabilirsin.',
+              title: l.t('2. Hızlı Tahmin Et', '2. Guess Quickly'),
+              body: l.t(
+                '20 saniye içinde ne kadar hızlı doğru bilirsen o kadar yüksek puan (maksimum 1000 P) alırsın. Takılırsan -250 P karşılığı ipucu açabilirsin.',
+                'The faster you guess within 20 seconds, the more points you earn (up to 1000). Hints cost 250 pts.',
+              ),
             ),
-            const _GuideRow(
+            _GuideRow(
               icon: Icons.public_rounded,
-              title: '3. Günlük Av ve Pratik',
-              body:
-                  'Günlük Av tüm dünyada aynı 5 ülkeyi sorar ve sıralamaya işlenir. Pratik sekmesindeki Klasik, Harita ve Sonsuz modları ise cihaz içi pratik içindir.',
+              title: l.t('3. Günlük Av ve Pratik', '3. Daily Hunt & Practice'),
+              body: l.t(
+                'Günlük Av tüm dünyada aynı 5 ülkeyi sorar ve sıralamaya işlenir. Pratik sekmesindeki Klasik, Harita ve Sonsuz modları ise cihaz içi pratik içindir.',
+                'Daily Hunt gives everyone worldwide the same 5 countries for the leaderboard. Classic, Map, and Endless are offline-friendly practice.',
+              ),
             ),
-            const _GuideRow(
+            _GuideRow(
               icon: Icons.report_problem_outlined,
-              title: '4. Bozuk Yayın Koruması',
-              body:
-                  'Tüm yayınlar açılmadan önce doğrulanır. Yine de bir yayın sessizse puan kaybetmeden "Yayın Sessiz / Değiştir" tuşunu kullanabilirsin.',
+              title: l.t('4. Bozuk Yayın Koruması', '4. Stream Protection'),
+              body: l.t(
+                'Tüm yayınlar açılmadan önce doğrulanır. Yine de bir yayın sessizse puan kaybetmeden "Yayın Sessiz / Değiştir" tuşunu kullanabilirsin.',
+                'Streams are validated before playback. If one goes silent, switch stations without losing points.',
+              ),
             ),
             const SizedBox(height: 10),
             SizedBox(
@@ -129,7 +139,7 @@ class _PracticePageState extends State<PracticePage> {
                   backgroundColor: z.amber,
                   foregroundColor: z.ink,
                 ),
-                child: const Text('Anladım, Başlayalım'),
+                child: Text(l.t('Anladım, Başlayalım', 'Got it, let’s play')),
               ),
             ),
           ],
@@ -142,6 +152,7 @@ class _PracticePageState extends State<PracticePage> {
     final stats = _stats;
     if (stats == null) return;
     final z = context.zonara;
+    final l = context.l10n;
 
     showModalBottomSheet<void>(
       context: context,
@@ -156,7 +167,7 @@ class _PracticePageState extends State<PracticePage> {
                 Icon(Icons.bar_chart_rounded, color: z.emerald),
                 const SizedBox(width: 8),
                 Text(
-                  'Bu cihazdaki istatistikler',
+                  l.t('Bu cihazdaki istatistikler', 'Stats on this device'),
                   style: TextStyle(
                     color: z.textPrimary,
                     fontSize: 18,
@@ -175,27 +186,29 @@ class _PracticePageState extends State<PracticePage> {
               childAspectRatio: 2.15,
               children: [
                 _BigStatTile(
-                  label: 'Oynanan Oyun',
+                  label: l.t('Oynanan Oyun', 'Games Played'),
                   value: '${stats.totalGamesPlayed}',
                 ),
                 _BigStatTile(
-                  label: 'Doğruluk Oranı',
-                  value: '%${stats.accuracyPercent}',
+                  label: l.t('Doğruluk Oranı', 'Accuracy'),
+                  value: l.isEn
+                      ? '${stats.accuracyPercent}%'
+                      : '%${stats.accuracyPercent}',
                 ),
                 _BigStatTile(
-                  label: 'Doğru Tahmin',
+                  label: l.t('Doğru Tahmin', 'Correct Guesses'),
                   value: '${stats.totalCorrectGuesses}',
                 ),
                 _BigStatTile(
-                  label: 'Klasik Rekor',
+                  label: l.t('Klasik Rekor', 'Classic Best'),
                   value: '${stats.bestClassicScore} P',
                 ),
                 _BigStatTile(
-                  label: 'Harita Rekor',
+                  label: l.t('Harita Rekor', 'Map Best'),
                   value: '${stats.bestMapScore} P',
                 ),
                 _BigStatTile(
-                  label: 'Sonsuz Seri',
+                  label: l.t('Sonsuz Seri', 'Endless Streak'),
                   value: '${stats.bestEndlessStreak}',
                 ),
               ],
@@ -210,6 +223,7 @@ class _PracticePageState extends State<PracticePage> {
     final stats = _stats;
     if (stats == null) return;
     final z = context.zonara;
+    final l = context.l10n;
 
     double volume = stats.volume;
     bool haptics = stats.hapticsEnabled;
@@ -228,7 +242,7 @@ class _PracticePageState extends State<PracticePage> {
                   Icon(Icons.tune_rounded, color: z.amber),
                   const SizedBox(width: 8),
                   Text(
-                    'Oyun Ayarları',
+                    l.t('Oyun Ayarları', 'Practice Settings'),
                     style: TextStyle(
                       color: z.textPrimary,
                       fontSize: 18,
@@ -243,7 +257,7 @@ class _PracticePageState extends State<PracticePage> {
                   Icon(Icons.volume_up_rounded, color: z.textSecondary),
                   const SizedBox(width: 10),
                   Text(
-                    'Varsayılan Ses',
+                    l.t('Varsayılan Ses', 'Default Volume'),
                     style: TextStyle(
                       color: z.textPrimary,
                       fontWeight: FontWeight.w600,
@@ -271,14 +285,17 @@ class _PracticePageState extends State<PracticePage> {
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 title: Text(
-                  'Titreşim Geri Bildirimi',
+                  l.t('Titreşim Geri Bildirimi', 'Haptic Feedback'),
                   style: TextStyle(
                     color: z.textPrimary,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
                 subtitle: Text(
-                  'Doğru/yanlış tahminlerde hafif titreşim',
+                  l.t(
+                    'Doğru/yanlış tahminlerde hafif titreşim',
+                    'Light vibration on right/wrong answers',
+                  ),
                   style: TextStyle(color: z.textSecondary, fontSize: 12),
                 ),
                 activeThumbColor: z.amber,
@@ -296,15 +313,23 @@ class _PracticePageState extends State<PracticePage> {
                     context: ctx,
                     builder: (dCtx) => AlertDialog(
                       backgroundColor: z.surface,
-                      title: const Text('İstatistikler sıfırlansın mı?'),
+                      title: Text(
+                        l.t(
+                          'İstatistikler sıfırlansın mı?',
+                          'Reset practice stats?',
+                        ),
+                      ),
                       content: Text(
-                        'Bu cihazdaki antrenman rekorları silinecek. Favorilerin ve pasaportun korunur.',
+                        l.t(
+                          'Bu cihazdaki antrenman rekorları silinecek. Favorilerin ve pasaportun korunur.',
+                          'Local practice records will be cleared. Your favorites and passport are kept.',
+                        ),
                         style: TextStyle(color: z.textSecondary),
                       ),
                       actions: [
                         TextButton(
                           onPressed: () => Navigator.of(dCtx).pop(false),
-                          child: const Text('Vazgeç'),
+                          child: Text(l.t('Vazgeç', 'Cancel')),
                         ),
                         FilledButton(
                           onPressed: () => Navigator.of(dCtx).pop(true),
@@ -312,7 +337,7 @@ class _PracticePageState extends State<PracticePage> {
                             backgroundColor: z.coral,
                             foregroundColor: Colors.white,
                           ),
-                          child: const Text('Sıfırla'),
+                          child: Text(l.t('Sıfırla', 'Reset')),
                         ),
                       ],
                     ),
@@ -323,15 +348,20 @@ class _PracticePageState extends State<PracticePage> {
                     if (ctx.mounted) Navigator.of(ctx).pop();
                     if (mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('İstatistikler sıfırlandı.'),
+                        SnackBar(
+                          content: Text(
+                            l.t(
+                              'İstatistikler sıfırlandı.',
+                              'Practice stats cleared.',
+                            ),
+                          ),
                         ),
                       );
                     }
                   }
                 },
                 icon: const Icon(Icons.delete_outline_rounded, size: 18),
-                label: const Text('İstatistikleri Sıfırla'),
+                label: Text(l.t('İstatistikleri Sıfırla', 'Reset Stats')),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: z.coral,
                   side: BorderSide(color: z.coral.withAlpha(120)),
@@ -339,7 +369,10 @@ class _PracticePageState extends State<PracticePage> {
               ),
               const SizedBox(height: 10),
               Text(
-                'Radio Browser Açık Dizin · OpenStreetMap',
+                l.t(
+                  'Radio Browser Açık Dizin · OpenStreetMap',
+                  'Radio Browser Open Directory · OpenStreetMap',
+                ),
                 textAlign: TextAlign.center,
                 style: TextStyle(color: z.textSecondary, fontSize: 11),
               ),
@@ -353,15 +386,19 @@ class _PracticePageState extends State<PracticePage> {
   @override
   Widget build(BuildContext context) {
     final z = context.zonara;
+    final l = context.l10n;
     return ListView(
       padding: studioPadding,
       children: [
-        const Kicker('SERBEST ANTRENMAN'),
+        Kicker(l.t('SERBEST ANTRENMAN', 'FREE PRACTICE')),
         const SizedBox(height: 8),
-        const Text('Pratik', style: heroTitle),
+        Text(l.t('Pratik', 'Practice'), style: heroTitle),
         const SizedBox(height: 9),
         Text(
-          'Yeni bir frekansa geç. İstediğin kadar oyna, yeni ülkeleri pasaportuna ekle.',
+          l.t(
+            'Yeni bir frekansa geç. İstediğin kadar oyna, yeni ülkeleri pasaportuna ekle.',
+            'Tune into a new frequency. Play freely and collect new passport stamps.',
+          ),
           style: TextStyle(color: z.textSecondary, fontSize: 16),
         ),
         const SizedBox(height: 22),
@@ -372,15 +409,18 @@ class _PracticePageState extends State<PracticePage> {
             children: [
               StudioGlyph(StudioTab.challenge, size: 38, color: z.amber),
               const SizedBox(height: 22),
-              const Text('Klasik av', style: sectionTitle),
+              Text(l.t('Klasik av', 'Classic hunt'), style: sectionTitle),
               const SizedBox(height: 5),
               Text(
-                '5 yayın · 4 ülke seçeneği',
+                l.t(
+                  '5 yayın · 4 ülke seçeneği',
+                  '5 broadcasts · 4 country choices',
+                ),
                 style: TextStyle(color: z.textSecondary),
               ),
               const SizedBox(height: 16),
               PrimaryAction(
-                'Rastgele oyuna başla',
+                l.t('Rastgele oyuna başla', 'Start random game'),
                 () => _startMode(GameMode.classic),
                 icon: Icons.play_arrow_rounded,
               ),
@@ -404,9 +444,9 @@ class _PracticePageState extends State<PracticePage> {
                       : Icons.all_inclusive_rounded,
                   color: z.mint,
                 ),
-                title: Text(mode.labelTr),
+                title: Text(l.gameModeLabel(mode)),
                 subtitle: Text(
-                  mode.subtitleTr,
+                  l.gameModeSubtitle(mode),
                   style: TextStyle(color: z.textSecondary),
                 ),
                 trailing: const Icon(Icons.chevron_right),
@@ -420,15 +460,15 @@ class _PracticePageState extends State<PracticePage> {
             TextButton.icon(
               onPressed: _showStatsSheet,
               icon: const Icon(Icons.bar_chart),
-              label: const Text('İstatistik'),
+              label: Text(l.t('İstatistik', 'Stats')),
             ),
             IconButton(
-              tooltip: 'Oyun ayarları',
+              tooltip: l.t('Oyun ayarları', 'Practice settings'),
               onPressed: _showSettingsSheet,
               icon: const Icon(Icons.tune),
             ),
             IconButton(
-              tooltip: 'Nasıl oynanır?',
+              tooltip: l.t('Nasıl oynanır?', 'How to play'),
               onPressed: _showHowToPlaySheet,
               icon: const Icon(Icons.help_outline),
             ),

@@ -183,7 +183,7 @@ export async function directoryFeeds(code) {
         limit: '30',
       });
       const res = await fetch(url, {
-        headers: { 'User-Agent': 'Zonara/2.1' },
+        headers: { 'User-Agent': 'Zonara/2.2' },
         signal: AbortSignal.timeout(2200),
       });
       if (!res.ok) continue;

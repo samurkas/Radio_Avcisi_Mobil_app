@@ -25,52 +25,101 @@ String _normalizeErrorCode(String? raw) {
   return raw.trim().toLowerCase().replaceAll('_', '-');
 }
 
-String studioError(Object error) {
+String studioError(Object error, {bool isEn = false}) {
+  String t(String tr, String en) => isEn ? en : tr;
   if (error is ApiException) {
     return switch (error.code) {
-      'already-exists' => 'Bu kullanıcı adı alınmış. Başka bir ad dene.',
-      'unauthenticated' || 'user-token-expired' =>
+      'already-exists' => t(
+        'Bu kullanıcı adı alınmış. Başka bir ad dene.',
+        'That username is already taken. Try another one.',
+      ),
+      'unauthenticated' || 'user-token-expired' => t(
         'Oturum süren doldu. Google hesabınla yeniden giriş yap.',
+        'Your session expired. Sign in again with Google.',
+      ),
       'failed-precondition' =>
-        error.message.isNotEmpty ? error.message : 'Seri değişti. Sayfayı yenile.',
+        error.message.isNotEmpty
+            ? error.message
+            : t('Seri değişti. Sayfayı yenile.', 'Daily series updated. Refresh the page.'),
       'invalid-argument' =>
-        error.message.isNotEmpty ? error.message : 'Girilen bilgi geçersiz.',
-      'resource-exhausted' =>
+        error.message.isNotEmpty
+            ? error.message
+            : t('Girilen bilgi geçersiz.', 'The entered value is invalid.'),
+      'resource-exhausted' => t(
         'Çok fazla istek gönderildi. Lütfen biraz bekleyip tekrar dene.',
-      'unavailable' || 'deadline-exceeded' || 'network-request-failed' =>
+        'Too many requests. Please wait a moment and try again.',
+      ),
+      'unavailable' || 'deadline-exceeded' || 'network-request-failed' => t(
         'Sunucuya ulaşılamadı. İnternet bağlantını kontrol edip tekrar dene.',
-      'not-found' => 'Yarışma servisine ulaşılamadı. Biraz sonra tekrar dene.',
-      'not-configured' =>
+        'Could not reach the server. Check your connection and try again.',
+      ),
+      'not-found' => t(
+        'Yarışma servisine ulaşılamadı. Biraz sonra tekrar dene.',
+        'Challenge service could not be reached. Try again shortly.',
+      ),
+      'not-configured' => t(
         'Sunucu adresi yapılandırılmamış. Bu sürümde çevrimdışı modlar açık.',
+        'Server URL is not configured. Offline modes are available in this build.',
+      ),
       _ => error.message.isNotEmpty
           ? error.message
-          : 'İşlem tamamlanamadı (${error.code}). Tekrar deneyebilirsin.',
+          : t(
+              'İşlem tamamlanamadı (${error.code}). Tekrar deneyebilirsin.',
+              'Request failed (${error.code}). You can try again.',
+            ),
     };
   }
   if (error is FirebaseAuthException) {
     return switch (error.code) {
-      'requires-recent-login' =>
+      'requires-recent-login' => t(
         'Güvenlik için hesabını silmeden önce Google ile yeniden giriş yap.',
-      'user-token-expired' || 'unauthenticated' =>
+        'For security, sign in again with Google before deleting your account.',
+      ),
+      'user-token-expired' || 'unauthenticated' => t(
         'Oturum süren doldu. Google hesabınla yeniden giriş yap.',
-      'network-request-failed' =>
+        'Your session expired. Sign in again with Google.',
+      ),
+      'network-request-failed' => t(
         'İnternet bağlantını kontrol edip tekrar dene.',
-      _ => 'Kimlik doğrulama işlemi tamamlanamadı (${error.code}).',
+        'Check your internet connection and try again.',
+      ),
+      _ => t(
+        'Kimlik doğrulama işlemi tamamlanamadı (${error.code}).',
+        'Authentication could not be completed (${error.code}).',
+      ),
     };
   }
   if (error is FirebaseException) {
     return switch (error.code) {
-      'already-exists' => 'Bu kullanıcı adı alınmış. Başka bir ad dene.',
-      'unauthenticated' || 'user-token-expired' =>
+      'already-exists' => t(
+        'Bu kullanıcı adı alınmış. Başka bir ad dene.',
+        'That username is already taken. Try another one.',
+      ),
+      'unauthenticated' || 'user-token-expired' => t(
         'Oturum süren doldu. Google hesabınla yeniden giriş yap.',
-      'failed-precondition' => error.message ?? 'Seri değişti. Sayfayı yenile.',
-      'unavailable' || 'deadline-exceeded' || 'network-request-failed' =>
+        'Your session expired. Sign in again with Google.',
+      ),
+      'failed-precondition' =>
+        error.message ??
+            t('Seri değişti. Sayfayı yenile.', 'Daily series updated. Refresh the page.'),
+      'unavailable' || 'deadline-exceeded' || 'network-request-failed' => t(
         'Sunucuya ulaşılamadı. İnternet bağlantını kontrol edip tekrar dene.',
-      'not-found' => 'Yarışma servisine ulaşılamadı. Biraz sonra tekrar dene.',
-      _ => 'İşlem tamamlanamadı (${error.code}). Tekrar deneyebilirsin.',
+        'Could not reach the server. Check your connection and try again.',
+      ),
+      'not-found' => t(
+        'Yarışma servisine ulaşılamadı. Biraz sonra tekrar dene.',
+        'Challenge service could not be reached. Try again shortly.',
+      ),
+      _ => t(
+        'İşlem tamamlanamadı (${error.code}). Tekrar deneyebilirsin.',
+        'Request failed (${error.code}). You can try again.',
+      ),
     };
   }
-  return 'Veri alınamadı. Bağlantını kontrol edip tekrar dene.';
+  return t(
+    'Veri alınamadı. Bağlantını kontrol edip tekrar dene.',
+    'Could not load data. Check your connection and try again.',
+  );
 }
 
 class RevealedStation {

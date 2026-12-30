@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+import '../core/app_strings.dart';
 import '../models/station_item.dart';
 import '../services/global_audio_service.dart';
 import '../services/league_service.dart';
@@ -54,16 +56,23 @@ class MiniPlayerBar extends StatelessWidget {
         if (station == null) return const SizedBox.shrink();
 
         final z = context.zonara;
+        final l = context.l10n;
         final status = controller.status;
         final isPlaying = status == RadioPlaybackStatus.playing;
         final isTuning = status == RadioPlaybackStatus.tuning;
         final isError = status == RadioPlaybackStatus.error;
         final isFav = library?.isFavorite(station.streamUrl) ?? false;
+        final countryLabel = station.countryCode.isNotEmpty
+            ? l.countryNameByCode(
+                station.countryCode,
+                fallback: station.countryLabel,
+              )
+            : station.countryLabel;
         final subtitle = controller.error ??
             controller.icyTitle ??
             (isTuning
-                ? 'Frekansa bağlanıyor…'
-                : [station.countryLabel, station.subtitle]
+                ? l.t('Frekansa bağlanıyor…', 'Tuning in…')
+                : [countryLabel, station.subtitle]
                     .where((e) => e.isNotEmpty)
                     .join(' · '));
 
@@ -159,7 +168,9 @@ class MiniPlayerBar extends StatelessWidget {
                   ),
                   if (library != null)
                     IconButton(
-                      tooltip: isFav ? 'Favorilerden çıkar' : 'Favorilere ekle',
+                      tooltip: isFav
+                          ? l.t('Favorilerden çıkar', 'Remove favorite')
+                          : l.t('Favorilere ekle', 'Add to favorites'),
                       visualDensity: VisualDensity.compact,
                       onPressed: () => library!.toggleFavorite(
                         StationItem.fromNowPlaying(station),
@@ -175,7 +186,9 @@ class MiniPlayerBar extends StatelessWidget {
                       ),
                     ),
                   IconButton(
-                    tooltip: isPlaying ? 'Duraklat' : 'Oynat',
+                    tooltip: isPlaying
+                        ? l.t('Duraklat', 'Pause')
+                        : l.t('Oynat', 'Play'),
                     visualDensity: VisualDensity.compact,
                     onPressed: controller.togglePlayPause,
                     icon: Icon(
@@ -185,7 +198,7 @@ class MiniPlayerBar extends StatelessWidget {
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Yayını kapat',
+                    tooltip: l.t('Yayını kapat', 'Stop stream'),
                     visualDensity: VisualDensity.compact,
                     onPressed: controller.stopListening,
                     icon: Icon(
@@ -217,12 +230,13 @@ class _NowPlayingSheet extends StatelessWidget {
     this.signedIn = false,
   });
 
-  static const List<({String label, Duration? duration})> _sleepOptions = [
-    (label: 'Kapalı', duration: null),
-    (label: '15 dk', duration: Duration(minutes: 15)),
-    (label: '30 dk', duration: Duration(minutes: 30)),
-    (label: '45 dk', duration: Duration(minutes: 45)),
-    (label: '60 dk', duration: Duration(minutes: 60)),
+  static const List<({String tr, String en, Duration? duration})>
+  _sleepOptions = [
+    (tr: 'Kapalı', en: 'Off', duration: null),
+    (tr: '15 dk', en: '15m', duration: Duration(minutes: 15)),
+    (tr: '30 dk', en: '30m', duration: Duration(minutes: 30)),
+    (tr: '45 dk', en: '45m', duration: Duration(minutes: 45)),
+    (tr: '60 dk', en: '60m', duration: Duration(minutes: 60)),
   ];
 
   @override
@@ -242,9 +256,23 @@ class _NowPlayingSheet extends StatelessWidget {
         }
 
         final z = context.zonara;
+        final l = context.l10n;
         final isPlaying = controller.isPlaying;
         final isTuning = controller.isTuning;
         final isFav = library?.isFavorite(station.streamUrl) ?? false;
+        final icy = controller.icyTitle?.trim();
+        final countryLabel = station.countryCode.isNotEmpty
+            ? l.countryNameByCode(
+                station.countryCode,
+                fallback: station.countryLabel,
+              )
+            : station.countryLabel;
+        final currentTrack = (icy != null && icy.isNotEmpty)
+            ? SavedTrack.fromNowPlaying(title: icy, station: station)
+            : null;
+        final trackSaved = currentTrack != null &&
+            (library?.isTrackSaved(currentTrack.title, currentTrack.stationName) ??
+                false);
 
         return Padding(
           padding: const EdgeInsets.fromLTRB(22, 4, 22, 26),
@@ -273,10 +301,10 @@ class _NowPlayingSheet extends StatelessWidget {
                       children: [
                         Text(
                           isTuning
-                              ? 'BAĞLANIYOR'
+                              ? l.t('BAĞLANIYOR', 'TUNING IN')
                               : isPlaying
-                              ? 'ŞİMDİ ÇALIYOR'
-                              : 'DURAKLATILDI',
+                              ? l.t('ŞİMDİ ÇALIYOR', 'NOW PLAYING')
+                              : l.t('DURAKLATILDI', 'PAUSED'),
                           style: TextStyle(
                             fontSize: 11,
                             letterSpacing: 1.2,
@@ -295,10 +323,10 @@ class _NowPlayingSheet extends StatelessWidget {
                             color: z.textPrimary,
                           ),
                         ),
-                        if (station.countryLabel.isNotEmpty ||
+                        if (countryLabel.isNotEmpty ||
                             station.subtitle.isNotEmpty)
                           Text(
-                            [station.countryLabel, station.subtitle]
+                            [countryLabel, station.subtitle]
                                 .where((e) => e.isNotEmpty)
                                 .join(' · '),
                             style: TextStyle(
@@ -311,7 +339,9 @@ class _NowPlayingSheet extends StatelessWidget {
                   ),
                   if (library != null)
                     IconButton(
-                      tooltip: isFav ? 'Favorilerden çıkar' : 'Favorilere ekle',
+                      tooltip: isFav
+                          ? l.t('Favorilerden çıkar', 'Remove favorite')
+                          : l.t('Favorilere ekle', 'Add to favorites'),
                       onPressed: () => library!.toggleFavorite(
                         StationItem.fromNowPlaying(station),
                         league: league,
@@ -326,29 +356,103 @@ class _NowPlayingSheet extends StatelessWidget {
                     ),
                 ],
               ),
-              if (controller.icyTitle != null) ...[
+              if (currentTrack != null) ...[
                 const SizedBox(height: 14),
                 Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 10,
-                  ),
+                  padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
                   decoration: BoxDecoration(
                     color: z.background,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(14),
                     border: Border.all(color: z.border),
                   ),
-                  child: Row(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(Icons.music_note_rounded, size: 18, color: z.amber),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          controller.icyTitle!,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 13, color: z.textPrimary),
-                        ),
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.music_note_rounded,
+                            size: 18,
+                            color: z.amber,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              currentTrack.title,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w600,
+                                color: z.textPrimary,
+                              ),
+                            ),
+                          ),
+                          if (library != null)
+                            IconButton(
+                              visualDensity: VisualDensity.compact,
+                              tooltip: trackSaved
+                                  ? l.t(
+                                      'Şarkı defterinden çıkar',
+                                      'Remove from Trackbook',
+                                    )
+                                  : l.t(
+                                      'Şarkıyı yakala',
+                                      'Save to Trackbook',
+                                    ),
+                              onPressed: () => library!.toggleSavedTrack(
+                                currentTrack,
+                                league: league,
+                                signedIn: signedIn,
+                              ),
+                              icon: Icon(
+                                trackSaved
+                                    ? Icons.bookmark_rounded
+                                    : Icons.bookmark_border_rounded,
+                                color: trackSaved ? z.amber : z.textSecondary,
+                                size: 21,
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        children: [
+                          ActionChip(
+                            visualDensity: VisualDensity.compact,
+                            avatar: Icon(
+                              Icons.play_circle_outline_rounded,
+                              size: 16,
+                              color: z.coral,
+                            ),
+                            label: const Text(
+                              'YouTube Music',
+                              style: TextStyle(fontSize: 12),
+                            ),
+                            onPressed: () => launchUrl(
+                              currentTrack.youtubeMusicSearchUri,
+                              mode: LaunchMode.externalApplication,
+                            ),
+                          ),
+                          ActionChip(
+                            visualDensity: VisualDensity.compact,
+                            avatar: Icon(
+                              Icons.graphic_eq_rounded,
+                              size: 16,
+                              color: z.emerald,
+                            ),
+                            label: const Text(
+                              'Spotify',
+                              style: TextStyle(fontSize: 12),
+                            ),
+                            onPressed: () => launchUrl(
+                              currentTrack.spotifySearchUri,
+                              mode: LaunchMode.externalApplication,
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
@@ -371,7 +475,7 @@ class _NowPlayingSheet extends StatelessWidget {
                       Navigator.pop(context);
                     },
                     icon: const Icon(Icons.stop_rounded),
-                    label: const Text('Durdur'),
+                    label: Text(l.t('Durdur', 'Stop')),
                   ),
                   const SizedBox(width: 12),
                   FilledButton.icon(
@@ -387,7 +491,11 @@ class _NowPlayingSheet extends StatelessWidget {
                     icon: Icon(
                       isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
                     ),
-                    label: Text(isPlaying ? 'Duraklat' : 'Oynat'),
+                    label: Text(
+                      isPlaying
+                          ? l.t('Duraklat', 'Pause')
+                          : l.t('Oynat', 'Play'),
+                    ),
                   ),
                 ],
               ),
@@ -395,7 +503,9 @@ class _NowPlayingSheet extends StatelessWidget {
               Row(
                 children: [
                   IconButton(
-                    tooltip: controller.isMuted ? 'Sesi aç' : 'Sessize al',
+                    tooltip: controller.isMuted
+                        ? l.t('Sesi aç', 'Unmute')
+                        : l.t('Sessize al', 'Mute'),
                     onPressed: controller.toggleMute,
                     icon: Icon(
                       controller.isMuted || controller.volume == 0
@@ -427,9 +537,12 @@ class _NowPlayingSheet extends StatelessWidget {
                 children: [
                   Icon(Icons.bedtime_outlined, size: 18, color: z.mint),
                   const SizedBox(width: 8),
-                  const Text(
-                    'Uyku Zamanlayıcısı',
-                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
+                  Text(
+                    l.t('Uyku Zamanlayıcısı', 'Sleep Timer'),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13.5,
+                    ),
                   ),
                   const Spacer(),
                   if (controller.sleepRemaining != null)
@@ -450,7 +563,7 @@ class _NowPlayingSheet extends StatelessWidget {
                 children: [
                   for (final option in _sleepOptions)
                     ChoiceChip(
-                      label: Text(option.label),
+                      label: Text(l.t(option.tr, option.en)),
                       selected: controller.sleepPreset == option.duration,
                       onSelected: (_) =>
                           controller.setSleepTimer(option.duration),

@@ -4,10 +4,12 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import '../core/app_brand.dart';
+import '../core/app_strings.dart';
 import '../models/language_station.dart';
 import '../services/global_audio_service.dart';
 import '../services/league_service.dart';
 import '../services/library_service.dart';
+import '../services/locale_controller.dart';
 import '../services/storage_service.dart';
 import '../services/theme_controller.dart';
 import '../theme/app_theme.dart';
@@ -28,6 +30,7 @@ class HomeScreen extends StatefulWidget {
   final GlobalAudioController? audioController;
   final LeagueService? league;
   final ThemeController? themeController;
+  final LocaleController? localeController;
   final LibraryService? libraryService;
 
   const HomeScreen({
@@ -38,6 +41,7 @@ class HomeScreen extends StatefulWidget {
     this.audioController,
     this.league,
     this.themeController,
+    this.localeController,
     this.libraryService,
   });
 
@@ -53,6 +57,9 @@ class _HomeScreenState extends State<HomeScreen> {
   late final bool _ownsTheme = widget.themeController == null;
   late final ThemeController _theme =
       widget.themeController ?? ThemeController();
+  late final bool _ownsLocale = widget.localeController == null;
+  late final LocaleController _locale =
+      widget.localeController ?? LocaleController();
   late final bool _ownsLibrary = widget.libraryService == null;
   late final LibraryService _library =
       widget.libraryService ?? LibraryService();
@@ -67,18 +74,27 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     if (_ownsTheme) unawaited(_theme.load());
+    if (_ownsLocale) unawaited(_locale.load());
     if (_ownsLibrary) {
       unawaited(_initOwnedLibrary());
     } else if (widget.user != null) {
-      unawaited(_library.syncFavoritesWithCloud(_league));
+      unawaited(_syncAllCloud());
     }
   }
 
   Future<void> _initOwnedLibrary() async {
     await _library.load();
     if (mounted && widget.user != null) {
-      await _library.syncFavoritesWithCloud(_league);
+      await _syncAllCloud();
     }
+  }
+
+  Future<void> _syncAllCloud() async {
+    await Future.wait([
+      _library.syncFavoritesWithCloud(_league),
+      _library.syncPassportWithCloud(_league),
+      _library.syncTracksWithCloud(_league),
+    ]);
   }
 
   void _select(StudioTab value) {
@@ -98,6 +114,7 @@ class _HomeScreenState extends State<HomeScreen> {
       MaterialPageRoute<void>(
         builder: (_) => SettingsScreen(
           themeController: _theme,
+          localeController: _locale,
           audioController: _audio,
           league: _league,
           storage: _storage,
@@ -129,6 +146,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void dispose() {
     if (_ownsAudio) _audio.dispose();
     if (_ownsTheme) _theme.dispose();
+    if (_ownsLocale) _locale.dispose();
     if (_ownsLibrary) _library.dispose();
     super.dispose();
   }
@@ -136,6 +154,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final z = context.zonara;
+    final l = context.l10n;
     final preview = widget.user == null;
     final signedIn = !preview;
 
@@ -164,12 +183,15 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                       ),
                       IconButton(
-                        tooltip: 'Ayarlar',
+                        tooltip: l.t('Ayarlar', 'Settings'),
                         onPressed: _openSettings,
                         icon: const Icon(Icons.tune_rounded, size: 21),
                       ),
                       IconButton.filledTonal(
-                        tooltip: 'Profil & Pasaport',
+                        tooltip: l.t(
+                          'Profil & Pasaport',
+                          'Profile & Passport',
+                        ),
                         onPressed: _openProfile,
                         icon: const Icon(
                           Icons.person_outline_rounded,
@@ -272,7 +294,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         size: 23,
                         color: z.amber,
                       ),
-                      label: dest.label,
+                      label: l.tabLabel(dest),
                     ),
                 ],
               ),

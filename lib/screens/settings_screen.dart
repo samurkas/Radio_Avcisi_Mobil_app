@@ -5,8 +5,10 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/app_brand.dart';
+import '../core/app_strings.dart';
 import '../services/global_audio_service.dart';
 import '../services/league_service.dart';
+import '../services/locale_controller.dart';
 import '../services/storage_service.dart';
 import '../services/theme_controller.dart';
 import '../theme/app_theme.dart';
@@ -15,6 +17,7 @@ import 'feedback_sheet.dart';
 
 class SettingsScreen extends StatefulWidget {
   final ThemeController themeController;
+  final LocaleController? localeController;
   final GlobalAudioController audioController;
   final LeagueService league;
   final StorageService storage;
@@ -22,6 +25,7 @@ class SettingsScreen extends StatefulWidget {
   const SettingsScreen({
     super.key,
     required this.themeController,
+    this.localeController,
     required this.audioController,
     required this.league,
     required this.storage,
@@ -67,11 +71,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _openLegal(Uri? uri) async {
+    final l = context.l10n;
     if (uri == null) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Bu önizleme sürümünde bağlantı yapılandırılmamış.'),
+          SnackBar(
+            content: Text(
+              l.t(
+                'Bu önizleme sürümünde bağlantı yapılandırılmamış.',
+                'This link is not configured in this preview build.',
+              ),
+            ),
           ),
         );
       }
@@ -82,6 +92,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   void _showHelpSheet() {
     final z = context.zonara;
+    final l = context.l10n;
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
@@ -93,32 +104,47 @@ class _SettingsScreenState extends State<SettingsScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('${AppBrand.appName} Nasıl Çalışır?', style: sectionTitle),
+            Text(
+              l.t(
+                '${AppBrand.appName} Nasıl Çalışır?',
+                'How does ${AppBrand.appName} work?',
+              ),
+              style: sectionTitle,
+            ),
             const SizedBox(height: 14),
             _HelpRow(
               icon: Icons.explore_outlined,
-              title: 'Keşfet & Canlı Dünya Atlası',
-              body:
-                  '61 ülkeden doğrulanmış canlı radyoları gece/gündüz haritasında keşfet, favorilere ekle ve arka planda dinle.',
+              title: l.t(
+                'Keşfet & Canlı Dünya Atlası',
+                'Discover & Live World Atlas',
+              ),
+              body: l.t(
+                '61 ülkeden doğrulanmış canlı radyoları gece/gündüz haritasında keşfet, favorilere ekle ve arka planda dinle.',
+                'Explore verified live radio across 61 countries on a day/night map, save favorites, and listen in the background.',
+              ),
               color: z.amber,
             ),
             _HelpRow(
               icon: Icons.translate_rounded,
-              title: 'Dil Stüdyosu',
-              body:
-                  'Hedef diline göre konuşma, haber veya müzik kanallarını filtrele ve kulağını geliştir.',
+              title: l.t('Dil Stüdyosu', 'Language Studio'),
+              body: l.t(
+                'Hedef diline göre konuşma, haber veya müzik kanallarını filtrele ve kulağını geliştir.',
+                'Filter talk, news, or music stations in your target language and train your ear.',
+              ),
               color: z.mint,
             ),
             _HelpRow(
               icon: Icons.public_rounded,
-              title: 'Meydan Okuma & Pasaport',
-              body:
-                  'Günlük Av ve Pratik modlarıyla ülkeyi tahmin et, Dünya Ses Pasaportu’nda yeni ülke damgaları topla.',
+              title: l.t('Meydan Okuma & Pasaport', 'Challenge & Passport'),
+              body: l.t(
+                'Günlük Av ve Pratik modlarıyla ülkeyi tahmin et, Dünya Ses Pasaportu’nda yeni ülke damgaları topla.',
+                'Guess countries in Daily Hunt or Practice and collect new stamps in your World Audio Passport.',
+              ),
               color: z.emerald,
             ),
             const SizedBox(height: 8),
             PrimaryAction(
-              'Tamam',
+              l.t('Tamam', 'Got it'),
               () => Navigator.of(ctx).pop(),
               icon: Icons.check_rounded,
             ),
@@ -130,19 +156,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _confirmResetStats() async {
     final z = context.zonara;
+    final l = context.l10n;
     final ok = await showDialog<bool>(
       context: context,
       builder: (dCtx) => AlertDialog(
         backgroundColor: z.surface,
-        title: const Text('Yerel pratik istatistikleri sıfırlansın mı?'),
+        title: Text(
+          l.t(
+            'Yerel pratik istatistikleri sıfırlansın mı?',
+            'Reset local practice stats?',
+          ),
+        ),
         content: Text(
-          'Bu cihazdaki pratik rekorları silinecek. Favorilerin, ses pasaportun, dil, ses ve tema tercihlerin korunur.',
+          l.t(
+            'Bu cihazdaki pratik rekorları silinecek. Favorilerin, yakalanan şarkıların, ses pasaportun, dil, ses ve tema tercihlerin korunur.',
+            'Practice records on this device will be cleared. Your favorites, captured tracks, audio passport, language, volume, and theme preferences are kept.',
+          ),
           style: TextStyle(color: z.textSecondary),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dCtx).pop(false),
-            child: const Text('Vazgeç'),
+            child: Text(l.t('Vazgeç', 'Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(dCtx).pop(true),
@@ -150,7 +185,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               backgroundColor: z.coral,
               foregroundColor: Colors.white,
             ),
-            child: const Text('Sıfırla'),
+            child: Text(l.t('Sıfırla', 'Reset')),
           ),
         ],
       ),
@@ -159,7 +194,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
       await widget.storage.resetStats();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Yerel pratik istatistikleri sıfırlandı.')),
+          SnackBar(
+            content: Text(
+              l.t(
+                'Yerel pratik istatistikleri sıfırlandı.',
+                'Local practice stats cleared.',
+              ),
+            ),
+          ),
         );
       }
     }
@@ -168,8 +210,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final z = context.zonara;
+    final l = context.l10n;
+    final activeLocale =
+        widget.localeController ?? ZonaraLocaleScope.controllerOf(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Ayarlar')),
+      appBar: AppBar(title: Text(l.t('Ayarlar', 'Settings'))),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -177,53 +222,120 @@ class _SettingsScreenState extends State<SettingsScreen> {
             child: ListView(
               padding: studioPadding,
               children: [
-                const Kicker('GÖRÜNÜM'),
+                Kicker(l.t('GÖRÜNÜM', 'APPEARANCE')),
                 const SizedBox(height: 8),
                 StudioPanel(
-                  child: ListenableBuilder(
-                    listenable: widget.themeController,
-                    builder: (context, _) => Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        const Text('Tema seçimi', style: sectionTitle),
-                        const SizedBox(height: 6),
-                        Text(
-                          'Açık, koyu veya sistem görünümünü kullan.',
-                          style: TextStyle(
-                            color: z.textSecondary,
-                            fontSize: 13,
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        SegmentedButton<ThemeMode>(
-                          segments: const [
-                            ButtonSegment(
-                              value: ThemeMode.system,
-                              icon: Icon(Icons.brightness_auto_rounded, size: 17),
-                              label: Text('Sistem'),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      ListenableBuilder(
+                        listenable: widget.themeController,
+                        builder: (context, _) => Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text(
+                              l.t('Tema seçimi', 'Theme'),
+                              style: sectionTitle,
                             ),
-                            ButtonSegment(
-                              value: ThemeMode.dark,
-                              icon: Icon(Icons.dark_mode_rounded, size: 17),
-                              label: Text('Koyu'),
+                            const SizedBox(height: 6),
+                            Text(
+                              l.t(
+                                'Açık, koyu veya sistem görünümünü kullan.',
+                                'Use light, dark, or system appearance.',
+                              ),
+                              style: TextStyle(
+                                color: z.textSecondary,
+                                fontSize: 13,
+                              ),
                             ),
-                            ButtonSegment(
-                              value: ThemeMode.light,
-                              icon: Icon(Icons.light_mode_rounded, size: 17),
-                              label: Text('Açık'),
+                            const SizedBox(height: 12),
+                            SegmentedButton<ThemeMode>(
+                              segments: [
+                                ButtonSegment(
+                                  value: ThemeMode.system,
+                                  icon: const Icon(
+                                    Icons.brightness_auto_rounded,
+                                    size: 17,
+                                  ),
+                                  label: Text(l.t('Sistem', 'System')),
+                                ),
+                                ButtonSegment(
+                                  value: ThemeMode.dark,
+                                  icon: const Icon(
+                                    Icons.dark_mode_rounded,
+                                    size: 17,
+                                  ),
+                                  label: Text(l.t('Koyu', 'Dark')),
+                                ),
+                                ButtonSegment(
+                                  value: ThemeMode.light,
+                                  icon: const Icon(
+                                    Icons.light_mode_rounded,
+                                    size: 17,
+                                  ),
+                                  label: Text(l.t('Açık', 'Light')),
+                                ),
+                              ],
+                              selected: {widget.themeController.mode},
+                              showSelectedIcon: false,
+                              onSelectionChanged: (sel) =>
+                                  widget.themeController.setMode(sel.first),
                             ),
                           ],
-                          selected: {widget.themeController.mode},
-                          showSelectedIcon: false,
-                          onSelectionChanged: (sel) =>
-                              widget.themeController.setMode(sel.first),
+                        ),
+                      ),
+                      if (activeLocale != null) ...[
+                        Divider(color: z.border, height: 28),
+                        ListenableBuilder(
+                          listenable: activeLocale,
+                          builder: (context, _) => Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Text(
+                                l.t('Dil seçimi', 'Language'),
+                                style: sectionTitle,
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                l.t(
+                                  'Cihaz dilini otomatik takip edebilir veya istediğin dili seçebilirsin.',
+                                  'Follow your device language automatically or pick one manually.',
+                                ),
+                                style: TextStyle(
+                                  color: z.textSecondary,
+                                  fontSize: 13,
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              SegmentedButton<AppLanguage>(
+                                segments: [
+                                  ButtonSegment(
+                                    value: AppLanguage.system,
+                                    label: Text(l.t('Sistem', 'System')),
+                                  ),
+                                  const ButtonSegment(
+                                    value: AppLanguage.tr,
+                                    label: Text('Türkçe'),
+                                  ),
+                                  const ButtonSegment(
+                                    value: AppLanguage.en,
+                                    label: Text('English'),
+                                  ),
+                                ],
+                                selected: {activeLocale.language},
+                                showSelectedIcon: false,
+                                onSelectionChanged: (sel) =>
+                                    activeLocale.setLanguage(sel.first),
+                              ),
+                            ],
+                          ),
                         ),
                       ],
-                    ),
+                    ],
                   ),
                 ),
                 const SizedBox(height: 18),
-                const Kicker('SES & OYNATMA'),
+                Kicker(l.t('SES & OYNATMA', 'AUDIO & PLAYBACK')),
                 const SizedBox(height: 8),
                 StudioPanel(
                   child: _loading
@@ -238,9 +350,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   color: z.textSecondary,
                                 ),
                                 const SizedBox(width: 10),
-                                const Text(
-                                  'Varsayılan Ses',
-                                  style: TextStyle(fontWeight: FontWeight.w600),
+                                Text(
+                                  l.t('Varsayılan Ses', 'Default Volume'),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                 ),
                                 const Spacer(),
                                 Text(
@@ -273,12 +387,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             Divider(color: z.border, height: 18),
                             SwitchListTile(
                               contentPadding: EdgeInsets.zero,
-                              title: const Text(
-                                'Titreşim Geri Bildirimi',
-                                style: TextStyle(fontWeight: FontWeight.w600),
+                              title: Text(
+                                l.t('Titreşim Geri Bildirimi', 'Haptic Feedback'),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                               subtitle: Text(
-                                'Tahminlerde hafif dokunsal geri bildirim',
+                                l.t(
+                                  'Tahminlerde hafif dokunsal geri bildirim',
+                                  'Subtle tactile feedback on guesses',
+                                ),
                                 style: TextStyle(
                                   color: z.textSecondary,
                                   fontSize: 12,
@@ -295,7 +414,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ),
                 ),
                 const SizedBox(height: 18),
-                const Kicker('YARDIM & DESTEK'),
+                Kicker(l.t('YARDIM & DESTEK', 'HELP & SUPPORT')),
                 const SizedBox(height: 8),
                 StudioPanel(
                   padding: EdgeInsets.zero,
@@ -303,14 +422,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     children: [
                       ListTile(
                         leading: const Icon(Icons.help_outline_rounded),
-                        title: const Text('Nasıl çalışır?'),
+                        title: Text(l.t('Nasıl çalışır?', 'How it works')),
                         trailing: const Icon(Icons.chevron_right_rounded),
                         onTap: _showHelpSheet,
                       ),
                       Divider(height: 1, color: z.border),
                       ListTile(
                         leading: const Icon(Icons.feedback_outlined),
-                        title: const Text('Beta geri bildirimi gönder'),
+                        title: Text(
+                          l.t(
+                            'Beta geri bildirimi gönder',
+                            'Send beta feedback',
+                          ),
+                        ),
                         trailing: const Icon(Icons.chevron_right_rounded),
                         onTap: () =>
                             FeedbackSheet.show(context, league: widget.league),
@@ -319,7 +443,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                 ),
                 const SizedBox(height: 18),
-                const Kicker('VERİ & YASAL'),
+                Kicker(l.t('VERİ & YASAL', 'DATA & LEGAL')),
                 const SizedBox(height: 8),
                 StudioPanel(
                   padding: EdgeInsets.zero,
@@ -327,7 +451,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     children: [
                       ListTile(
                         leading: const Icon(Icons.privacy_tip_outlined),
-                        title: const Text('Gizlilik Politikası'),
+                        title: Text(
+                          l.t('Gizlilik Politikası', 'Privacy Policy'),
+                        ),
                         trailing: const Icon(
                           Icons.open_in_new_rounded,
                           size: 18,
@@ -337,7 +463,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       Divider(height: 1, color: z.border),
                       ListTile(
                         leading: const Icon(Icons.description_outlined),
-                        title: const Text('Kullanım Koşulları'),
+                        title: Text(
+                          l.t('Kullanım Koşulları', 'Terms of Use'),
+                        ),
                         trailing: const Icon(
                           Icons.open_in_new_rounded,
                           size: 18,
@@ -347,7 +475,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       Divider(height: 1, color: z.border),
                       ListTile(
                         leading: const Icon(Icons.no_accounts_outlined),
-                        title: const Text('Hesap ve Veri Silme'),
+                        title: Text(
+                          l.t('Hesap ve Veri Silme', 'Account & Data Deletion'),
+                        ),
                         trailing: const Icon(
                           Icons.open_in_new_rounded,
                           size: 18,
@@ -361,14 +491,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 OutlinedButton.icon(
                   onPressed: _confirmResetStats,
                   icon: const Icon(Icons.delete_outline_rounded, size: 18),
-                  label: const Text('Yerel Pratik İstatistiklerini Sıfırla'),
+                  label: Text(
+                    l.t(
+                      'Yerel Pratik İstatistiklerini Sıfırla',
+                      'Reset Local Practice Stats',
+                    ),
+                  ),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: z.coral,
                     side: BorderSide(color: z.coral.withAlpha(120)),
                   ),
                 ),
                 const SizedBox(height: 20),
-                const Kicker('HAKKINDA'),
+                Kicker(l.t('HAKKINDA', 'ABOUT')),
                 const SizedBox(height: 8),
                 StudioPanel(
                   padding: EdgeInsets.zero,
@@ -378,14 +513,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         leading: const Icon(Icons.info_outline_rounded),
                         title: Text(_versionText),
                         subtitle: Text(
-                          AppBrand.tagline,
+                          l.t(
+                            AppBrand.tagline,
+                            'Tune into the live sound of Earth.',
+                          ),
                           style: TextStyle(color: z.textSecondary),
                         ),
                       ),
                       Divider(height: 1, color: z.border),
                       ListTile(
                         leading: const Icon(Icons.article_outlined),
-                        title: const Text('Açık kaynak lisansları'),
+                        title: Text(
+                          l.t('Açık kaynak lisansları', 'Open-source licenses'),
+                        ),
                         trailing: const Icon(Icons.chevron_right_rounded),
                         onTap: () => showLicensePage(
                           context: context,
@@ -397,7 +537,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
                 const SizedBox(height: 14),
                 Text(
-                  'Radio Browser Açık Dizin · © OpenStreetMap katkıcıları · © CARTO',
+                  l.t(
+                    'Radio Browser Açık Dizin · © OpenStreetMap katkıcıları · © CARTO',
+                    'Radio Browser Open Directory · © OpenStreetMap contributors · © CARTO',
+                  ),
                   textAlign: TextAlign.center,
                   style: TextStyle(color: z.textSecondary, fontSize: 11.5),
                 ),

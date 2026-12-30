@@ -12,6 +12,7 @@ function createMemoryDb() {
   sqlite.exec(readFileSync(new URL('../migrations/0001_league.sql', import.meta.url), 'utf8'));
   sqlite.exec(readFileSync(new URL('../migrations/0002_usernames.sql', import.meta.url), 'utf8'));
   sqlite.exec(readFileSync(new URL('../migrations/0003_app_foundation.sql', import.meta.url), 'utf8'));
+  sqlite.exec(readFileSync(new URL('../migrations/0004_passport_and_tracks.sql', import.meta.url), 'utf8'));
   const db = {
     prepare(query) {
       const statement = sqlite.prepare(query);
@@ -233,10 +234,112 @@ test('Two devices, D1 station cache, reveal metadata, rank, username uniqueness,
   assert.equal(favList2.items.length, 1);
   assert.equal(favList2.items[0].stationUuid, 'fip-fr');
 
-  // Account deletion wipes player data, favorites, and anonymizes feedback
+  // Passport stamps (upsert batch, conflict merge MIN firstDiscoveredMs / MAX discoverCount, validation)
+  await assert.rejects(
+    api.passport('a', { action: 'upsert', countryCode: 'FRA', source: 'listen' }),
+    { code: 'INVALID_ARGUMENT' },
+  );
+  await assert.rejects(
+    api.passport('a', { action: 'upsert', countryCode: 'FR', source: 'invalid' }),
+    { code: 'INVALID_ARGUMENT' },
+  );
+  assert.deepEqual(
+    await api.passport('a', {
+      action: 'upsert',
+      stamps: [
+        {
+          countryCode: 'FR',
+          source: 'listen',
+          firstDiscoveredMs: 2000,
+          discoverCount: 2,
+          stationName: 'FIP',
+        },
+        {
+          countryCode: 'JP',
+          source: 'challenge',
+          firstDiscoveredMs: 3000,
+          discoverCount: 1,
+          stationName: 'Retroko Tokyo',
+        },
+      ],
+    }),
+    { saved: 2 },
+  );
+  await api.passport('a', {
+    action: 'upsert',
+    stamps: [
+      {
+        countryCode: 'fr',
+        source: 'challenge',
+        firstDiscoveredMs: 1000,
+        discoverCount: 1,
+        stationName: '',
+      },
+      {
+        countryCode: 'FR',
+        source: 'listen',
+        firstDiscoveredMs: 5000,
+        discoverCount: 4,
+        stationName: 'France Inter',
+      },
+    ],
+  });
+  const stampsA = (await api.passport('a', { action: 'list' })).items;
+  assert.equal(stampsA.length, 2);
+  const frStamp = stampsA.find((s) => s.countryCode === 'FR');
+  assert.equal(frStamp.firstDiscoveredMs, 1000);
+  assert.equal(frStamp.discoverCount, 4);
+  assert.equal(frStamp.source, 'challenge');
+  assert.equal(frStamp.stationName, 'France Inter');
+
+  // Saved tracks (add, list, validation, remove)
+  await assert.rejects(
+    api.tracks('a', {
+      action: 'add',
+      trackId: 'tr-http',
+      title: 'Artist - Song',
+      streamUrl: 'http://example.test/insecure.mp3',
+    }),
+    { code: 'INVALID_ARGUMENT' },
+  );
+  assert.deepEqual(
+    await api.tracks('a', {
+      action: 'add',
+      trackId: 'tr-1',
+      title: 'Miles Davis - So What',
+      stationName: 'FIP',
+      streamUrl: 'https://icecast.radiofrance.fr/fip-midfi.mp3',
+      countryCode: 'FR',
+      countryName: 'Fransa',
+      capturedAt: 10000,
+    }),
+    { saved: true },
+  );
+  assert.deepEqual(
+    await api.tracks('a', {
+      action: 'add',
+      trackId: 'tr-2',
+      title: 'Nujabes - Feather',
+      stationName: 'Retroko Tokyo',
+      streamUrl: '',
+      countryCode: 'JP',
+      countryName: 'Japonya',
+      capturedAt: 20000,
+    }),
+    { saved: true },
+  );
+  const trackList1 = (await api.tracks('a', { action: 'list' })).items;
+  assert.equal(trackList1.length, 2);
+  assert.equal(trackList1[0].trackId, 'tr-2');
+  assert.deepEqual(await api.tracks('a', { action: 'remove', trackId: 'tr-2' }), { removed: true });
+  assert.equal((await api.tracks('a', { action: 'list' })).items.length, 1);
+
+  // Account deletion wipes player data, favorites, passport stamps, saved tracks, and anonymizes feedback
   assert.deepEqual(await api.account('a', { action: 'delete' }), { deleted: true });
   assert.equal((await api.profile('a', { action: 'get' })).name, null);
   assert.equal((await api.favorites('a', { action: 'list' })).items.length, 0);
+  assert.equal((await api.passport('a', { action: 'list' })).items.length, 0);
+  assert.equal((await api.tracks('a', { action: 'list' })).items.length, 0);
   assert.equal((await api.board('a', { period: 'day' })).mine, null);
   assert.equal((await api.board('b', { period: 'day' })).mine.rank, 1);
   assert.equal((await api.daily('a', { action: 'status' })).stage, 'idle');
@@ -314,6 +417,83 @@ test('HTTP router serves legal pages, supports both envelope styles, and enforce
   );
   assert.equal(favListRes.status, 200);
   assert.equal((await favListRes.json()).data.items.length, 1);
+
+  // Authenticated passport route
+  const passportUpsertRes = await worker.fetch(
+    new Request('https://worker.test/radioPassport', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer valid', 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        stamps: [
+          { countryCode: 'FR', source: 'listen', firstDiscoveredMs: 1234, discoverCount: 1, stationName: 'FIP' },
+        ],
+      }),
+    }),
+    env,
+  );
+  // Missing action should return 400 INVALID_ARGUMENT
+  assert.equal(passportUpsertRes.status, 400);
+
+  const passportOkRes = await worker.fetch(
+    new Request('https://worker.test/radioPassport', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer valid', 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'upsert',
+        stamps: [
+          { countryCode: 'FR', source: 'listen', firstDiscoveredMs: 1234, discoverCount: 1, stationName: 'FIP' },
+        ],
+      }),
+    }),
+    env,
+  );
+  assert.equal(passportOkRes.status, 200);
+  assert.deepEqual(await passportOkRes.json(), { data: { saved: 1 } });
+
+  const passportListRes = await worker.fetch(
+    new Request('https://worker.test/radioPassport', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer valid', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'list' }),
+    }),
+    env,
+  );
+  assert.equal(passportListRes.status, 200);
+  assert.equal((await passportListRes.json()).data.items.length, 1);
+
+  // Authenticated tracks route
+  const trackAddRes = await worker.fetch(
+    new Request('https://worker.test/radioTracks', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer valid', 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        data: {
+          action: 'add',
+          trackId: 'tk-1',
+          title: 'Daft Punk - Voyager',
+          stationName: 'FIP',
+          streamUrl: 'https://icecast.radiofrance.fr/fip-midfi.mp3',
+          countryCode: 'FR',
+          countryName: 'France',
+          capturedAt: 5555,
+        },
+      }),
+    }),
+    env,
+  );
+  assert.equal(trackAddRes.status, 200);
+  assert.deepEqual(await trackAddRes.json(), { data: { saved: true } });
+
+  const trackListRes = await worker.fetch(
+    new Request('https://worker.test/radioTracks', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer valid', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'list' }),
+    }),
+    env,
+  );
+  assert.equal(trackListRes.status, 200);
+  assert.equal((await trackListRes.json()).data.items.length, 1);
 
   // Unauthenticated guest feedback allowed
   const fbRes = await worker.fetch(

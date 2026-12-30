@@ -232,6 +232,8 @@ export function league(db, { now = Date.now, feeds = directoryFeeds } = {}) {
       sql('DELETE FROM scores WHERE player=?', player),
       sql('DELETE FROM usernames WHERE player=?', player),
       sql('DELETE FROM favorites WHERE player=?', player),
+      sql('DELETE FROM passport_stamps WHERE player=?', player),
+      sql('DELETE FROM saved_tracks WHERE player=?', player),
       sql('UPDATE beta_feedback SET player=NULL WHERE player=?', player),
     ]);
     return { deleted: true };
@@ -300,5 +302,105 @@ export function league(db, { now = Date.now, feeds = directoryFeeds } = {}) {
     return { saved: true };
   }
 
-  return { daily, board, profile, account, feedback, favorites };
+  async function passport(uid, input) {
+    const player = playerKey(uid);
+    if (input.action === 'list') {
+      const { results } = await sql(
+        `SELECT country_code AS countryCode, first_discovered_ms AS firstDiscoveredMs,
+                discover_count AS discoverCount, source, station_name AS stationName
+         FROM passport_stamps WHERE player=? ORDER BY first_discovered_ms DESC LIMIT 250`,
+        player,
+      ).all();
+      return { items: results };
+    }
+    requireInput(input.action === 'upsert');
+    const rawList = input.stamps !== undefined ? input.stamps : [input];
+    requireInput(Array.isArray(rawList) && rawList.length >= 1 && rawList.length <= 100, 'Geçersiz pasaport damgası listesi.');
+
+    const statements = [];
+    for (const raw of rawList) {
+      requireInput(raw && typeof raw === 'object' && !Array.isArray(raw));
+      const countryCode = typeof raw.countryCode === 'string' ? raw.countryCode.trim().toUpperCase() : '';
+      requireInput(/^[A-Z]{2}$/.test(countryCode), 'Geçersiz ülke kodu.');
+      const source = raw.source === 'challenge' ? 'challenge' : raw.source === 'listen' ? 'listen' : '';
+      requireInput(source !== '', 'Geçersiz keşif kaynağı.');
+      const firstDiscoveredMs = raw.firstDiscoveredMs == null ? now() : nonnegativeInteger(raw.firstDiscoveredMs);
+      const discoverCount = raw.discoverCount == null ? 1 : nonnegativeInteger(raw.discoverCount);
+      requireInput(discoverCount >= 1 && discoverCount <= 100000, 'Geçersiz keşif sayısı.');
+      const stationName = typeof raw.stationName === 'string' ? raw.stationName.trim().slice(0, 160) : '';
+      statements.push(
+        sql(
+          `INSERT INTO passport_stamps(player, country_code, first_discovered_ms, discover_count, source, station_name)
+           VALUES (?,?,?,?,?,?)
+           ON CONFLICT(player, country_code) DO UPDATE SET
+             first_discovered_ms = MIN(passport_stamps.first_discovered_ms, excluded.first_discovered_ms),
+             discover_count = MAX(passport_stamps.discover_count, excluded.discover_count),
+             source = CASE WHEN passport_stamps.source = 'challenge' OR excluded.source = 'challenge' THEN 'challenge' ELSE excluded.source END,
+             station_name = CASE WHEN excluded.station_name <> '' THEN excluded.station_name ELSE passport_stamps.station_name END`,
+          player,
+          countryCode,
+          firstDiscoveredMs,
+          discoverCount,
+          source,
+          stationName,
+        ),
+      );
+    }
+    await db.batch(statements);
+    return { saved: statements.length };
+  }
+
+  async function tracks(uid, input) {
+    const player = playerKey(uid);
+    if (input.action === 'list') {
+      const { results } = await sql(
+        `SELECT track_id AS trackId, title, station_name AS stationName,
+                stream_url AS streamUrl, country_code AS countryCode,
+                country_name AS countryName, captured_at AS capturedAt
+         FROM saved_tracks WHERE player=? ORDER BY captured_at DESC LIMIT 200`,
+        player,
+      ).all();
+      return { items: results };
+    }
+    const trackId = typeof input.trackId === 'string' ? input.trackId.trim() : '';
+    requireInput(trackId.length >= 1 && trackId.length <= 128, 'Geçersiz parça kimliği.');
+    if (input.action === 'remove') {
+      await sql('DELETE FROM saved_tracks WHERE player=? AND track_id=?', player, trackId).run();
+      return { removed: true };
+    }
+    requireInput(input.action === 'add');
+    const title = typeof input.title === 'string' ? input.title.trim() : '';
+    requireInput(title.length >= 1 && title.length <= 200, 'Geçersiz parça başlığı.');
+    const stationName = typeof input.stationName === 'string' ? input.stationName.trim().slice(0, 160) : '';
+    const streamUrl = typeof input.streamUrl === 'string' ? input.streamUrl.trim() : '';
+    requireInput(
+      streamUrl === '' || (/^https:\/\//i.test(streamUrl) && streamUrl.length <= 512),
+      'Yalnızca HTTPS yayın adresi kaydedilebilir.',
+    );
+    const countryCode = typeof input.countryCode === 'string' ? input.countryCode.trim().toUpperCase().slice(0, 8) : '';
+    const countryName = typeof input.countryName === 'string' ? input.countryName.trim().slice(0, 80) : '';
+    const capturedAt = input.capturedAt == null ? now() : nonnegativeInteger(input.capturedAt);
+    await sql(
+      `INSERT INTO saved_tracks(player, track_id, title, station_name, stream_url, country_code, country_name, captured_at)
+       VALUES (?,?,?,?,?,?,?,?)
+       ON CONFLICT(player, track_id) DO UPDATE SET
+         title=excluded.title,
+         station_name=excluded.station_name,
+         stream_url=excluded.stream_url,
+         country_code=excluded.country_code,
+         country_name=excluded.country_name,
+         captured_at=MIN(saved_tracks.captured_at, excluded.captured_at)`,
+      player,
+      trackId,
+      title,
+      stationName,
+      streamUrl,
+      countryCode,
+      countryName,
+      capturedAt,
+    ).run();
+    return { saved: true };
+  }
+
+  return { daily, board, profile, account, feedback, favorites, passport, tracks };
 }

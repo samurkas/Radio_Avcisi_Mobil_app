@@ -7,7 +7,7 @@ class AppBrand {
   static const String appName = 'Zonara';
   static const String tagline = 'Dünyanın canlı sesine bağlan.';
   static const String packageId = 'com.radyoavcisi.radyo_avcisi';
-  static const String userAgent = 'Zonara/2.1';
+  static const String userAgent = 'Zonara/2.2';
   static const String workerUrl = String.fromEnvironment('RADIO_WORKER_URL');
 
   static Uri? get privacyUri => _legalUri('/gizlilik');

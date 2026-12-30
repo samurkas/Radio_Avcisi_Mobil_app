@@ -359,4 +359,37 @@ class LeagueService {
       'stationUuid': stationUuid,
     });
   }
+
+  Future<List<Json>> listPassportStamps() async {
+    final data = await _call('radioPassport', {'action': 'list'});
+    final items = data['items'];
+    if (items is! List) return const [];
+    return items.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+  }
+
+  Future<void> upsertPassportStamps(List<Json> stamps) async {
+    if (stamps.isEmpty) return;
+    await _call('radioPassport', {
+      'action': 'upsert',
+      'stamps': stamps,
+    });
+  }
+
+  Future<List<Json>> listSavedTracks() async {
+    final data = await _call('radioTracks', {'action': 'list'});
+    final items = data['items'];
+    if (items is! List) return const [];
+    return items.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+  }
+
+  Future<void> addSavedTrack(Json track) async {
+    await _call('radioTracks', {'action': 'add', ...track});
+  }
+
+  Future<void> removeSavedTrack(String trackId) async {
+    await _call('radioTracks', {
+      'action': 'remove',
+      'trackId': trackId,
+    });
+  }
 }

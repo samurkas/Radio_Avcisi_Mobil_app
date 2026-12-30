@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../core/app_strings.dart';
 import '../theme/app_theme.dart';
 
 const artPath = 'assets/studio/shortwave.webp';
@@ -144,7 +145,7 @@ class Notice extends StatelessWidget {
           TextButton.icon(
             onPressed: retry,
             icon: const Icon(Icons.refresh),
-            label: const Text('Tekrar dene'),
+            label: Text(context.l10n.t('Tekrar dene', 'Try again')),
           ),
       ],
     ),

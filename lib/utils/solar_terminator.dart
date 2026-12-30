@@ -45,6 +45,23 @@ List<LatLng> computeNightPolygon(DateTime utcNow) {
   return nightPoints;
 }
 
+/// Boylamdan yaklaşık yerel saati (0..23) hesaplar.
+int approxLocalHour(double lng, DateTime utcNow) {
+  final offsetMinutes = (lng / 15.0 * 60.0).round();
+  return utcNow.add(Duration(minutes: offsetMinutes)).hour;
+}
+
+enum SolarBand { morning, daytime, golden, night }
+
+/// Boylama göre yerel gün dilimini belirler.
+SolarBand classifySolarBand(double lng, DateTime utcNow) {
+  final hour = approxLocalHour(lng, utcNow);
+  if (hour >= 5 && hour < 11) return SolarBand.morning;
+  if (hour >= 11 && hour < 17) return SolarBand.daytime;
+  if (hour >= 17 && hour < 21) return SolarBand.golden;
+  return SolarBand.night;
+}
+
 /// Boylamdan yaklaşık yerel saati (HH:mm) hesaplar.
 String formatApproxLocalTime(double lng, DateTime utcNow) {
   final offsetMinutes = (lng / 15.0 * 60.0).round();

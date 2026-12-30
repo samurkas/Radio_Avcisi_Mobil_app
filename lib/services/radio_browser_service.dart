@@ -1,12 +1,13 @@
 import 'dart:convert';
-import 'dart:io';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:http/http.dart' as http;
 
 import '../core/app_brand.dart';
 import '../models/game_models.dart';
 import '../models/language_station.dart';
+import 'dns_mirror_lookup.dart';
 
 class RadioBrowserService {
   static const List<String> _fallbackMirrors = [
@@ -68,33 +69,13 @@ class RadioBrowserService {
   Future<void> _ensureMirrorsDiscovered() async {
     if (_discovered || !_allowDnsDiscovery) return;
     _discovered = true;
-    try {
-      final addresses = await InternetAddress.lookup(
-        'all.api.radio-browser.info',
-      ).timeout(const Duration(seconds: 2));
-      final discoveredHosts = <String>{};
-      for (final addr in addresses.take(5)) {
-        try {
-          final resolved = await addr.reverse().timeout(
-            const Duration(seconds: 1),
-          );
-          final host = resolved.host.trim();
-          if (host.endsWith('.api.radio-browser.info')) {
-            discoveredHosts.add('https://$host');
-          }
-        } catch (_) {
-          continue;
-        }
-      }
-      if (discoveredHosts.isNotEmpty) {
-        final merged = <String>[
-          ...discoveredHosts,
-          ..._fallbackMirrors.where((m) => !discoveredHosts.contains(m)),
-        ];
-        _mirrors = merged;
-      }
-    } catch (_) {
-      // DNS keşfi başarısız olursa yerleşik yedek aynalarla devam et.
+    final discoveredHosts = await lookupRadioBrowserMirrors();
+    if (discoveredHosts.isNotEmpty) {
+      final merged = <String>[
+        ...discoveredHosts,
+        ..._fallbackMirrors.where((m) => !discoveredHosts.contains(m)),
+      ];
+      _mirrors = merged;
     }
   }
 
@@ -113,10 +94,12 @@ class RadioBrowserService {
         final response = await _client
             .get(
               uri,
-              headers: const {
-                'User-Agent': AppBrand.userAgent,
-                'Accept': 'application/json',
-              },
+              headers: kIsWeb
+                  ? const {'Accept': 'application/json'}
+                  : const {
+                      'User-Agent': AppBrand.userAgent,
+                      'Accept': 'application/json',
+                    },
             )
             .timeout(const Duration(seconds: 4));
         if (response.statusCode != 200) continue;

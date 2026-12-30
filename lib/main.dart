@@ -24,18 +24,20 @@ Future<void> main() async {
     ),
   );
   bool configured = false;
-  try {
-    await Firebase.initializeApp();
-    configured = true;
-    FlutterError.onError = (details) {
-      FirebaseCrashlytics.instance.recordFlutterFatalError(details);
-    };
-    PlatformDispatcher.instance.onError = (error, stack) {
-      FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
-      return true;
-    };
-  } catch (e) {
-    debugPrint('Firebase başlatılamadı: ${e.runtimeType}');
+  if (!kIsWeb) {
+    try {
+      await Firebase.initializeApp();
+      configured = true;
+      FlutterError.onError = (details) {
+        FirebaseCrashlytics.instance.recordFlutterFatalError(details);
+      };
+      PlatformDispatcher.instance.onError = (error, stack) {
+        FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
+        return true;
+      };
+    } catch (e) {
+      debugPrint('Firebase başlatılamadı: ${e.runtimeType}');
+    }
   }
   final themeController = ThemeController();
   final localeController = LocaleController();

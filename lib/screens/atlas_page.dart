@@ -6,6 +6,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../core/app_brand.dart';
+import '../core/app_strings.dart';
 import '../data/countries.dart';
 import '../data/fallback_stations.dart';
 import '../models/game_models.dart';
@@ -84,6 +85,7 @@ class _AtlasPageState extends State<AtlasPage> {
 
   Future<void> _selectCountry(CountryMeta country) async {
     final reqId = ++_requestId;
+    final l = context.l10n;
     setState(() {
       _selectedCountry = country;
       _loading = true;
@@ -119,13 +121,19 @@ class _AtlasPageState extends State<AtlasPage> {
       setState(() {
         _stations = items;
         if (items.isEmpty) {
-          _error = 'Bu ülke için şu an canlı yayın bulunamadı.';
+          _error = l.t(
+            'Bu ülke için şu an canlı yayın bulunamadı.',
+            'No live stations are available for this country right now.',
+          );
         }
       });
     } catch (_) {
       if (!mounted || reqId != _requestId) return;
       setState(() {
-        _error = 'İstasyonlar alınamadı. İnternet bağlantını kontrol et.';
+        _error = l.t(
+          'İstasyonlar alınamadı. İnternet bağlantını kontrol et.',
+          'Could not load stations. Check your internet connection.',
+        );
       });
     } finally {
       if (mounted && reqId == _requestId) {
@@ -141,7 +149,11 @@ class _AtlasPageState extends State<AtlasPage> {
       return;
     }
     await widget.audioController.playListening(item.toNowPlaying());
-    await widget.library.recordListening(item);
+    await widget.library.recordListening(
+      item,
+      league: widget.league,
+      signedIn: widget.signedIn,
+    );
   }
 
   Future<void> _teleportRandomCountry() async {
@@ -167,6 +179,7 @@ class _AtlasPageState extends State<AtlasPage> {
       listenable: Listenable.merge([widget.audioController, widget.library]),
       builder: (context, _) {
         final z = context.zonara;
+        final l = context.l10n;
         final countries = _filteredCountries;
         final tileUrl = z.isDark
             ? 'https://basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
@@ -180,12 +193,15 @@ class _AtlasPageState extends State<AtlasPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Kicker('DÜNYA RADYO ATLASI'),
+                    Kicker(l.t('DÜNYA RADYO ATLASI', 'WORLD RADIO ATLAS')),
                     const SizedBox(height: 6),
-                    const Text('Atlas', style: heroTitle),
+                    Text(l.t('Atlas', 'Atlas'), style: heroTitle),
                     const SizedBox(height: 6),
                     Text(
-                      'Bir ülkeye dokun, o anki yerel saati ve canlı istasyonları keşfet.',
+                      l.t(
+                        'Bir ülkeye dokun, o anki yerel saati ve canlı istasyonları keşfet.',
+                        'Tap a country to explore its local time and live broadcasts.',
+                      ),
                       style: TextStyle(color: z.textSecondary, fontSize: 15),
                     ),
                     const SizedBox(height: 12),
@@ -193,12 +209,15 @@ class _AtlasPageState extends State<AtlasPage> {
                       controller: _searchController,
                       onChanged: (v) => setState(() => _searchQuery = v),
                       decoration: InputDecoration(
-                        hintText: 'Ülke ara (ör. Japonya, Brezilya)…',
+                        hintText: l.t(
+                          'Ülke ara (ör. Japonya, Brezilya)…',
+                          'Search countries (e.g. Japan, Brazil)…',
+                        ),
                         prefixIcon: const Icon(Icons.search_rounded),
                         suffixIcon: _searchQuery.isEmpty
                             ? null
                             : IconButton(
-                                tooltip: 'Temizle',
+                                tooltip: l.t('Temizle', 'Clear'),
                                 icon: const Icon(Icons.close_rounded),
                                 onPressed: () {
                                   _searchController.clear();
@@ -235,7 +254,9 @@ class _AtlasPageState extends State<AtlasPage> {
                                 size: 17,
                                 color: z.amber,
                               ),
-                              label: const Text('Rastgele ülke'),
+                              label: Text(
+                                l.t('Rastgele ülke', 'Random country'),
+                              ),
                               backgroundColor: z.amberSoft,
                               side: BorderSide(color: z.amber.withAlpha(110)),
                               onPressed: _teleportRandomCountry,
@@ -244,7 +265,7 @@ class _AtlasPageState extends State<AtlasPage> {
                           Padding(
                             padding: const EdgeInsets.only(right: 8),
                             child: ChoiceChip(
-                              label: const Text('Tümü'),
+                              label: Text(l.t('Tümü', 'All')),
                               selected:
                                   !_onlyDiscovered && _continentFilter == null,
                               onSelected: (_) => setState(() {
@@ -257,7 +278,10 @@ class _AtlasPageState extends State<AtlasPage> {
                             padding: const EdgeInsets.only(right: 8),
                             child: ChoiceChip(
                               label: Text(
-                                'Keşfettiklerim (${widget.library.discoveredCount})',
+                                l.t(
+                                  'Keşfettiklerim (${widget.library.discoveredCount})',
+                                  'Discovered (${widget.library.discoveredCount})',
+                                ),
                               ),
                               selected: _onlyDiscovered,
                               onSelected: (_) => setState(() {
@@ -270,7 +294,7 @@ class _AtlasPageState extends State<AtlasPage> {
                             Padding(
                               padding: const EdgeInsets.only(right: 8),
                               child: ChoiceChip(
-                                label: Text(c.labelTr),
+                                label: Text(l.continentLabel(c)),
                                 selected:
                                     !_onlyDiscovered && _continentFilter == c,
                                 onSelected: (_) => setState(() {
@@ -348,7 +372,7 @@ class _AtlasPageState extends State<AtlasPage> {
                                       child: GestureDetector(
                                         onTap: () => _selectCountry(country),
                                         child: Tooltip(
-                                          message: country.nameTr,
+                                          message: l.countryName(country),
                                           child: Container(
                                             decoration: BoxDecoration(
                                               shape: BoxShape.circle,
@@ -399,7 +423,10 @@ class _AtlasPageState extends State<AtlasPage> {
                                   border: Border.all(color: z.border),
                                 ),
                                 child: Text(
-                                  'Harita görselleri yüklenemedi. Aşağıdan ülke seçebilirsin.',
+                                  l.t(
+                                    'Harita görselleri yüklenemedi. Aşağıdan ülke seçebilirsin.',
+                                    'Map tiles could not load. You can still pick a country below.',
+                                  ),
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
                                     fontSize: 11.5,
@@ -416,9 +443,18 @@ class _AtlasPageState extends State<AtlasPage> {
                       spacing: 12,
                       runSpacing: 4,
                       children: [
-                        _LegendDot(color: z.emerald, label: 'Keşfedildi'),
-                        _LegendDot(color: z.mint, label: 'Henüz dinlenmedi'),
-                        _LegendDot(color: z.amber, label: 'Seçili'),
+                        _LegendDot(
+                          color: z.emerald,
+                          label: l.t('Keşfedildi', 'Discovered'),
+                        ),
+                        _LegendDot(
+                          color: z.mint,
+                          label: l.t('Henüz dinlenmedi', 'Not visited yet'),
+                        ),
+                        _LegendDot(
+                          color: z.amber,
+                          label: l.t('Seçili', 'Selected'),
+                        ),
                       ],
                     ),
                     const SizedBox(height: 12),
@@ -432,7 +468,7 @@ class _AtlasPageState extends State<AtlasPage> {
                           final c = countries[index];
                           final selected = _selectedCountry?.code == c.code;
                           return ChoiceChip(
-                            label: Text('${c.flag} ${c.nameTr}'),
+                            label: Text('${c.flag} ${l.countryName(c)}'),
                             selected: selected,
                             onSelected: (_) => _selectCountry(c),
                           );
@@ -453,11 +489,11 @@ class _AtlasPageState extends State<AtlasPage> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  _selectedCountry!.nameTr,
+                                  l.countryName(_selectedCountry!),
                                   style: sectionTitle,
                                 ),
                                 Text(
-                                  '${_selectedCountry!.continent.labelTr} · Yerel saat ~${formatApproxLocalTime(_selectedCountry!.lng, nowUtc)}',
+                                  '${l.continentLabel(_selectedCountry!.continent)} · ${l.t('Yerel saat', 'Local time')} ~${formatApproxLocalTime(_selectedCountry!.lng, nowUtc)}',
                                   style: TextStyle(
                                     fontSize: 12.5,
                                     color: z.textSecondary,
@@ -540,8 +576,8 @@ class _AtlasPageState extends State<AtlasPage> {
                           IconButton(
                             visualDensity: VisualDensity.compact,
                             tooltip: fav
-                                ? 'Favorilerden çıkar'
-                                : 'Favorilere ekle',
+                                ? l.t('Favorilerden çıkar', 'Remove favorite')
+                                : l.t('Favorilere ekle', 'Add to favorites'),
                             onPressed: () => widget.library.toggleFavorite(
                               item,
                               league: widget.league,

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../core/app_strings.dart';
 import '../models/game_models.dart';
 import '../services/league_service.dart';
 import '../services/library_service.dart';
@@ -73,7 +74,6 @@ class _PlayScreenState extends State<PlayScreen> with WidgetsBindingObserver {
 
   Timer? _countdownTimer;
 
-
   @override
   void initState() {
     super.initState();
@@ -113,19 +113,23 @@ class _PlayScreenState extends State<PlayScreen> with WidgetsBindingObserver {
 
   Future<bool> _confirmExit() async {
     final z = context.zonara;
+    final l = context.l10n;
     final shouldLeave = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: z.surface,
-        title: const Text('Oyundan çıkılsın mı?'),
+        title: Text(l.t('Oyundan çıkılsın mı?', 'Leave practice game?')),
         content: Text(
-          'Mevcut oyun ilerlemen kaydedilmeyecek. Ana menüye dönmek istediğine emin misin?',
+          l.t(
+            'Mevcut oyun ilerlemen kaydedilmeyecek. Ana menüye dönmek istediğine emin misin?',
+            'Your current practice progress will not be saved. Are you sure you want to leave?',
+          ),
           style: TextStyle(color: z.textSecondary),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Devam Et'),
+            child: Text(l.t('Devam Et', 'Keep playing')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(true),
@@ -133,7 +137,7 @@ class _PlayScreenState extends State<PlayScreen> with WidgetsBindingObserver {
               backgroundColor: z.coral,
               foregroundColor: Colors.white,
             ),
-            child: const Text('Çık'),
+            child: Text(l.t('Çık', 'Leave')),
           ),
         ],
       ),
@@ -165,10 +169,13 @@ class _PlayScreenState extends State<PlayScreen> with WidgetsBindingObserver {
       await _startPreparedRound(prepared);
     } catch (_) {
       if (!mounted) return;
+      final l = context.l10n;
       setState(() {
         _isLoadingRound = false;
-        _loadError =
-            'Canlı radyo istasyonlarına bağlanılamadı. İnternet bağlantını kontrol edip tekrar dene.';
+        _loadError = l.t(
+          'Canlı radyo istasyonlarına bağlanılamadı. İnternet bağlantını kontrol edip tekrar dene.',
+          'Could not connect to live radio stations. Check your connection and try again.',
+        );
       });
     }
   }
@@ -185,7 +192,8 @@ class _PlayScreenState extends State<PlayScreen> with WidgetsBindingObserver {
       _brokenUrls.add(prepared.station.streamUrl);
       if (_brokenUrls.length >= 4) throw StateError('Yayın başlatılamadı.');
       final replacement = await _queueService.reportBrokenAndGetReplacement(
-        prepared, excludedUrls: _brokenUrls,
+        prepared,
+        excludedUrls: _brokenUrls,
       );
       if (mounted) await _startPreparedRound(replacement);
       return;
@@ -248,6 +256,7 @@ class _PlayScreenState extends State<PlayScreen> with WidgetsBindingObserver {
   void _onUseHint() {
     final round = _currentRound;
     if (round == null || _hintUsed || _currentResult != null) return;
+    final l = context.l10n;
 
     final tags = round.station.tags
         .where(
@@ -259,8 +268,12 @@ class _PlayScreenState extends State<PlayScreen> with WidgetsBindingObserver {
         .toList();
 
     final parts = <String>[
-      'Kıta: ${round.country.continent.labelTr}',
-      if (tags.isNotEmpty) 'Tarz: ${tags.join(', ')}',
+      l.t(
+        'Kıta: ${l.continentLabel(round.country.continent)}',
+        'Continent: ${l.continentLabel(round.country.continent)}',
+      ),
+      if (tags.isNotEmpty)
+        l.t('Tarz: ${tags.join(', ')}', 'Tags: ${tags.join(', ')}'),
     ];
 
     setState(() {
@@ -271,7 +284,12 @@ class _PlayScreenState extends State<PlayScreen> with WidgetsBindingObserver {
 
   Future<void> _skipBrokenStation({bool silent = false}) async {
     final round = _currentRound;
-    if (round == null || _loadError != null || _currentResult != null || _isLoadingRound) return;
+    if (round == null ||
+        _loadError != null ||
+        _currentResult != null ||
+        _isLoadingRound) {
+      return;
+    }
 
     _countdownTimer?.cancel();
     setState(() {
@@ -279,10 +297,16 @@ class _PlayScreenState extends State<PlayScreen> with WidgetsBindingObserver {
     });
 
     if (!silent && mounted) {
+      final l = context.l10n;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Yeni canlı frekans aranıyor (puan kaybı yok)...'),
-          duration: Duration(seconds: 2),
+        SnackBar(
+          content: Text(
+            l.t(
+              'Yeni canlı frekans aranıyor (puan kaybı yok)...',
+              'Finding a new live stream (no penalty)...',
+            ),
+          ),
+          duration: const Duration(seconds: 2),
         ),
       );
     }
@@ -293,7 +317,8 @@ class _PlayScreenState extends State<PlayScreen> with WidgetsBindingObserver {
       _brokenUrls.add(round.station.streamUrl);
       if (silent && _brokenUrls.length >= 4) throw StateError('Yayın kesildi.');
       final replacement = await _queueService.reportBrokenAndGetReplacement(
-        round, excludedUrls: _brokenUrls,
+        round,
+        excludedUrls: _brokenUrls,
       );
       if (!mounted) return;
       _timeRemaining = ScoringService.defaultRoundSeconds;
@@ -305,16 +330,25 @@ class _PlayScreenState extends State<PlayScreen> with WidgetsBindingObserver {
       await _startPreparedRound(replacement);
     } catch (_) {
       if (!mounted) return;
+      final l = context.l10n;
       setState(() {
         _isLoadingRound = false;
-        _loadError = 'Frekans değiştirilemedi. Lütfen tekrar dene.';
+        _loadError = l.t(
+          'Frekans değiştirilemedi. Lütfen tekrar dene.',
+          'Could not switch station. Please try again.',
+        );
       });
     }
   }
 
   void _onSelectChoice(CountryMeta guessed) {
     final round = _currentRound;
-    if (round == null || _loadError != null || _currentResult != null || _isLoadingRound) return;
+    if (round == null ||
+        _loadError != null ||
+        _currentResult != null ||
+        _isLoadingRound) {
+      return;
+    }
 
     _countdownTimer?.cancel();
     final isCorrect = guessed == round.country;
@@ -343,7 +377,12 @@ class _PlayScreenState extends State<PlayScreen> with WidgetsBindingObserver {
 
   void _onSubmitMapGuess(LatLng point, CountryMeta nearestCountry) {
     final round = _currentRound;
-    if (round == null || _loadError != null || _currentResult != null || _isLoadingRound) return;
+    if (round == null ||
+        _loadError != null ||
+        _currentResult != null ||
+        _isLoadingRound) {
+      return;
+    }
 
     _countdownTimer?.cancel();
     final distanceKm = ScoringService.haversineDistanceKm(
@@ -385,6 +424,8 @@ class _PlayScreenState extends State<PlayScreen> with WidgetsBindingObserver {
         widget.library?.recordChallengeDiscovery(
           result.correctCountry.code,
           stationName: result.station.name,
+          league: widget.league,
+          signedIn: widget.signedIn,
         ),
       );
     }
@@ -460,7 +501,9 @@ class _PlayScreenState extends State<PlayScreen> with WidgetsBindingObserver {
 
   void _handleKeyEvent(KeyEvent event) {
     if (event is! KeyDownEvent) return;
-    if (widget.mode == GameMode.map || _currentResult != null || _isLoadingRound) {
+    if (widget.mode == GameMode.map ||
+        _currentResult != null ||
+        _isLoadingRound) {
       return;
     }
     final round = _currentRound;
@@ -482,10 +525,14 @@ class _PlayScreenState extends State<PlayScreen> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final z = context.zonara;
+    final l = context.l10n;
     final round = _currentRound;
     final headerTitle = widget.mode == GameMode.endless
-        ? 'Tur $_roundNumber'
-        : 'Tur $_roundNumber / $_fixedRounds';
+        ? l.t('Tur $_roundNumber', 'Round $_roundNumber')
+        : l.t(
+            'Tur $_roundNumber / $_fixedRounds',
+            'Round $_roundNumber / $_fixedRounds',
+          );
 
     return PopScope(
       canPop: false,
@@ -503,7 +550,7 @@ class _PlayScreenState extends State<PlayScreen> with WidgetsBindingObserver {
         onKeyEvent: _handleKeyEvent,
         child: Scaffold(
           appBar: AppBar(
-            title: Text('${widget.mode.labelTr} • $headerTitle'),
+            title: Text('${l.gameModeLabel(widget.mode)} • $headerTitle'),
             actions: [
               if (widget.mode == GameMode.endless)
                 Padding(
@@ -539,7 +586,12 @@ class _PlayScreenState extends State<PlayScreen> with WidgetsBindingObserver {
           ),
           body: SafeArea(
             child: _loadError != null
-                ? _ErrorView(message: _loadError!, onRetry: () { if (!_isLoadingRound) _loadNextRound(); })
+                ? _ErrorView(
+                    message: _loadError!,
+                    onRetry: () {
+                      if (!_isLoadingRound) _loadNextRound();
+                    },
+                  )
                 : ListView(
                     controller: _scrollController,
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
@@ -581,8 +633,10 @@ class _PlayScreenState extends State<PlayScreen> with WidgetsBindingObserver {
                           WorldMapPicker(
                             revealed: _currentResult != null,
                             enabled: !_isLoadingRound,
-                            actualLocation:
-                                LatLng(round.station.lat, round.station.lng),
+                            actualLocation: LatLng(
+                              round.station.lat,
+                              round.station.lng,
+                            ),
                             actualCountry: round.country,
                             onSubmitGuess: _onSubmitMapGuess,
                           )
@@ -622,6 +676,7 @@ class _TuningPlaceholder extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final z = context.zonara;
+    final l = context.l10n;
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 38, horizontal: 20),
       decoration: BoxDecoration(
@@ -638,7 +693,10 @@ class _TuningPlaceholder extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           Text(
-            'Canlı dünya radyosu doğrulanıyor...',
+            l.t(
+              'Canlı dünya radyosu doğrulanıyor...',
+              'Verifying live world stream...',
+            ),
             style: TextStyle(
               color: z.textPrimary,
               fontWeight: FontWeight.w700,
@@ -647,7 +705,10 @@ class _TuningPlaceholder extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            'Yalnızca çalışan ve canlı yayınlar getirilir.',
+            l.t(
+              'Yalnızca çalışan ve canlı yayınlar getirilir.',
+              'Only active live broadcasts are loaded.',
+            ),
             style: TextStyle(color: z.textSecondary, fontSize: 12),
           ),
         ],
@@ -665,6 +726,7 @@ class _ErrorView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final z = context.zonara;
+    final l = context.l10n;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -682,7 +744,7 @@ class _ErrorView extends StatelessWidget {
             FilledButton.icon(
               onPressed: onRetry,
               icon: const Icon(Icons.refresh_rounded),
-              label: const Text('Tekrar Dene'),
+              label: Text(l.t('Tekrar Dene', 'Try Again')),
               style: FilledButton.styleFrom(
                 backgroundColor: z.amber,
                 foregroundColor: z.ink,

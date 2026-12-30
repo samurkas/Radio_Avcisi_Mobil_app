@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/app_strings.dart';
 import '../services/global_audio_service.dart';
 import '../services/league_service.dart';
 import '../services/library_service.dart';
@@ -8,14 +9,7 @@ import 'board_page.dart';
 import 'daily_page.dart';
 import 'practice_page.dart';
 
-enum _ChallengeSection {
-  daily('Günlük'),
-  practice('Pratik'),
-  board('Sıralama');
-
-  final String label;
-  const _ChallengeSection(this.label);
-}
+enum _ChallengeSection { daily, practice, board }
 
 class ChallengeHubPage extends StatefulWidget {
   final bool preview;
@@ -51,9 +45,16 @@ class _ChallengeHubPageState extends State<ChallengeHubPage> {
     setState(() => _section = _ChallengeSection.board);
   }
 
+  String _labelFor(AppStrings l, _ChallengeSection s) => switch (s) {
+    _ChallengeSection.daily => l.t('Günlük', 'Daily'),
+    _ChallengeSection.practice => l.t('Pratik', 'Practice'),
+    _ChallengeSection.board => l.t('Sıralama', 'Leaderboard'),
+  };
+
   @override
   Widget build(BuildContext context) {
     final z = context.zonara;
+    final l = context.l10n;
     return Column(
       children: [
         Padding(
@@ -63,7 +64,7 @@ class _ChallengeHubPageState extends State<ChallengeHubPage> {
             child: SegmentedButton<_ChallengeSection>(
               segments: [
                 for (final s in _ChallengeSection.values)
-                  ButtonSegment(value: s, label: Text(s.label)),
+                  ButtonSegment(value: s, label: Text(_labelFor(l, s))),
               ],
               selected: {_section},
               showSelectedIcon: false,

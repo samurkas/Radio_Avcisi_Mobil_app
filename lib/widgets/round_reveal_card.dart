@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/app_strings.dart';
 import '../data/language_labels.dart';
 import '../models/game_models.dart';
 import '../models/station_item.dart';
@@ -28,9 +29,12 @@ class RoundRevealCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final z = context.zonara;
+    final l = context.l10n;
     final bool goodOutcome = result.isCorrect || result.points >= 600;
     final accent = goodOutcome ? z.emerald : z.coral;
-    final localizedLang = localizeLanguageTr(result.station.language);
+    final localizedLang = l.isEn
+        ? result.station.language.trim()
+        : localizeLanguageTr(result.station.language);
     final stationItem = StationItem.fromVerified(
       result.station,
       countryName: result.correctCountry.nameTr,
@@ -58,7 +62,7 @@ class RoundRevealCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      result.correctCountry.nameTr,
+                      l.countryName(result.correctCountry),
                       style: TextStyle(
                         color: z.textPrimary,
                         fontSize: 19,
@@ -67,8 +71,8 @@ class RoundRevealCard extends StatelessWidget {
                     ),
                     Text(
                       result.station.state.isNotEmpty
-                          ? '${result.station.state} • ${result.correctCountry.continent.labelTr}'
-                          : result.correctCountry.continent.labelTr,
+                          ? '${result.station.state} • ${l.continentLabel(result.correctCountry.continent)}'
+                          : l.continentLabel(result.correctCountry.continent),
                       style: TextStyle(color: z.textSecondary, fontSize: 13),
                     ),
                   ],
@@ -130,8 +134,8 @@ class RoundRevealCard extends StatelessWidget {
                           );
                           return IconButton(
                             tooltip: isFav
-                                ? 'Favorilerden çıkar'
-                                : 'Favorilere ekle',
+                                ? l.t('Favorilerden çıkar', 'Remove favorite')
+                                : l.t('Favorilere ekle', 'Add to favorites'),
                             visualDensity: VisualDensity.compact,
                             icon: Icon(
                               isFav
@@ -153,7 +157,10 @@ class RoundRevealCard extends StatelessWidget {
                 if (result.distanceKm != null) ...[
                   const SizedBox(height: 6),
                   Text(
-                    'Tahmin mesafesi: ${result.distanceKm!.round()} km',
+                    l.t(
+                      'Tahmin mesafesi: ${result.distanceKm!.round()} km',
+                      'Distance: ${result.distanceKm!.round()} km',
+                    ),
                     style: TextStyle(
                       color: z.amber,
                       fontSize: 13,
@@ -166,9 +173,13 @@ class RoundRevealCard extends StatelessWidget {
                   const SizedBox(height: 6),
                   Text(
                     [
-                      if (localizedLang.isNotEmpty) 'Dil: $localizedLang',
+                      if (localizedLang.isNotEmpty)
+                        l.t('Dil: $localizedLang', 'Language: $localizedLang'),
                       if (result.station.tags.isNotEmpty)
-                        'Etiket: ${result.station.tags.take(3).join(', ')}',
+                        l.t(
+                          'Etiket: ${result.station.tags.take(3).join(', ')}',
+                          'Tags: ${result.station.tags.take(3).join(', ')}',
+                        ),
                     ].join('  •  '),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
@@ -186,7 +197,11 @@ class RoundRevealCard extends StatelessWidget {
                   ? Icons.emoji_events_rounded
                   : Icons.skip_next_rounded,
             ),
-            label: Text(isLastRound ? 'Sonuçları Gör' : 'Sonraki Frekans'),
+            label: Text(
+              isLastRound
+                  ? l.t('Sonuçları Gör', 'View Results')
+                  : l.t('Sonraki Frekans', 'Next Frequency'),
+            ),
             style: FilledButton.styleFrom(
               backgroundColor: z.amber,
               foregroundColor: z.ink,

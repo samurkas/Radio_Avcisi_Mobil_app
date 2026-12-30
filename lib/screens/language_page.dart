@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../core/app_strings.dart';
 import '../data/countries.dart';
 import '../models/language_station.dart';
 import '../models/station_item.dart';
@@ -12,15 +13,7 @@ import '../services/radio_browser_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/studio.dart';
 
-enum _LanguageFilter {
-  all('Tümü'),
-  spoken('Konuşma / Haber'),
-  music('Müzik'),
-  favorites('Favoriler');
-
-  final String label;
-  const _LanguageFilter(this.label);
-}
+enum _LanguageFilter { all, spoken, music, favorites }
 
 class LanguagePage extends StatefulWidget {
   final RadioBrowserService? directory;
@@ -98,6 +91,13 @@ class _LanguagePageState extends State<LanguagePage> {
     super.dispose();
   }
 
+  String _filterLabel(AppStrings l, _LanguageFilter f) => switch (f) {
+    _LanguageFilter.all => l.t('Tümü', 'All'),
+    _LanguageFilter.spoken => l.t('Konuşma / Haber', 'Talk / News'),
+    _LanguageFilter.music => l.t('Müzik', 'Music'),
+    _LanguageFilter.favorites => l.t('Favoriler', 'Favorites'),
+  };
+
   Future<void> select(StudyLanguage next) async {
     final request = ++query;
     setState(() {
@@ -117,9 +117,12 @@ class _LanguagePageState extends State<LanguagePage> {
       if (mounted && request == query) setState(() => stations = rows);
     } catch (_) {
       if (mounted && request == query) {
+        final l = context.l10n;
         setState(
-          () => error =
-              'Kanallar alınamadı. Bağlantını kontrol edip tekrar dene.',
+          () => error = l.t(
+            'Kanallar alınamadı. Bağlantını kontrol edip tekrar dene.',
+            'Could not load stations. Check your connection and try again.',
+          ),
         );
       }
     } finally {
@@ -138,7 +141,11 @@ class _LanguagePageState extends State<LanguagePage> {
       fallbackLabel: language?.label ?? '',
     );
     await audio.playListening(item.toNowPlaying());
-    await widget.library?.recordListening(item);
+    await widget.library?.recordListening(
+      item,
+      league: widget.league,
+      signedIn: widget.signedIn,
+    );
   }
 
   Future<void> _toggleFavorite(LanguageStation station) async {
@@ -157,6 +164,7 @@ class _LanguagePageState extends State<LanguagePage> {
 
   Future<void> pick() async {
     final z = context.zonara;
+    final l = context.l10n;
     final next = await showModalBottomSheet<StudyLanguage>(
       context: context,
       showDragHandle: true,
@@ -164,19 +172,22 @@ class _LanguagePageState extends State<LanguagePage> {
       builder: (ctx) => ListView(
         shrinkWrap: true,
         children: [
-          const Padding(
-            padding: EdgeInsets.fromLTRB(20, 0, 20, 10),
-            child: Text('Dinlemek istediğin dil', style: sectionTitle),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+            child: Text(
+              l.t('Dinlemek istediğin dil', 'Choose a language'),
+              style: sectionTitle,
+            ),
           ),
-          for (final l in StudyLanguage.values)
+          for (final lang in StudyLanguage.values)
             ListTile(
-              title: Text(l.label),
+              title: Text(l.studyLanguageLabel(lang)),
               leading: Text(
-                l.name.toUpperCase(),
+                lang.name.toUpperCase(),
                 style: TextStyle(color: z.mint, fontWeight: FontWeight.w700),
               ),
-              trailing: l == language ? const Icon(Icons.check) : null,
-              onTap: () => Navigator.pop(ctx, l),
+              trailing: lang == language ? const Icon(Icons.check) : null,
+              onTap: () => Navigator.pop(ctx, lang),
             ),
         ],
       ),
@@ -199,11 +210,13 @@ class _LanguagePageState extends State<LanguagePage> {
           break;
       }
       if (q.isEmpty) return true;
-      final countryName =
-          findCountryByCode(entry.country)?.nameTr.toLowerCase() ?? '';
+      final meta = findCountryByCode(entry.country);
+      final nameTr = meta?.nameTr.toLowerCase() ?? '';
+      final nameEn = meta?.nameEn.toLowerCase() ?? '';
       return entry.name.toLowerCase().contains(q) ||
           entry.country.toLowerCase().contains(q) ||
-          countryName.contains(q) ||
+          nameTr.contains(q) ||
+          nameEn.contains(q) ||
           entry.tags.any((t) => t.toLowerCase().contains(q));
     }).toList();
   }
@@ -217,6 +230,7 @@ class _LanguagePageState extends State<LanguagePage> {
       listenable: listenable,
       builder: (context, _) {
         final z = context.zonara;
+        final l = context.l10n;
         final filtered = _filteredStations;
         return CustomScrollView(
           slivers: [
@@ -226,12 +240,18 @@ class _LanguagePageState extends State<LanguagePage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Kicker('DİNLEME STÜDYOSU'),
-                    const SizedBox(height: 8),
-                    const Text('Dil Stüdyosu', style: heroTitle),
+                    Kicker(l.t('DİNLEME STÜDYOSU', 'LISTENING STUDIO')),
                     const SizedBox(height: 8),
                     Text(
-                      'Bir dil seç, arka planda kesintisiz dinleyerek kulağını geliştir.',
+                      l.t('Dil Stüdyosu', 'Language Studio'),
+                      style: heroTitle,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      l.t(
+                        'Bir dil seç, arka planda kesintisiz dinleyerek kulağını geliştir.',
+                        'Pick a language and train your ear with live background radio.',
+                      ),
                       style: TextStyle(
                         fontSize: 16,
                         color: z.textSecondary,
@@ -249,13 +269,13 @@ class _LanguagePageState extends State<LanguagePage> {
                             spacing: 10,
                             runSpacing: 10,
                             children: [
-                              for (final l in StudyLanguage.values)
+                              for (final lang in StudyLanguage.values)
                                 SizedBox(
                                   width: width,
                                   child: StudioPanel(
                                     padding: EdgeInsets.zero,
                                     child: InkWell(
-                                      onTap: () => select(l),
+                                      onTap: () => select(lang),
                                       child: Padding(
                                         padding: const EdgeInsets.all(14),
                                         child: Column(
@@ -265,7 +285,7 @@ class _LanguagePageState extends State<LanguagePage> {
                                             Row(
                                               children: [
                                                 Text(
-                                                  l.name.toUpperCase(),
+                                                  lang.name.toUpperCase(),
                                                   style: TextStyle(
                                                     color: z.amber,
                                                     fontWeight: FontWeight.w900,
@@ -283,7 +303,7 @@ class _LanguagePageState extends State<LanguagePage> {
                                             ),
                                             const SizedBox(height: 10),
                                             Text(
-                                              l.label,
+                                              l.studyLanguageLabel(lang),
                                               style: const TextStyle(
                                                 fontSize: 16,
                                                 fontWeight: FontWeight.w700,
@@ -310,8 +330,13 @@ class _LanguagePageState extends State<LanguagePage> {
                             size: 32,
                             color: z.mint,
                           ),
-                          title: Text(language!.label, style: sectionTitle),
-                          subtitle: const Text('Dinlediğin dil'),
+                          title: Text(
+                            l.studyLanguageLabel(language!),
+                            style: sectionTitle,
+                          ),
+                          subtitle: Text(
+                            l.t('Dinlediğin dil', 'Active language'),
+                          ),
                           trailing: const Icon(Icons.expand_more),
                         ),
                       ),
@@ -320,12 +345,18 @@ class _LanguagePageState extends State<LanguagePage> {
                         controller: _searchController,
                         onChanged: (v) => setState(() => _searchQuery = v),
                         decoration: InputDecoration(
-                          hintText: 'Kanal, ülke veya tür ara…',
+                          hintText: l.t(
+                            'Kanal, ülke veya tür ara…',
+                            'Search station, country, or genre…',
+                          ),
                           prefixIcon: const Icon(Icons.search_rounded),
                           suffixIcon: _searchQuery.isEmpty
                               ? null
                               : IconButton(
-                                  tooltip: 'Aramayı temizle',
+                                  tooltip: l.t(
+                                    'Aramayı temizle',
+                                    'Clear search',
+                                  ),
                                   icon: const Icon(Icons.close_rounded),
                                   onPressed: () {
                                     _searchController.clear();
@@ -359,7 +390,7 @@ class _LanguagePageState extends State<LanguagePage> {
                                 Padding(
                                   padding: const EdgeInsets.only(right: 8),
                                   child: ChoiceChip(
-                                    label: Text(f.label),
+                                    label: Text(_filterLabel(l, f)),
                                     selected: _filter == f,
                                     onSelected: (_) =>
                                         setState(() => _filter = f),
@@ -395,18 +426,33 @@ class _LanguagePageState extends State<LanguagePage> {
                         child: Text(
                           _searchQuery.trim().isEmpty &&
                                   _filter == _LanguageFilter.all
-                              ? 'Kanallar · ${stations.length}'
-                              : 'Bulunan · ${filtered.length} / ${stations.length}',
+                              ? l.t(
+                                  'Kanallar · ${stations.length}',
+                                  'Stations · ${stations.length}',
+                                )
+                              : l.t(
+                                  'Bulunan · ${filtered.length} / ${stations.length}',
+                                  'Matches · ${filtered.length} / ${stations.length}',
+                                ),
                           style: sectionTitle,
                         ),
                       ),
                       if (filtered.isEmpty)
                         Notice(
                           _filter == _LanguageFilter.favorites
-                              ? 'Bu dilde henüz favori kanalın yok. İstasyonların yanındaki kalbe dokunarak kaydedebilirsin.'
+                              ? l.t(
+                                  'Bu dilde henüz favori kanalın yok. İstasyonların yanındaki kalbe dokunarak kaydedebilirsin.',
+                                  'No favorite stations in this language yet. Tap the heart icon to save one.',
+                                )
                               : _searchQuery.trim().isEmpty
-                              ? 'Bu filtrede uygun canlı kanal bulunamadı.'
-                              : 'Aramana uygun kanal bulunamadı.',
+                              ? l.t(
+                                  'Bu filtrede uygun canlı kanal bulunamadı.',
+                                  'No live stations match this filter.',
+                                )
+                              : l.t(
+                                  'Aramana uygun kanal bulunamadı.',
+                                  'No stations match your search.',
+                                ),
                         ),
                     ],
                   ],
@@ -458,9 +504,10 @@ class _LanguagePageState extends State<LanguagePage> {
                       subtitle: Text(
                         [
                           if (entry.country.isNotEmpty)
-                            findCountryByCode(entry.country)?.nameTr ??
-                                entry.country,
-                          entry.spoken ? 'Konuşma / haber' : language!.label,
+                            l.countryNameByCode(entry.country),
+                          entry.spoken
+                              ? l.t('Konuşma / haber', 'Talk / news')
+                              : l.studyLanguageLabel(language!),
                         ].join(' · '),
                         style: TextStyle(color: z.textSecondary),
                       ),
@@ -470,8 +517,11 @@ class _LanguagePageState extends State<LanguagePage> {
                           if (widget.library != null)
                             IconButton(
                               tooltip: isFav
-                                  ? 'Favorilerden çıkar'
-                                  : 'Favorilere ekle',
+                                  ? l.t(
+                                      'Favorilerden çıkar',
+                                      'Remove favorite',
+                                    )
+                                  : l.t('Favorilere ekle', 'Add to favorites'),
                               icon: Icon(
                                 isFav
                                     ? Icons.favorite_rounded

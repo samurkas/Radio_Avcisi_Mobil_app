@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../core/app_strings.dart';
 import '../services/global_audio_service.dart';
 import '../services/league_service.dart';
 import '../services/library_service.dart';
@@ -74,7 +75,7 @@ class _DailyPageState extends State<DailyPage> with WidgetsBindingObserver {
         if (mounted && !playing) refresh();
       });
     } catch (e) {
-      if (mounted) setState(() => error = studioError(e));
+      if (mounted) setState(() => error = studioError(e, isEn: context.l10n.isEn));
     } finally {
       if (mounted) setState(() => loading = false);
     }
@@ -121,6 +122,7 @@ class _DailyPageState extends State<DailyPage> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final z = context.zonara;
+    final l = context.l10n;
     final r = run;
     final day =
         r?.day ??
@@ -137,9 +139,9 @@ class _DailyPageState extends State<DailyPage> with WidgetsBindingObserver {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: studioPadding,
         children: [
-          Kicker(trDate(day)),
+          Kicker(l.formatDayKey(day)),
           const SizedBox(height: 8),
-          const Text('Günlük Av', style: heroTitle),
+          Text(l.t('Günlük Av', 'Daily Hunt'), style: heroTitle),
           const SizedBox(height: 14),
           DecoratedBox(
             decoration: BoxDecoration(
@@ -160,7 +162,10 @@ class _DailyPageState extends State<DailyPage> with WidgetsBindingObserver {
                       artPath,
                       fit: BoxFit.cover,
                       alignment: const Alignment(0, .15),
-                      semanticLabel: 'Günün kısa dalga radyosu',
+                      semanticLabel: l.t(
+                        'Günün kısa dalga radyosu',
+                        "Today's shortwave radio",
+                      ),
                     ),
                   ),
                 ),
@@ -172,20 +177,34 @@ class _DailyPageState extends State<DailyPage> with WidgetsBindingObserver {
                       const DialRule(),
                       const SizedBox(height: 6),
                       Text(
-                        done ? 'Bugünkü av tamamlandı' : 'Beş yayın, beş ülke.',
+                        done
+                            ? l.t('Bugünkü av tamamlandı', "Today's hunt is done")
+                            : l.t(
+                                'Beş yayın, beş ülke.',
+                                'Five broadcasts, five countries.',
+                              ),
                         style: sectionTitle,
                       ),
                       const SizedBox(height: 5),
                       Text(
                         done
-                            ? '${r!.correct}/5 doğru · ${r.total} puan'
-                            : '20 saniye dinle. Doğru ülkeyi erken bul, hız puanını artır.',
+                            ? l.t(
+                                '${r!.correct}/5 doğru · ${r.total} puan',
+                                '${r!.correct}/5 correct · ${r.total} pts',
+                              )
+                            : l.t(
+                                '20 saniye dinle. Doğru ülkeyi erken bul, hız puanını artır.',
+                                'Listen for 20 seconds. Guess right early for a bigger speed bonus.',
+                              ),
                         style: TextStyle(color: z.textSecondary, height: 1.4),
                       ),
                       const SizedBox(height: 14),
                       if (widget.preview) ...[
                         Text(
-                          'Günlük seri Google hesabıyla açılır.',
+                          l.t(
+                            'Günlük seri Google hesabıyla açılır.',
+                            'Daily series requires signing in with Google.',
+                          ),
                           style: TextStyle(color: z.mint),
                         ),
                         const SizedBox(height: 8),
@@ -193,15 +212,21 @@ class _DailyPageState extends State<DailyPage> with WidgetsBindingObserver {
                       PrimaryAction(
                         widget.preview
                             ? (widget.onSignIn != null
-                                  ? 'Google ile giriş yap'
-                                  : 'Hesap durumunu gör')
+                                  ? l.t(
+                                      'Google ile giriş yap',
+                                      'Sign in with Google',
+                                    )
+                                  : l.t(
+                                      'Hesap durumunu gör',
+                                      'View account status',
+                                    ))
                             : done
-                            ? 'Sıralamayı gör'
+                            ? l.t('Sıralamayı gör', 'View leaderboard')
                             : loading && r == null
-                            ? 'Seri alınıyor…'
+                            ? l.t('Seri alınıyor…', 'Loading series…')
                             : r?.stage == 'live' || r?.stage == 'ready'
-                            ? 'Seriye devam et'
-                            : 'Günlük seriyi başlat',
+                            ? l.t('Seriye devam et', 'Resume series')
+                            : l.t('Günlük seriyi başlat', 'Start daily hunt'),
                         widget.preview
                             ? enter
                             : done
@@ -227,8 +252,11 @@ class _DailyPageState extends State<DailyPage> with WidgetsBindingObserver {
               children: [
                 Row(
                   children: [
-                    const Expanded(
-                      child: Text('Bugünkü turlar', style: sectionTitle),
+                    Expanded(
+                      child: Text(
+                        l.t('Bugünkü turlar', "Today's rounds"),
+                        style: sectionTitle,
+                      ),
                     ),
                     Icon(
                       Icons.local_fire_department_outlined,
@@ -236,7 +264,7 @@ class _DailyPageState extends State<DailyPage> with WidgetsBindingObserver {
                       size: 19,
                     ),
                     Text(
-                      ' ${r?.streak ?? 0} gün',
+                      l.t(' ${r?.streak ?? 0} gün', ' ${r?.streak ?? 0}d'),
                       style: TextStyle(
                         color: z.amber,
                         fontWeight: FontWeight.w700,
@@ -271,8 +299,10 @@ class _DailyPageState extends State<DailyPage> with WidgetsBindingObserver {
                                     color: r.history[i].correct
                                         ? z.emerald
                                         : z.coral,
-                                    semanticLabel:
-                                        'Tur ${i + 1}, ${r.history[i].correct ? "doğru" : "yanlış"}',
+                                    semanticLabel: l.t(
+                                      'Tur ${i + 1}, ${r.history[i].correct ? "doğru" : "yanlış"}',
+                                      'Round ${i + 1}, ${r.history[i].correct ? "correct" : "wrong"}',
+                                    ),
                                   )
                                 : Text(
                                     '${i + 1}',
@@ -285,7 +315,10 @@ class _DailyPageState extends State<DailyPage> with WidgetsBindingObserver {
                 ),
                 const SizedBox(height: 11),
                 Text(
-                  'Türkiye saatiyle her gece 00.00’da yenilenir.',
+                  l.t(
+                    'Türkiye saatiyle her gece 00.00’da yenilenir.',
+                    'Resets daily at 00:00 Istanbul time (UTC+3).',
+                  ),
                   style: TextStyle(fontSize: 12, color: z.textSecondary),
                 ),
               ],
@@ -294,11 +327,14 @@ class _DailyPageState extends State<DailyPage> with WidgetsBindingObserver {
           const SizedBox(height: 12),
           ExpansionTile(
             tilePadding: const EdgeInsets.symmetric(horizontal: 4),
-            title: const Text('Puan nasıl hesaplanır?'),
+            title: Text(l.t('Puan nasıl hesaplanır?', 'How is scoring calculated?')),
             childrenPadding: const EdgeInsets.fromLTRB(4, 0, 4, 15),
             children: [
               Text(
-                'Her doğru tahmin 600 puan. Sunucu yayını açtıktan sonraki 4 saniye bağlantı payıdır. Sonraki 20 saniyede hız bonusu 400’den 0’a iner. Yanlış cevap 0 puandır. Beş turu tamamladığında puanın üç listeye de eklenir.',
+                l.t(
+                  'Her doğru tahmin 600 puan. Sunucu yayını açtıktan sonraki 4 saniye bağlantı payıdır. Sonraki 20 saniyede hız bonusu 400’den 0’a iner. Yanlış cevap 0 puandır. Beş turu tamamladığında puanın üç listeye de eklenir.',
+                  'Each correct guess awards 600 points. The first 4 seconds after the server opens the round are a connection buffer. Over the next 20 seconds, the speed bonus scales from 400 down to 0. Wrong answers score 0.',
+                ),
                 style: TextStyle(color: z.textSecondary, height: 1.45),
               ),
             ],

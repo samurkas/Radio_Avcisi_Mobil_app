@@ -2,7 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
-import '../data/countries.dart';
+import '../core/app_strings.dart';
 import '../data/language_labels.dart';
 import '../models/game_models.dart';
 import '../models/station_item.dart';
@@ -15,8 +15,6 @@ import '../services/stream_validator_service.dart';
 import '../services/storage_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/studio.dart';
-
-String _country(String code) => findCountryByCode(code)?.nameTr ?? code;
 
 class RankedGame extends StatefulWidget {
   final LeagueService league;
@@ -103,19 +101,23 @@ class _RankedGameState extends State<RankedGame> with WidgetsBindingObserver {
 
   Future<bool> _confirmExit() async {
     final z = context.zonara;
+    final l = context.l10n;
     final shouldLeave = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: z.surface,
-        title: const Text('Günlük turdan çıkılsın mı?'),
+        title: Text(l.t('Günlük turdan çıkılsın mı?', 'Leave daily round?')),
         content: Text(
-          'Açılan turun sunucu süresi işlemeye devam eder. İstediğin zaman kaldığın yerden dönebilirsin.',
+          l.t(
+            'Açılan turun sunucu süresi işlemeye devam eder. İstediğin zaman kaldığın yerden dönebilirsin.',
+            'The server timer for this round keeps running. You can return anytime to continue.',
+          ),
           style: TextStyle(color: z.textSecondary),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Devam Et'),
+            child: Text(l.t('Devam Et', 'Keep playing')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(true),
@@ -123,7 +125,7 @@ class _RankedGameState extends State<RankedGame> with WidgetsBindingObserver {
               backgroundColor: z.coral,
               foregroundColor: Colors.white,
             ),
-            child: const Text('Çık'),
+            child: Text(l.t('Çık', 'Leave')),
           ),
         ],
       ),
@@ -158,7 +160,9 @@ class _RankedGameState extends State<RankedGame> with WidgetsBindingObserver {
         if (mounted) unawaited(tune());
       }
     } catch (e) {
-      if (mounted) setState(() => error = studioError(e));
+      if (mounted) {
+        setState(() => error = studioError(e, isEn: context.l10n.isEn));
+      }
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -183,16 +187,22 @@ class _RankedGameState extends State<RankedGame> with WidgetsBindingObserver {
         }
       }
       if (mounted && id == generation) {
+        final l = context.l10n;
         setState(
-          () => error =
-              'Bu yayınlara bağlanılamadı. Yeniden deneyebilir veya bu turu geçebilirsin.',
+          () => error = l.t(
+            'Bu yayınlara bağlanılamadı. Yeniden deneyebilir veya bu turu geçebilirsin.',
+            'Could not connect to these streams. You can retry or skip this round.',
+          ),
         );
       }
     } catch (_) {
       if (mounted && id == generation) {
+        final l = context.l10n;
         setState(
-          () => error =
-              'Yayın açılamadı. Yeniden deneyebilir veya bu turu geçebilirsin.',
+          () => error = l.t(
+            'Yayın açılamadı. Yeniden deneyebilir veya bu turu geçebilirsin.',
+            'Stream failed to open. You can retry or skip this round.',
+          ),
         );
       }
     } finally {
@@ -233,6 +243,8 @@ class _RankedGameState extends State<RankedGame> with WidgetsBindingObserver {
             widget.library?.recordChallengeDiscovery(
               last.country,
               stationName: matched?.name ?? '',
+              league: widget.league,
+              signedIn: widget.signedIn,
             ),
           );
         }
@@ -243,7 +255,9 @@ class _RankedGameState extends State<RankedGame> with WidgetsBindingObserver {
         });
       }
     } catch (e) {
-      if (mounted) setState(() => error = studioError(e));
+      if (mounted) {
+        setState(() => error = studioError(e, isEn: context.l10n.isEn));
+      }
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -263,10 +277,18 @@ class _RankedGameState extends State<RankedGame> with WidgetsBindingObserver {
   }
 
   Future<void> _copyShareSummary() async {
+    final l = context.l10n;
     await Clipboard.setData(ClipboardData(text: _buildDailyShareText()));
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Günlük Av sonucu panoya kopyalandı.')),
+      SnackBar(
+        content: Text(
+          l.t(
+            'Günlük Av sonucu panoya kopyalandı.',
+            'Daily Hunt result copied to clipboard.',
+          ),
+        ),
+      ),
     );
   }
 
@@ -277,6 +299,7 @@ class _RankedGameState extends State<RankedGame> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final z = context.zonara;
+    final l = context.l10n;
     final last = run.history.lastOrNull;
     final active = run.choices.isNotEmpty;
     final seconds = (20 - listenTime.elapsed.inSeconds).clamp(0, 20);
@@ -296,7 +319,7 @@ class _RankedGameState extends State<RankedGame> with WidgetsBindingObserver {
         }
       },
       child: Scaffold(
-        appBar: AppBar(title: const Text('Günlük Av')),
+        appBar: AppBar(title: Text(l.t('Günlük Av', 'Daily Hunt'))),
         body: SafeArea(
           child: Center(
             child: ConstrainedBox(
@@ -304,16 +327,16 @@ class _RankedGameState extends State<RankedGame> with WidgetsBindingObserver {
               child: ListView(
                 padding: studioPadding,
                 children: [
-                  Kicker(trDate(run.day)),
+                  Kicker(l.formatDayKey(run.day)),
                   const SizedBox(height: 9),
                   Text(
                     run.done
-                        ? 'Av tamamlandı'
+                        ? l.t('Av tamamlandı', 'Hunt complete')
                         : active
-                        ? 'Bu yayın nereden?'
+                        ? l.t('Bu yayın nereden?', 'Where is this broadcast from?')
                         : last == null
-                        ? 'Frekans aranıyor…'
-                        : 'Tur sonucu',
+                        ? l.t('Frekans aranıyor…', 'Tuning in…')
+                        : l.t('Tur sonucu', 'Round result'),
                     style: heroTitle,
                   ),
                   const SizedBox(height: 17),
@@ -327,9 +350,17 @@ class _RankedGameState extends State<RankedGame> with WidgetsBindingObserver {
                             children: [
                               Icon(Icons.graphic_eq, color: z.amber),
                               const SizedBox(width: 8),
-                              Text('Yayın ${run.index + 1} / 5'),
+                              Text(
+                                l.t(
+                                  'Yayın ${run.index + 1} / 5',
+                                  'Broadcast ${run.index + 1} / 5',
+                                ),
+                              ),
                               const Spacer(),
-                              Text('$seconds sn', style: sectionTitle),
+                              Text(
+                                l.t('$seconds sn', '${seconds}s'),
+                                style: sectionTitle,
+                              ),
                             ],
                           ),
                           const SizedBox(height: 15),
@@ -341,12 +372,12 @@ class _RankedGameState extends State<RankedGame> with WidgetsBindingObserver {
                           const SizedBox(height: 12),
                           Text(
                             ended
-                                ? 'Dinleme tamamlandı'
+                                ? l.t('Dinleme tamamlandı', 'Listening finished')
                                 : tuning || audio.isTuning
-                                ? 'Frekans aranıyor…'
+                                ? l.t('Frekans aranıyor…', 'Tuning in…')
                                 : audio.isPlaying
-                                ? 'Canlı yayın çalıyor'
-                                : 'Yayın bekleniyor',
+                                ? l.t('Canlı yayın çalıyor', 'Live broadcast playing')
+                                : l.t('Yayın bekleniyor', 'Waiting for stream'),
                             style: TextStyle(color: z.textSecondary),
                           ),
                         ],
@@ -358,7 +389,9 @@ class _RankedGameState extends State<RankedGame> with WidgetsBindingObserver {
                           ? null
                           : () => submit(''),
                       icon: const Icon(Icons.skip_next),
-                      label: const Text('Bu turu geç (0 puan)'),
+                      label: Text(
+                        l.t('Bu turu geç (0 puan)', 'Skip round (0 pts)'),
+                      ),
                     ),
                     for (final code in run.choices)
                       Padding(
@@ -381,7 +414,7 @@ class _RankedGameState extends State<RankedGame> with WidgetsBindingObserver {
                               !heard || busy || tuning || pendingChoice != null
                               ? null
                               : () => submit(code),
-                          child: Text(_country(code)),
+                          child: Text(l.countryNameByCode(code)),
                         ),
                       ),
                   ] else if (last != null) ...[
@@ -391,17 +424,23 @@ class _RankedGameState extends State<RankedGame> with WidgetsBindingObserver {
                         children: [
                           Kicker(
                             last.choice.isEmpty
-                                ? 'TUR GEÇİLDİ'
+                                ? l.t('TUR GEÇİLDİ', 'ROUND SKIPPED')
                                 : last.correct
-                                ? 'DOĞRU TAHMİN'
-                                : 'DOĞRU ÜLKE',
+                                ? l.t('DOĞRU TAHMİN', 'CORRECT GUESS')
+                                : l.t('DOĞRU ÜLKE', 'CORRECT COUNTRY'),
                             color: last.correct ? z.emerald : z.amber,
                           ),
                           const SizedBox(height: 6),
-                          Text(_country(last.country), style: sectionTitle),
+                          Text(
+                            l.countryNameByCode(last.country),
+                            style: sectionTitle,
+                          ),
                           const SizedBox(height: 6),
                           Text(
-                            'Bu tur +${last.points} puan · Toplam ${run.total} puan',
+                            l.t(
+                              'Bu tur +${last.points} puan · Toplam ${run.total} puan',
+                              'Round +${last.points} pts · Total ${run.total} pts',
+                            ),
                           ),
                           if (revealedItem != null) ...[
                             const SizedBox(height: 12),
@@ -445,9 +484,11 @@ class _RankedGameState extends State<RankedGame> with WidgetsBindingObserver {
                                         if (revealedItem.state.isNotEmpty)
                                           revealedItem.state,
                                         if (revealedItem.language.isNotEmpty)
-                                          localizeLanguageTr(
-                                            revealedItem.language,
-                                          ),
+                                          l.isEn
+                                              ? revealedItem.language
+                                              : localizeLanguageTr(
+                                                  revealedItem.language,
+                                                ),
                                         if (revealedItem.tags.isNotEmpty)
                                           revealedItem.tags.take(2).join(', '),
                                       ].join(' · '),
@@ -499,8 +540,14 @@ class _RankedGameState extends State<RankedGame> with WidgetsBindingObserver {
                                                 ),
                                                 label: Text(
                                                   isFav
-                                                      ? 'Favorilerde'
-                                                      : 'Favorilere Ekle',
+                                                      ? l.t(
+                                                          'Favorilerde',
+                                                          'Favorited',
+                                                        )
+                                                      : l.t(
+                                                          'Favorilere Ekle',
+                                                          'Favorite',
+                                                        ),
                                                 ),
                                               );
                                             },
@@ -516,13 +563,15 @@ class _RankedGameState extends State<RankedGame> with WidgetsBindingObserver {
                                               await widget.library
                                                   ?.recordListening(
                                                     revealedItem,
+                                                    league: widget.league,
+                                                    signedIn: widget.signedIn,
                                                   );
                                             },
                                             icon: const Icon(
                                               Icons.play_arrow_rounded,
                                               size: 18,
                                             ),
-                                            label: const Text('Dinle'),
+                                            label: Text(l.t('Dinle', 'Listen')),
                                           ),
                                       ],
                                     ),
@@ -535,7 +584,10 @@ class _RankedGameState extends State<RankedGame> with WidgetsBindingObserver {
                             Padding(
                               padding: const EdgeInsets.only(top: 12),
                               child: Text(
-                                '${run.correct}/5 doğru · ${run.streak} günlük seri',
+                                l.t(
+                                  '${run.correct}/5 doğru · ${run.streak} günlük seri',
+                                  '${run.correct}/5 correct · ${run.streak}-day streak',
+                                ),
                                 style: TextStyle(color: z.mint),
                               ),
                             ),
@@ -549,7 +601,7 @@ class _RankedGameState extends State<RankedGame> with WidgetsBindingObserver {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Kicker('PAYLAŞILABİLİR ÖZET'),
+                            Kicker(l.t('PAYLAŞILABİLİR ÖZET', 'SHAREABLE SUMMARY')),
                             const SizedBox(height: 6),
                             SelectableText(
                               _buildDailyShareText(),
@@ -562,7 +614,7 @@ class _RankedGameState extends State<RankedGame> with WidgetsBindingObserver {
                                   child: OutlinedButton.icon(
                                     onPressed: _copyShareSummary,
                                     icon: const Icon(Icons.copy_rounded, size: 17),
-                                    label: const Text('Kopyala'),
+                                    label: Text(l.t('Kopyala', 'Copy')),
                                   ),
                                 ),
                                 const SizedBox(width: 10),
@@ -574,7 +626,7 @@ class _RankedGameState extends State<RankedGame> with WidgetsBindingObserver {
                                       foregroundColor: z.ink,
                                     ),
                                     icon: const Icon(Icons.share_rounded, size: 17),
-                                    label: const Text('Paylaş'),
+                                    label: Text(l.t('Paylaş', 'Share')),
                                   ),
                                 ),
                               ],
@@ -585,7 +637,9 @@ class _RankedGameState extends State<RankedGame> with WidgetsBindingObserver {
                     ],
                     const SizedBox(height: 16),
                     PrimaryAction(
-                      run.done ? 'Sıralamaya git' : 'Sonraki yayını aç',
+                      run.done
+                          ? l.t('Sıralamaya git', 'View leaderboard')
+                          : l.t('Sonraki yayını aç', 'Open next broadcast'),
                       busy
                           ? null
                           : () => run.done
@@ -593,7 +647,7 @@ class _RankedGameState extends State<RankedGame> with WidgetsBindingObserver {
                                 : open(),
                     ),
                   ] else if (!busy && error == null)
-                    PrimaryAction('Yayını aç', open),
+                    PrimaryAction(l.t('Yayını aç', 'Open broadcast'), open),
                   if (busy)
                     const Padding(
                       padding: EdgeInsets.symmetric(vertical: 14),

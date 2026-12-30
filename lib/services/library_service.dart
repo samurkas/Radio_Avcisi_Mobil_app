@@ -240,13 +240,9 @@ class LibraryService extends ChangeNotifier {
         }
       }
 
-      for (final local in _savedTracks) {
-        if (!cloudIds.contains(local.trackId)) {
-          unawaited(
-            league.addSavedTrack(local.toCloudPayload()).catchError((Object _) {}),
-          );
-        }
-      }
+      final toPush = _savedTracks
+          .where((local) => !cloudIds.contains(local.trackId))
+          .toList();
 
       merged.sort((a, b) => b.capturedAt.compareTo(a.capturedAt));
       if (merged.length > maxTracks) {
@@ -257,6 +253,15 @@ class LibraryService extends ChangeNotifier {
         ..addAll(merged);
       notifyListeners();
       await _saveTracks();
+
+      if (toPush.isNotEmpty) {
+        await Future.wait([
+          for (final local in toPush)
+            league
+                .addSavedTrack(local.toCloudPayload())
+                .catchError((Object _) {}),
+        ]);
+      }
     } catch (_) {
       // Ağ hatasında yerel şarkı defteriyle devam et.
     }
@@ -328,6 +333,9 @@ class LibraryService extends ChangeNotifier {
         }
       }
 
+      notifyListeners();
+      await _savePassport();
+
       if (toPush.isNotEmpty) {
         // Worker tek istekte en fazla 100 damga kabul eder.
         for (var i = 0; i < toPush.length; i += 100) {
@@ -335,14 +343,11 @@ class LibraryService extends ChangeNotifier {
             i,
             i + 100 > toPush.length ? toPush.length : i + 100,
           );
-          unawaited(
-            league.upsertPassportStamps(chunk).catchError((Object _) {}),
-          );
+          await league
+              .upsertPassportStamps(chunk)
+              .catchError((Object _) {});
         }
       }
-
-      notifyListeners();
-      await _savePassport();
     } catch (_) {
       // Ağ hatasında yerel pasaportla devam et.
     }

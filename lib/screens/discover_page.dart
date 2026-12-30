@@ -242,7 +242,7 @@ class _DiscoverPageState extends State<DiscoverPage> {
                     final localClock = pick.localTime(nowUtc);
 
                     return SizedBox(
-                      width: 232,
+                      width: 244,
                       child: StudioPanel(
                         color: isCurrent ? z.featurePanel : z.surface,
                         padding: const EdgeInsets.all(14),
@@ -254,33 +254,56 @@ class _DiscoverPageState extends State<DiscoverPage> {
                             children: [
                               Row(
                                 children: [
-                                  Kicker(pick.moodFor(l.isEn), color: z.amber),
-                                  const SizedBox(width: 6),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 6,
-                                      vertical: 2,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: z.surfaceElevated,
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                    child: Text(
-                                      '${l.solarBandIcon(band)} $localClock',
-                                      style: TextStyle(
-                                        fontSize: 10.5,
-                                        fontWeight: FontWeight.w700,
-                                        color: z.textSecondary,
-                                      ),
+                                  Expanded(
+                                    child: Row(
+                                      children: [
+                                        Flexible(
+                                          child: Text(
+                                            pick.moodFor(l.isEn),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              color: z.amber,
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w700,
+                                              letterSpacing: 1.1,
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 6,
+                                            vertical: 2,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: z.surfaceElevated,
+                                            borderRadius:
+                                                BorderRadius.circular(8),
+                                          ),
+                                          child: Text(
+                                            '${l.solarBandIcon(band)} $localClock',
+                                            style: TextStyle(
+                                              fontSize: 10.5,
+                                              fontWeight: FontWeight.w700,
+                                              color: z.textSecondary,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
-                                  const Spacer(),
+                                  const SizedBox(width: 4),
                                   IconButton(
                                     visualDensity: VisualDensity.compact,
+                                    style: IconButton.styleFrom(
+                                      tapTargetSize:
+                                          MaterialTapTargetSize.shrinkWrap,
+                                    ),
                                     padding: EdgeInsets.zero,
                                     constraints: const BoxConstraints(
-                                      minWidth: 32,
-                                      minHeight: 32,
+                                      minWidth: 30,
+                                      minHeight: 30,
                                     ),
                                     tooltip: isFav
                                         ? l.t(

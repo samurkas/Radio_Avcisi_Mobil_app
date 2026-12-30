@@ -187,10 +187,10 @@ class _DailyPageState extends State<DailyPage> with WidgetsBindingObserver {
                       ),
                       const SizedBox(height: 5),
                       Text(
-                        done
+                        done && r != null
                             ? l.t(
-                                '${r!.correct}/5 doğru · ${r.total} puan',
-                                '${r!.correct}/5 correct · ${r.total} pts',
+                                '${r.correct}/5 doğru · ${r.total} puan',
+                                '${r.correct}/5 correct · ${r.total} pts',
                               )
                             : l.t(
                                 '20 saniye dinle. Doğru ülkeyi erken bul, hız puanını artır.',

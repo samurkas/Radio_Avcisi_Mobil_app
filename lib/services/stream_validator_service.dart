@@ -1,16 +1,30 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:http/http.dart' as http;
 
 import '../core/app_brand.dart';
 
 class StreamValidatorService {
   static const Duration validationTimeout = Duration(milliseconds: 2000);
+  static const List<String> _playlistExtensions = [
+    '.m3u8',
+    '.m3u',
+    '.pls',
+    '.asx',
+    '.xspf',
+  ];
 
   final http.Client Function() _openClient;
+  final bool _isDefaultClient;
+  final bool _isWeb;
 
-  StreamValidatorService({http.Client Function()? openClient})
-      : _openClient = openClient ?? http.Client.new;
+  StreamValidatorService({
+    http.Client Function()? openClient,
+    bool? isWebOverride,
+  }) : _openClient = openClient ?? http.Client.new,
+       _isDefaultClient = openClient == null,
+       _isWeb = isWebOverride ?? kIsWeb;
 
   static bool isAudioContentType(String? contentType) {
     if (contentType == null || contentType.trim().isEmpty) return false;
@@ -24,6 +38,14 @@ class StreamValidatorService {
     final uri = Uri.tryParse(url);
     if (uri == null || uri.scheme.toLowerCase() != 'https') {
       return false;
+    }
+
+    if (_isWeb && _isDefaultClient) {
+      final lowerPath = uri.path.toLowerCase();
+      for (final ext in _playlistExtensions) {
+        if (lowerPath.endsWith(ext)) return false;
+      }
+      return true;
     }
 
     final client = _openClient();

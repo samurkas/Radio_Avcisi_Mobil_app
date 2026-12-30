@@ -324,6 +324,11 @@ class GlobalAudioController extends ChangeNotifier {
   }
 
   static Future<GlobalAudioController> init({StorageService? storage}) async {
+    if (kIsWeb) {
+      final ctrl = GlobalAudioController(storage: storage);
+      await ctrl.loadSavedVolume();
+      return ctrl;
+    }
     try {
       final handler = await AudioService.init(
         builder: RadioAudioHandler.new,

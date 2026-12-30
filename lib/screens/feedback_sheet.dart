@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -72,9 +70,7 @@ class _FeedbackSheetState extends State<FeedbackSheet> {
       } catch (_) {
         appVersion = '';
       }
-      final deviceInfo = kIsWeb
-          ? 'web'
-          : '${Platform.operatingSystem} ${Platform.operatingSystemVersion}';
+      final deviceInfo = kIsWeb ? 'web' : defaultTargetPlatform.name;
       await _service.submitFeedback(
         category: _category,
         message: message,

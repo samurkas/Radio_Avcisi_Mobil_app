@@ -538,8 +538,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 const SizedBox(height: 14),
                 Text(
                   l.t(
-                    'Radio Browser Açık Dizin · © OpenStreetMap katkıcıları · © CARTO',
-                    'Radio Browser Open Directory · © OpenStreetMap contributors · © CARTO',
+                    'Radio Browser Açık Dizin · © OpenStreetMap katkıcıları',
+                    'Radio Browser Open Directory · © OpenStreetMap contributors',
                   ),
                   textAlign: TextAlign.center,
                   style: TextStyle(color: z.textSecondary, fontSize: 11.5),

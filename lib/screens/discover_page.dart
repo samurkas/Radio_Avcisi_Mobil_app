@@ -100,7 +100,7 @@ class _DiscoverPageState extends State<DiscoverPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Kicker(l.t('ZONARA STÜDYO', 'ZONARA STUDIO')),
+                      Kicker(l.t('RADYO AVCISI STÜDYO', 'RADYO AVCISI STUDIO')),
                       const SizedBox(height: 6),
                       Text(
                         l.t('Dünyayı canlı dinle', 'Listen to the world live'),
@@ -200,9 +200,14 @@ class _DiscoverPageState extends State<DiscoverPage> {
                   for (final band in SolarBand.values) ...[
                     const SizedBox(width: 8),
                     ChoiceChip(
-                      label: Text(
-                        '${l.solarBandIcon(band)} ${l.solarBandLabel(band)}',
+                      avatar: Icon(
+                        _solarIcon(band),
+                        size: 16,
+                        color: _solarFilter == band
+                            ? (z.isDark ? z.ink : z.background)
+                            : z.amber,
                       ),
+                      label: Text(l.solarBandLabel(band)),
                       selected: _solarFilter == band,
                       onSelected: (_) => setState(
                         () => _solarFilter = _solarFilter == band ? null : band,
@@ -576,3 +581,11 @@ class _StationRowTile extends StatelessWidget {
     );
   }
 }
+
+IconData _solarIcon(SolarBand band) => switch (band) {
+  SolarBand.morning => Icons.wb_twilight_rounded,
+  SolarBand.daytime => Icons.wb_sunny_rounded,
+  SolarBand.golden => Icons.brightness_6_rounded,
+  SolarBand.night => Icons.nights_stay_rounded,
+};
+

@@ -217,7 +217,7 @@ void main() {
     expect(resolveExplorerRank(3, isEn: true).title, 'Shortwave Traveler');
     expect(resolveExplorerRank(10, isEn: true).title, 'Continental Explorer');
     expect(resolveExplorerRank(20, isEn: true).title, 'Global Listener');
-    expect(resolveExplorerRank(35, isEn: true).title, 'Zonara Master');
+    expect(resolveExplorerRank(35, isEn: true).title, 'Radio Master');
     expect(resolveExplorerRank(50, isEn: true).title, 'World Envoy');
 
     SharedPreferences.setMockInitialValues({});
@@ -240,7 +240,7 @@ void main() {
 
     SharedPreferences.setMockInitialValues({});
     PackageInfo.setMockInitialValues(
-      appName: 'Zonara',
+      appName: 'Radyo Avcısı',
       packageName: 'com.radyoavcisi.radyo_avcisi',
       version: '2.2.0',
       buildNumber: '8',
@@ -310,10 +310,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('All'), findsOneWidget);
-      expect(find.text('🌅 Morning'), findsOneWidget);
-      expect(find.text('🌙 Night'), findsOneWidget);
+      expect(find.text('Morning'), findsOneWidget);
+      expect(find.text('Night'), findsOneWidget);
 
-      await tester.tap(find.text('🌙 Night'));
+      await tester.tap(find.text('Night'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('All'));
       await tester.pumpAndSettle();

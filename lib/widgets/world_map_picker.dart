@@ -74,9 +74,7 @@ class _WorldMapPickerState extends State<WorldMapPicker> {
   @override
   Widget build(BuildContext context) {
     final z = context.zonara;
-    final tileUrl = z.isDark
-        ? 'https://basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
-        : 'https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
+    const tileUrl = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
     final markers = <Marker>[];
     final polylines = <Polyline>[];
 
@@ -162,8 +160,18 @@ class _WorldMapPickerState extends State<WorldMapPicker> {
                 children: [
                   TileLayer(
                     urlTemplate: tileUrl,
-                    retinaMode: RetinaMode.isHighDensity(context),
                     userAgentPackageName: AppBrand.packageId,
+                    tileBuilder: z.isDark
+                        ? (context, tileWidget, tile) => ColorFiltered(
+                              colorFilter: const ColorFilter.matrix(<double>[
+                                 0.459, -1.144, -0.115, 0, 216,
+                                -0.349, -0.353, -0.118, 0, 233,
+                                -0.349, -1.173,  0.702, 0, 229,
+                                 0.0,    0.0,    0.0,   1,   0,
+                              ]),
+                              child: tileWidget,
+                            )
+                        : null,
                     errorTileCallback: (_, __, ___) {
                       if (mounted && !_tileError) {
                         WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -179,7 +187,6 @@ class _WorldMapPickerState extends State<WorldMapPicker> {
                   const RichAttributionWidget(
                     attributions: [
                       TextSourceAttribution('© OpenStreetMap contributors'),
-                      TextSourceAttribution('© CARTO'),
                     ],
                   ),
                 ],

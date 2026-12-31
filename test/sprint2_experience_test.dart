@@ -193,7 +193,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('ZONARA STÜDYO'), findsOneWidget);
+      expect(find.text('RADYO AVCISI STÜDYO'), findsOneWidget);
       expect(find.text('Dünyayı canlı dinle'), findsOneWidget);
       expect(find.textContaining('0/'), findsAtLeastNWidgets(1));
       expect(tester.takeException(), isNull);
@@ -219,7 +219,6 @@ void main() {
       );
       await tester.pump();
       expect(find.textContaining('OpenStreetMap'), findsOneWidget);
-      expect(find.textContaining('CARTO'), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());
       expect(tester.takeException(), isNull);
     });
@@ -262,7 +261,7 @@ void main() {
     ) async {
       SharedPreferences.setMockInitialValues({});
       PackageInfo.setMockInitialValues(
-        appName: 'Zonara',
+        appName: 'Radyo Avcısı',
         packageName: 'com.radyoavcisi.radyo_avcisi',
         version: '2.1.0',
         buildNumber: '7',
@@ -292,11 +291,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(themeCtrl.mode, ThemeMode.light);
       await tester.scrollUntilVisible(
-        find.text('Zonara 2.1.0 (7)'),
+        find.text('Radyo Avcısı 2.1.0 (7)'),
         200,
         scrollable: find.byType(Scrollable).first,
       );
-      expect(find.text('Zonara 2.1.0 (7)'), findsOneWidget);
+      expect(find.text('Radyo Avcısı 2.1.0 (7)'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }

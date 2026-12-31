@@ -1,0 +1,137 @@
+name: Radyo Avcısı Release
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v2.2.1)'
+        required: true
+        default: 'v2.2.1'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.1'
+          channel: stable
+          cache: true
+      - name: Use the Java 21 toolchain for Android lint
+        run: flutter config --jdk-dir="$JAVA_HOME"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Resolve release tag
+        id: meta
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="$INPUT_TAG"
+          else
+            TAG="${{ github.ref_name }}"
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "Release tag: $TAG"
+      - run: npm ci --prefix worker && npm test --prefix worker
+      - name: Analyze and test Flutter
+        run: bash scripts/build_apk.sh test
+      - name: Read Android client configuration
+        env:
+          ANDROID_CLIENT_CONFIG: ${{ secrets.RADIO_GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -z "$ANDROID_CLIENT_CONFIG" ]; then
+            echo "::error::Firebase Android configuration missing: set the RADIO_GOOGLE_SERVICES_JSON repository secret."
+            exit 1
+          fi
+          printf '%s' "$ANDROID_CLIENT_CONFIG" > android/app/google-services.json
+          jq -e '(.project_info.project_id == "radio-master-4d4f2") and any(.client[]; .client_info.android_client_info.package_name == "com.radyoavcisi.radyo_avcisi" and any(.oauth_client[]?; .client_type == 3))' android/app/google-services.json > /dev/null
+      - name: Sabit Android imzasını hazırla
+        env:
+          KEYSTORE_B64: ${{ secrets.RADIO_KEYSTORE_BASE64 }}
+          SIGNING_PASSWORD: ${{ secrets.RADIO_KEYSTORE_PASSWORD }}
+        run: |
+          if [[ -z "$KEYSTORE_B64" || -z "$SIGNING_PASSWORD" ]]; then
+            echo "::error::Set RADIO_KEYSTORE_BASE64 and RADIO_KEYSTORE_PASSWORD to use the registered Android signing certificate."
+            exit 1
+          fi
+          umask 077
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/radyo-test.jks"
+          keytool -list -keystore "$RUNNER_TEMP/radyo-test.jks" -storepass:env SIGNING_PASSWORD -alias radyo-test > /dev/null
+          printf 'storeFile=%s/radyo-test.jks\nkeyAlias=radyo-test\n' "$RUNNER_TEMP" > android/key.properties
+      - name: Build signed APK
+        run: bash scripts/build_apk.sh build
+        env:
+          RADIO_SIGNING_PASSWORD: ${{ secrets.RADIO_KEYSTORE_PASSWORD }}
+          RADIO_WORKER_URL: ${{ vars.RADIO_WORKER_URL }}
+      - name: Verify installable APK
+        run: |
+          build_tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          apk=build/app/outputs/flutter-apk/app-release.apk
+          "$build_tools/apksigner" verify --print-certs "$apk"
+          "$build_tools/aapt2" dump badging "$apk" > "$RUNNER_TEMP/radyo-badging.txt"
+          grep -F "package: name='com.radyoavcisi.radyo_avcisi'" "$RUNNER_TEMP/radyo-badging.txt"
+      - name: Build and verify Google Play bundle
+        env:
+          RADIO_SIGNING_PASSWORD: ${{ secrets.RADIO_KEYSTORE_PASSWORD }}
+          RADIO_WORKER_URL: ${{ vars.RADIO_WORKER_URL }}
+        run: |
+          test -n "$RADIO_WORKER_URL"
+          flutter build appbundle --release --obfuscate --split-debug-info=build/app/outputs/symbols --dart-define="RADIO_WORKER_URL=$RADIO_WORKER_URL"
+          bundle=build/app/outputs/bundle/release/app-release.aab
+          jarsigner -verify "$bundle" > "$RUNNER_TEMP/bundle-signature.txt"
+          grep -F 'jar verified.' "$RUNNER_TEMP/bundle-signature.txt"
+          keytool -exportcert -keystore "$RUNNER_TEMP/radyo-test.jks" -storepass:env RADIO_SIGNING_PASSWORD -alias radyo-test -rfc > "$RUNNER_TEMP/expected.pem"
+          keytool -printcert -jarfile "$bundle" -rfc > "$RUNNER_TEMP/bundle.pem"
+          cmp "$RUNNER_TEMP/expected.pem" "$RUNNER_TEMP/bundle.pem" || diff <(openssl x509 -in "$RUNNER_TEMP/expected.pem" -fingerprint -noout) <(openssl x509 -in "$RUNNER_TEMP/bundle.pem" -fingerprint -noout)
+      - name: Package release assets and checksums
+        env:
+          RELEASE_TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/release-assets"
+          cp build/app/outputs/flutter-apk/app-release.apk "$RUNNER_TEMP/release-assets/Radyo-Avcisi-${RELEASE_TAG}.apk"
+          cp build/app/outputs/bundle/release/app-release.aab "$RUNNER_TEMP/release-assets/Radyo-Avcisi-${RELEASE_TAG}.aab"
+          (cd build/app/outputs/symbols && zip -r "$RUNNER_TEMP/release-assets/Radyo-Avcisi-${RELEASE_TAG}-symbols.zip" .)
+          (cd "$RUNNER_TEMP/release-assets" && sha256sum "Radyo-Avcisi-${RELEASE_TAG}.apk" "Radyo-Avcisi-${RELEASE_TAG}.aab" "Radyo-Avcisi-${RELEASE_TAG}-symbols.zip" > checksums-sha256.txt)
+          ls -lh "$RUNNER_TEMP/release-assets"
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          cat > "$RUNNER_TEMP/release-notes.md" <<EOF
+          # Radyo Avcısı ${RELEASE_TAG}
+
+          **Dünyanın canlı sesine bağlan.** 61 ülkeden doğrulanmış canlı radyolar, gece/gündüz atlası, dil stüdyosu, bulut senkronizasyonlu ses pasaportu, yakalanan şarkı defteri (Trackbook) ve TR/EN dil desteği.
+
+          ## İndirme Dosyaları
+          - **\`Radyo-Avcisi-${RELEASE_TAG}.apk\`** — Android telefonlara doğrudan kurulum paketi (imzalı, \`com.radyoavcisi.radyo_avcisi\`).
+          - **\`Radyo-Avcisi-${RELEASE_TAG}.aab\`** — Google Play Console kapalı beta / üretim yükleme paketi (obfuscated).
+          - **\`Radyo-Avcisi-${RELEASE_TAG}-symbols.zip\`** — Play Console çökme sembol dosyaları.
+          - **\`checksums-sha256.txt\`** — Dosya bütünlüğü doğrulama özetleri.
+
+          ## Tarayıcı Önizlemesi
+          - 🌐 Canlı Web Demo: https://samurkas.github.io/Radio_Avcisi_Mobil_app/
+
+          ## Android Kurulum Notu
+          Eski farklı imzalı bir sürüm (ör. yerel debug derlemesi) kuruluysa önce kaldırıp APK dosyasını *İndirilenler* klasöründen kurabilirsin. Güncel imzalı \`v2.0+\` sürümleri üzerine doğrudan güncellenir.
+          EOF
+          if gh release view "$RELEASE_TAG" > /dev/null 2>&1; then
+            gh release edit "$RELEASE_TAG" --title "Radyo Avcısı ${RELEASE_TAG}" --notes-file "$RUNNER_TEMP/release-notes.md"
+            gh release upload "$RELEASE_TAG" "$RUNNER_TEMP/release-assets/"* --clobber
+          else
+            gh release create "$RELEASE_TAG" "$RUNNER_TEMP/release-assets/"* \
+              --title "Radyo Avcısı ${RELEASE_TAG}" \
+              --notes-file "$RUNNER_TEMP/release-notes.md"
+          fi

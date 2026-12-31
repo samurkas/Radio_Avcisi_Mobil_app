@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Canlı Web Önizleme (Tarayıcıda Dene)
+    url: https://samurkas.github.io/Radio_Avcisi_Mobil_app/
+    about: Radyo Avcısı'nı kurulum gerektirmeden tarayıcında test et.
+  - name: Kapalı Beta Rehberi
+    url: https://github.com/samurkas/Radio_Avcisi_Mobil_app/blob/main/docs/Kapali-Beta-Rehberi.md
+    about: Google Play kapalı beta test senaryoları ve kurulum notları.

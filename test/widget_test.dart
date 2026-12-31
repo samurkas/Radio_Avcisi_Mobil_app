@@ -6,7 +6,7 @@ import 'package:radyo_avcisi/main.dart';
 
 void main() {
   testWidgets(
-    'Zonara önizleme, dört ana sekme, Ayarlar tema geçişi ve Profil/Pasaport',
+    'Radyo Avcısı önizleme, dört ana sekme, Ayarlar tema geçişi ve Profil/Pasaport',
     (tester) async {
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1;
@@ -16,7 +16,7 @@ void main() {
       addTearDown(tester.platformDispatcher.clearLocaleTestValue);
       SharedPreferences.setMockInitialValues({});
       PackageInfo.setMockInitialValues(
-        appName: 'Zonara',
+        appName: 'Radyo Avcısı',
         packageName: 'com.radyoavcisi.radyo_avcisi',
         version: '2.1.0',
         buildNumber: '7',

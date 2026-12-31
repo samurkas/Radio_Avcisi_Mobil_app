@@ -82,6 +82,7 @@ test('Username validation enforces format and moderation blocklist', () => {
   assert.equal(username('ADMIN'), null);
   assert.equal(username('destek_1'), null);
   assert.equal(username('radyo_avcisi'), null);
+  assert.equal(username('radio_avcisi'), null);
   assert.equal(username('zonara'), null);
   assert.equal(username('Zonara'), null);
   assert.equal(username('siktir123'), null);

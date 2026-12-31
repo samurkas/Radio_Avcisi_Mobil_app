@@ -181,9 +181,10 @@ class _AtlasPageState extends State<AtlasPage> {
         final z = context.zonara;
         final l = context.l10n;
         final countries = _filteredCountries;
-        final tileUrl = z.isDark
-            ? 'https://basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
-            : 'https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
+        const tileUrl = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+        final unvisitedDot = z.isDark
+            ? const Color(0xFF5D7A72)
+            : const Color(0xFF8AA49B);
 
         return CustomScrollView(
           slivers: [
@@ -331,8 +332,22 @@ class _AtlasPageState extends State<AtlasPage> {
                             children: [
                               TileLayer(
                                 urlTemplate: tileUrl,
-                                retinaMode: RetinaMode.isHighDensity(context),
                                 userAgentPackageName: AppBrand.packageId,
+                                tileBuilder: z.isDark
+                                    ? (context, tileWidget, tile) =>
+                                          ColorFiltered(
+                                            colorFilter:
+                                                const ColorFilter.matrix(
+                                                  <double>[
+                                                     0.459, -1.144, -0.115, 0, 216,
+                                                    -0.349, -0.353, -0.118, 0, 233,
+                                                    -0.349, -1.173,  0.702, 0, 229,
+                                                     0.0,    0.0,    0.0,   1,   0,
+                                                  ],
+                                                ),
+                                            child: tileWidget,
+                                          )
+                                    : null,
                                 errorTileCallback: (_, __, ___) {
                                   if (mounted && !_tileError) {
                                     WidgetsBinding.instance
@@ -385,7 +400,7 @@ class _AtlasPageState extends State<AtlasPage> {
                                                           country.code,
                                                         )
                                                   ? z.emerald
-                                                  : z.mint,
+                                                  : unvisitedDot,
                                               border: Border.all(
                                                 color: z.background,
                                                 width: 1.8,
@@ -402,7 +417,6 @@ class _AtlasPageState extends State<AtlasPage> {
                                   TextSourceAttribution(
                                     '© OpenStreetMap contributors',
                                   ),
-                                  TextSourceAttribution('© CARTO'),
                                 ],
                               ),
                             ],
@@ -448,7 +462,7 @@ class _AtlasPageState extends State<AtlasPage> {
                           label: l.t('Keşfedildi', 'Discovered'),
                         ),
                         _LegendDot(
-                          color: z.mint,
+                          color: unvisitedDot,
                           label: l.t('Henüz dinlenmedi', 'Not visited yet'),
                         ),
                         _LegendDot(
@@ -468,7 +482,11 @@ class _AtlasPageState extends State<AtlasPage> {
                           final c = countries[index];
                           final selected = _selectedCountry?.code == c.code;
                           return ChoiceChip(
-                            label: Text('${c.flag} ${l.countryName(c)}'),
+                            avatar: Text(
+                              c.flag,
+                              style: const TextStyle(fontSize: 15),
+                            ),
+                            label: Text(l.countryName(c)),
                             selected: selected,
                             onSelected: (_) => _selectCountry(c),
                           );

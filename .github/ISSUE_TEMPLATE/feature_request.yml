@@ -1,0 +1,29 @@
+name: Özellik Önerisi
+description: Yeni ülke, dil, arayüz iyileştirmesi veya ürün fikri öner.
+title: "[Öneri]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: İhtiyaç veya fikir nedir?
+      description: Hangi kullanıcı deneyimini iyileştirir?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Önerilen çözüm
+      description: Nasıl çalışmasını istersin?
+  - type: dropdown
+    id: area
+    attributes:
+      label: İlgili bölüm
+      options:
+        - Keşfet
+        - Canlı Dünya Atlası
+        - Dil Stüdyosu
+        - Meydan Okuma (Günlük Av / Pratik / Sıralama)
+        - Profil, Pasaport & Şarkı Defteri
+        - Ayarlar / Tema / Dil
+        - Diğer

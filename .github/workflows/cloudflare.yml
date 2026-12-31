@@ -1,4 +1,4 @@
-name: Zonara Cloudflare
+name: Radyo Avcısı Cloudflare
 on:
   workflow_dispatch:
   push:

@@ -32,7 +32,7 @@ void main() {
     expect(resolveExplorerRank(9).remainingToNext(9), 1);
     expect(resolveExplorerRank(10).title, 'Kıta Kaşifi');
     expect(resolveExplorerRank(20).title, 'Küresel Dinleyici');
-    expect(resolveExplorerRank(35).title, 'Zonara Ustası');
+    expect(resolveExplorerRank(35).title, 'Radyo Ustası');
     expect(resolveExplorerRank(50).title, 'Dünya Elçisi');
     expect(resolveExplorerRank(55).remainingToNext(55), isNull);
   });
@@ -232,7 +232,7 @@ void main() {
         ),
       );
       await tester.pump();
-      expect(find.textContaining('CARTO'), findsOneWidget);
+      expect(find.textContaining('OpenStreetMap'), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());
       expect(tester.takeException(), isNull);
     });

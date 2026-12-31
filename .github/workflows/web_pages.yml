@@ -1,4 +1,4 @@
-name: Zonara Web (GitHub Pages)
+name: Radyo Avcısı Web (GitHub Pages)
 on:
   workflow_dispatch:
   push:

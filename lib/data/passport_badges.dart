@@ -33,7 +33,7 @@ ExplorerRank resolveExplorerRank(int discoveredCount, {bool isEn = false}) {
   }
   if (discoveredCount >= 35) {
     return ExplorerRank(
-      title: isEn ? 'Zonara Master' : 'Zonara Ustası',
+      title: isEn ? 'Radio Master' : 'Radyo Ustası',
       minCountries: 35,
       nextThreshold: 50,
     );

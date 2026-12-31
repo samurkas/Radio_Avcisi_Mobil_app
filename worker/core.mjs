@@ -30,6 +30,8 @@ const RESERVED_EXACT = new Set([
   'radyoavcisi',
   'radyo_avcisi',
   'radyoavcısı',
+  'radioavcisi',
+  'radio_avcisi',
   'zonara',
   'yetkili',
   'kurucu',
@@ -118,7 +120,7 @@ export function score(correct, elapsedMs) {
 }
 
 export const playerKey = (uid) => createHash('sha256').update(uid).digest('hex');
-export const alias = (key) => 'Zonara ' + key.slice(0, 6).toUpperCase();
+export const alias = (key) => 'Avcı ' + key.slice(0, 6).toUpperCase();
 
 export function view(day, session, profile) {
   const answers = session?.answers || [];
@@ -183,7 +185,7 @@ export async function directoryFeeds(code) {
         limit: '30',
       });
       const res = await fetch(url, {
-        headers: { 'User-Agent': 'Zonara/2.2' },
+        headers: { 'User-Agent': 'RadyoAvcisi/2.2' },
         signal: AbortSignal.timeout(2200),
       });
       if (!res.ok) continue;

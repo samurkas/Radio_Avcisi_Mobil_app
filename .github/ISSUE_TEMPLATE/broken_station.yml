@@ -1,0 +1,41 @@
+name: Bozuk İstasyon / Hatalı Ülke
+description: Çalmayan, kesilen veya yanlış ülke bilgisiyle listelenen bir radyo istasyonunu bildir.
+title: "[İstasyon]: "
+labels: ["station"]
+body:
+  - type: input
+    id: country
+    attributes:
+      label: Ülke
+      placeholder: "örn. Japonya (JP)"
+    validations:
+      required: true
+  - type: input
+    id: station_name
+    attributes:
+      label: İstasyon adı
+      placeholder: "örn. J-Pop Sakura"
+    validations:
+      required: true
+  - type: dropdown
+    id: issue_type
+    attributes:
+      label: Gözlenen sorun
+      options:
+        - Yayın hiç açılmıyor
+        - Sürekli kesiliyor / donuyor
+        - Yanlış ülke veya dil bilgisi
+        - Uygunsuz / kapanmış yayın
+        - Web CORS hatası (Android'de çalışıyor)
+    validations:
+      required: true
+  - type: input
+    id: stream_url
+    attributes:
+      label: Yayın URL'si (varsa)
+      placeholder: "https://..."
+  - type: textarea
+    id: notes
+    attributes:
+      label: Ek notlar
+      description: Platform (Android / Web) ve ek detaylar.

@@ -206,7 +206,7 @@ void main() {
     expect(find.text('Kullanım Koşulları'), findsOneWidget);
   });
 
-  testWidgets('WorldMapPicker displays OSM/CARTO attribution and disposes cleanly', (t) async {
+  testWidgets('WorldMapPicker displays OSM attribution and disposes cleanly', (t) async {
     await t.pumpWidget(
       MaterialApp(
         theme: AppTheme.buildDarkTheme(),
@@ -221,7 +221,6 @@ void main() {
     );
     await t.pump();
     expect(find.textContaining('OpenStreetMap'), findsOneWidget);
-    expect(find.textContaining('CARTO'), findsOneWidget);
     await t.pumpWidget(const SizedBox.shrink());
     expect(t.takeException(), isNull);
   });

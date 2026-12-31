@@ -116,7 +116,7 @@ class _FeedbackSheetState extends State<FeedbackSheet> {
           Text(
             l.t(
               'Karşılaştığın sorunları, bozuk istasyonları veya fikirlerini paylaşabilirsin.',
-              'Share issues, broken streams, or ideas to help improve Zonara.',
+              'Share issues, broken streams, or ideas to help improve Radyo Avcısı.',
             ),
             style: TextStyle(color: z.textSecondary, fontSize: 13.5),
           ),

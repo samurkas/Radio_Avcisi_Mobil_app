@@ -1,4 +1,4 @@
-name: Zonara Android
+name: Radyo Avcısı Android
 on:
   pull_request:
     branches: [main, master]

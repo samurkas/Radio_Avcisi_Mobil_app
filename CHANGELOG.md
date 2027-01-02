@@ -2,6 +2,15 @@
 
 Bu dosyada **Radyo Avcısı** (`com.radyoavcisi.radyo_avcisi`) projesindeki önemli değişiklikler sürüm sırasıyla belgelenir.
 
+## [2.2.2+10] — 2027-01-01
+### Kapsamlı UI, Tipografi, İkon, Harita & Yerelleştirme Cilası
+- **Tipografi & Font Ağırlıkları:** Değişken `DMSans.ttf` yerine 5 gerçek statik font ağırlığı (`Regular`, `Medium`, `SemiBold`, `Bold`, `ExtraBold` — `400..800`) üretilip `pubspec.yaml` üzerinden bağlandı; Türkçe karakterlerin (`ı İ ğ Ğ ş Ş ç Ç ö Ö ü Ü`) Android'de net ve dengeli görünmesi sağlandı ve başlık harf aralıkları (`letterSpacing`) düzeltildi.
+- **İkonografi & Marka Simgesi:** `assets/icon/mark.svg` içindeki `R` bacağı pürüzü giderilerek tüm Android mipmap/adaptive, Web ve Play Store (`512×512`) ikonları yenilendi; Android medya bildirimi için tek renkli vektör ikon (`ic_stat_radio.xml`) eklendi; alt gezinme çubuğu (`Keşfet · Atlas · Diller · Yarışma`) ve Meydan Okuma kartlarındaki yanlış güneş ikonu yerine yuvarlatılmış Material ikonları (kupa, küre, çeviri, pusula) ve güneş dilimi ikonları yerleştirildi.
+- **Tam Material 3 Tema & Bileşen Bütünlüğü:** Eksik `ColorScheme` yüzey/konteyner rolleri ile `Chip`, `SegmentedButton`, `FilledButton`, `OutlinedButton`, `Slider`, `Switch`, `Dialog` ve `InputDecoration` temaları tanımlandı; çip kontrastı, profil düğmesi ve sekme göstergeleri rafine edildi.
+- **Canlı Dünya Atlası İyileştirmeleri:** Gece/gündüz terminatörü poligon kenar çizgisi ayrıştırıldı, özel `© OpenStreetMap` rozeti ve kompakt `+ / - / sıfırla` yakınlaştırma kontrolü eklendi, ülke işaretlerinin dokunma alanları büyütüldü.
+- **Tam TR / EN Yerelleştirme & Dar Ekran Uyumu:** Oyun ekranları (`PlayScreen`, `ChoiceGrid`, `RadioPlayerCard`, `FrequencyVisualizer`, `RoundRevealCard`, `WorldMapPicker`, `SummaryScreen`, `RankedGame`), ses hata mesajları, paylaşım kartı ve geri düğmesi araç ipuçları (`LocalizedBackButton`) eksiksiz Türkçeleştirilip İngilizceye uyarlandı; `360×780 @ 1.2x` yazı ölçeğinde taşma regresyon testleri (`ui_polish_regression_test.dart`) eklendi.
+- **GitHub & Play Store Görselleri:** Tüm GitHub vitrin ekran görüntüleri, hero banner ve Google Play Store (`1080×1920`, `1024×500`, `512×512`) görselleri `v2.2.2` arayüzüyle yenilendi.
+
 ## [2.2.1+9] — 2026-12-31
 ### Marka & GitHub Vitrini
 - Uygulama adı Android, Web, Cloudflare Worker yasal sayfaları, liderlik tablosu varsayılan takma adı (`Avcı ...`), geri bildirim ve keşif ekranlarında yeniden **Radyo Avcısı** olarak sabitlendi.

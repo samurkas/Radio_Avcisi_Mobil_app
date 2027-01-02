@@ -170,10 +170,26 @@ class _AtlasPageState extends State<AtlasPage> {
     await _selectCountry(chosen);
   }
 
+  Widget _zoomControlButton({
+    required ZonaraPalette z,
+    required IconData icon,
+    required String tooltip,
+    required VoidCallback onPressed,
+  }) =>
+      IconButton(
+        tooltip: tooltip,
+        onPressed: onPressed,
+        visualDensity: VisualDensity.compact,
+        constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
+        padding: EdgeInsets.zero,
+        icon: Icon(icon, size: 18, color: z.textPrimary),
+      );
+
   @override
   Widget build(BuildContext context) {
     final nowUtc = DateTime.now().toUtc();
     final nightPoly = computeNightPolygon(nowUtc);
+    final terminatorCurve = computeTerminatorCurve(nowUtc);
 
     return ListenableBuilder(
       listenable: Listenable.merge([widget.audioController, widget.library]),
@@ -225,25 +241,15 @@ class _AtlasPageState extends State<AtlasPage> {
                                   setState(() => _searchQuery = '');
                                 },
                               ),
-                        filled: true,
-                        fillColor: z.surface,
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: 14,
                           vertical: 11,
-                        ),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          borderSide: BorderSide(color: z.border),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          borderSide: BorderSide(color: z.border),
                         ),
                       ),
                     ),
                     const SizedBox(height: 10),
                     SizedBox(
-                      height: 38,
+                      height: 40,
                       child: ListView(
                         scrollDirection: Axis.horizontal,
                         children: [
@@ -251,7 +257,7 @@ class _AtlasPageState extends State<AtlasPage> {
                             padding: const EdgeInsets.only(right: 8),
                             child: ActionChip(
                               avatar: Icon(
-                                Icons.explore_outlined,
+                                Icons.explore_rounded,
                                 size: 17,
                                 color: z.amber,
                               ),
@@ -365,9 +371,17 @@ class _AtlasPageState extends State<AtlasPage> {
                                     points: nightPoly,
                                     color: z.isDark
                                         ? Colors.black.withAlpha(80)
-                                        : const Color(0xFF102925).withAlpha(46),
-                                    borderColor: z.amber.withAlpha(90),
-                                    borderStrokeWidth: 1.2,
+                                        : const Color(0xFF102925).withAlpha(42),
+                                    borderStrokeWidth: 0,
+                                  ),
+                                ],
+                              ),
+                              PolylineLayer(
+                                polylines: [
+                                  Polyline(
+                                    points: terminatorCurve,
+                                    color: z.amber.withAlpha(110),
+                                    strokeWidth: 1.2,
                                   ),
                                 ],
                               ),
@@ -376,34 +390,41 @@ class _AtlasPageState extends State<AtlasPage> {
                                   for (final country in countries)
                                     Marker(
                                       point: LatLng(country.lat, country.lng),
-                                      width:
-                                          _selectedCountry?.code == country.code
-                                          ? 28
-                                          : 18,
-                                      height:
-                                          _selectedCountry?.code == country.code
-                                          ? 28
-                                          : 18,
+                                      width: 30,
+                                      height: 30,
                                       child: GestureDetector(
+                                        behavior: HitTestBehavior.opaque,
                                         onTap: () => _selectCountry(country),
                                         child: Tooltip(
                                           message: l.countryName(country),
-                                          child: Container(
-                                            decoration: BoxDecoration(
-                                              shape: BoxShape.circle,
-                                              color:
+                                          child: Center(
+                                            child: Container(
+                                              width:
                                                   _selectedCountry?.code ==
-                                                      country.code
-                                                  ? z.amber
-                                                  : widget.library
-                                                        .isCountryDiscovered(
-                                                          country.code,
-                                                        )
-                                                  ? z.emerald
-                                                  : unvisitedDot,
-                                              border: Border.all(
-                                                color: z.background,
-                                                width: 1.8,
+                                                          country.code
+                                                      ? 20
+                                                      : 12,
+                                              height:
+                                                  _selectedCountry?.code ==
+                                                          country.code
+                                                      ? 20
+                                                      : 12,
+                                              decoration: BoxDecoration(
+                                                shape: BoxShape.circle,
+                                                color:
+                                                    _selectedCountry?.code ==
+                                                            country.code
+                                                        ? z.amber
+                                                        : widget.library
+                                                              .isCountryDiscovered(
+                                                                country.code,
+                                                              )
+                                                        ? z.emerald
+                                                        : unvisitedDot,
+                                                border: Border.all(
+                                                  color: z.background,
+                                                  width: 1.8,
+                                                ),
                                               ),
                                             ),
                                           ),
@@ -412,20 +433,114 @@ class _AtlasPageState extends State<AtlasPage> {
                                     ),
                                 ],
                               ),
-                              const RichAttributionWidget(
-                                attributions: [
-                                  TextSourceAttribution(
-                                    '© OpenStreetMap contributors',
+                            ],
+                          ),
+                          Positioned(
+                            right: 8,
+                            bottom: 8,
+                            child: IgnorePointer(
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(maxWidth: 200),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 7,
+                                    vertical: 3,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: z.surface.withAlpha(220),
+                                    borderRadius: BorderRadius.circular(8),
+                                    border: Border.all(
+                                      color: z.border.withAlpha(160),
+                                    ),
+                                  ),
+                                  child: Text(
+                                    '© OpenStreetMap',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w600,
+                                      color: z.textSecondary,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          Positioned(
+                            top: 8,
+                            right: 8,
+                            child: Material(
+                              color: z.surface.withAlpha(220),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                side: BorderSide(color: z.border),
+                              ),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  _zoomControlButton(
+                                    z: z,
+                                    icon: Icons.add_rounded,
+                                    tooltip: l.t('Yakınlaş', 'Zoom in'),
+                                    onPressed: () {
+                                      try {
+                                        final cam = _mapController.camera;
+                                        _mapController.move(
+                                          cam.center,
+                                          min(7.0, cam.zoom + 0.8),
+                                        );
+                                      } catch (_) {}
+                                    },
+                                  ),
+                                  Divider(
+                                    height: 1,
+                                    color: z.border,
+                                    indent: 6,
+                                    endIndent: 6,
+                                  ),
+                                  _zoomControlButton(
+                                    z: z,
+                                    icon: Icons.remove_rounded,
+                                    tooltip: l.t('Uzaklaş', 'Zoom out'),
+                                    onPressed: () {
+                                      try {
+                                        final cam = _mapController.camera;
+                                        _mapController.move(
+                                          cam.center,
+                                          max(1.1, cam.zoom - 0.8),
+                                        );
+                                      } catch (_) {}
+                                    },
+                                  ),
+                                  Divider(
+                                    height: 1,
+                                    color: z.border,
+                                    indent: 6,
+                                    endIndent: 6,
+                                  ),
+                                  _zoomControlButton(
+                                    z: z,
+                                    icon: Icons.my_location_rounded,
+                                    tooltip: l.t('Görünümü sıfırla', 'Reset view'),
+                                    onPressed: () {
+                                      try {
+                                        _mapController.move(
+                                          const LatLng(24.0, 14.0),
+                                          1.55,
+                                        );
+                                      } catch (_) {}
+                                    },
                                   ),
                                 ],
                               ),
-                            ],
+                            ),
                           ),
                           if (_tileError)
                             Positioned(
                               top: 8,
                               left: 8,
-                              right: 8,
+                              right: 52,
                               child: Container(
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 10,
@@ -569,8 +684,8 @@ class _AtlasPageState extends State<AtlasPage> {
                             active ? z.amberSoft : z.surfaceElevated,
                         child: Icon(
                           item.isSpoken
-                              ? Icons.mic_none_rounded
-                              : Icons.radio_outlined,
+                              ? Icons.mic_rounded
+                              : Icons.radio_rounded,
                           color: active ? z.amber : z.mint,
                         ),
                       ),

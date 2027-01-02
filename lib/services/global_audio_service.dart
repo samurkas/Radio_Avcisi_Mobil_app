@@ -9,6 +9,8 @@ import '../core/app_brand.dart';
 import 'radio_audio_controller.dart';
 import 'storage_service.dart';
 
+enum AudioErrorCode { dropped, ended, timeout, unavailable, resumeFailed }
+
 class NowPlayingStation {
   final String name;
   final String streamUrl;
@@ -49,6 +51,7 @@ class RadioAudioHandler extends BaseAudioHandler {
   RadioPlaybackStatus _status = RadioPlaybackStatus.idle;
   String? _icyTitle;
   String? _error;
+  AudioErrorCode? _errorCode;
   double _volume = 0.85;
   bool _muted = false;
   NowPlayingStation? _station;
@@ -60,7 +63,9 @@ class RadioAudioHandler extends BaseAudioHandler {
     _eventSub = _player.playbackEventStream.listen(
       (_) {},
       onError: (Object error, StackTrace _) {
-        if (_wantsPlayback) _fail('Yayın bağlantısı kesildi.');
+        if (_wantsPlayback) {
+          _fail(AudioErrorCode.dropped, 'Yayın bağlantısı kesildi.');
+        }
       },
     );
     _icySub = _player.icyMetadataStream.listen((meta) {
@@ -77,6 +82,7 @@ class RadioAudioHandler extends BaseAudioHandler {
   RadioPlaybackStatus get status => _status;
   String? get icyTitle => _icyTitle;
   String? get error => _error;
+  AudioErrorCode? get errorCode => _errorCode;
   double get volume => _volume;
   bool get isMuted => _muted;
   NowPlayingStation? get station => _station;
@@ -114,7 +120,7 @@ class RadioAudioHandler extends BaseAudioHandler {
 
   void _handlePlayerState(PlayerState state) {
     if (state.processingState == ProcessingState.completed && _wantsPlayback) {
-      _fail('Canlı yayın sona erdi.');
+      _fail(AudioErrorCode.ended, 'Canlı yayın sona erdi.');
       return;
     }
     if (state.playing && state.processingState == ProcessingState.ready) {
@@ -136,14 +142,15 @@ class RadioAudioHandler extends BaseAudioHandler {
     if (_bufferingWatchdog?.isActive ?? false) return;
     _bufferingWatchdog = Timer(const Duration(seconds: 9), () {
       if (_wantsPlayback && _status == RadioPlaybackStatus.tuning) {
-        _fail('Yayın zaman aşımına uğradı.');
+        _fail(AudioErrorCode.timeout, 'Yayın zaman aşımına uğradı.');
       }
     });
   }
 
-  void _fail(String message) {
+  void _fail(AudioErrorCode code, String message) {
     _wantsPlayback = false;
     _bufferingWatchdog?.cancel();
+    _errorCode = code;
     _error = message;
     _setStatus(RadioPlaybackStatus.error);
     _broadcastPlaybackState(_player.playerState);
@@ -198,6 +205,7 @@ class RadioAudioHandler extends BaseAudioHandler {
     _station = next;
     _icyTitle = null;
     _error = null;
+    _errorCode = null;
     _wantsPlayback = false;
     _resumeAfterInterruption = false;
     _bufferingWatchdog?.cancel();
@@ -213,13 +221,18 @@ class RadioAudioHandler extends BaseAudioHandler {
       _startWatchdog();
       unawaited(
         _player.play().catchError((Object _) {
-          if (token == _sourceToken) _fail('Bu kanal şu anda çalmıyor.');
+          if (token == _sourceToken) {
+            _fail(AudioErrorCode.unavailable, 'Bu kanal şu anda çalmıyor.');
+          }
         }),
       );
       return true;
     } catch (_) {
       if (token == _sourceToken) {
-        _fail('Bu kanal şu anda çalmıyor. Başka bir kanal seçebilirsin.');
+        _fail(
+          AudioErrorCode.unavailable,
+          'Bu kanal şu anda çalmıyor. Başka bir kanal seçebilirsin.',
+        );
       }
       return false;
     }
@@ -242,6 +255,7 @@ class RadioAudioHandler extends BaseAudioHandler {
   Future<void> play() async {
     if (_station == null) return;
     _error = null;
+    _errorCode = null;
     _wantsPlayback = true;
     _setStatus(RadioPlaybackStatus.tuning);
     _startWatchdog();
@@ -253,11 +267,11 @@ class RadioAudioHandler extends BaseAudioHandler {
       }
       unawaited(
         _player.play().catchError((Object _) {
-          _fail('Yayın yeniden başlatılamadı.');
+          _fail(AudioErrorCode.resumeFailed, 'Yayın yeniden başlatılamadı.');
         }),
       );
     } catch (_) {
-      _fail('Yayın yeniden başlatılamadı.');
+      _fail(AudioErrorCode.resumeFailed, 'Yayın yeniden başlatılamadı.');
     }
   }
 
@@ -281,6 +295,7 @@ class RadioAudioHandler extends BaseAudioHandler {
     _station = null;
     _icyTitle = null;
     _error = null;
+    _errorCode = null;
     _setStatus(RadioPlaybackStatus.idle);
     _broadcastPlaybackState(_player.playerState);
     await super.stop();
@@ -305,6 +320,7 @@ class GlobalAudioController extends ChangeNotifier {
 
   NowPlayingStation? _fallbackStation;
   String? _fallbackError;
+  AudioErrorCode? _fallbackErrorCode;
   double _volume = 0.85;
   bool _muted = false;
 
@@ -335,6 +351,7 @@ class GlobalAudioController extends ChangeNotifier {
         config: const AudioServiceConfig(
           androidNotificationChannelId: '${AppBrand.packageId}.audio',
           androidNotificationChannelName: AppBrand.appName,
+          androidNotificationIcon: 'drawable/ic_stat_radio',
           androidNotificationOngoing: true,
           androidStopForegroundOnPause: true,
         ),
@@ -363,6 +380,7 @@ class GlobalAudioController extends ChangeNotifier {
     final created = RadioAudioController();
     created.addListener(_notifySafely);
     created.onUnexpectedPlaybackFailure = () {
+      _fallbackErrorCode = AudioErrorCode.dropped;
       _fallbackError = 'Yayın kesildi. Tekrar deneyebilirsin.';
       _notifySafely();
     };
@@ -379,6 +397,7 @@ class GlobalAudioController extends ChangeNotifier {
   bool get isTuning => status == RadioPlaybackStatus.tuning;
   String? get icyTitle => _handler?.icyTitle;
   String? get error => _handler?.error ?? _fallbackError;
+  AudioErrorCode? get errorCode => _handler?.errorCode ?? _fallbackErrorCode;
   double get volume => _handler?.volume ?? _volume;
   bool get isMuted => _handler?.isMuted ?? _muted;
   Duration? get sleepRemaining => _sleepRemaining;
@@ -387,6 +406,7 @@ class GlobalAudioController extends ChangeNotifier {
   Future<bool> playListening(NowPlayingStation station) async {
     _cancelFade();
     _fallbackError = null;
+    _fallbackErrorCode = null;
     if (_handler != null) {
       final ok = await _handler.loadAndPlay(station);
       _notifySafely();
@@ -398,6 +418,7 @@ class GlobalAudioController extends ChangeNotifier {
     await fb.setVolume(_muted ? 0.0 : _volume);
     final ok = await fb.playUrl(station.streamUrl);
     if (!ok) {
+      _fallbackErrorCode = AudioErrorCode.unavailable;
       _fallbackError = 'Bu kanal şu anda çalmıyor. Başka bir kanal seçebilirsin.';
     }
     _notifySafely();
@@ -445,6 +466,7 @@ class GlobalAudioController extends ChangeNotifier {
       await _fallback?.stop();
       _fallbackStation = null;
       _fallbackError = null;
+      _fallbackErrorCode = null;
     }
     _notifySafely();
   }

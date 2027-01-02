@@ -43,14 +43,14 @@ void main() {
       expect(find.text('Tema seçimi'), findsOneWidget);
       await tester.tap(find.text('Açık'));
       await tester.pumpAndSettle();
-      await tester.pageBack();
+      await tester.tap(find.byTooltip('Geri'));
       await tester.pumpAndSettle();
 
       // Profil & Pasaport tam sayfa
       await tester.tap(find.byTooltip('Profil & Pasaport'));
       await tester.pumpAndSettle();
       expect(find.text('Dünya Ses Pasaportu'), findsOneWidget);
-      await tester.pageBack();
+      await tester.tap(find.byTooltip('Geri'));
       await tester.pumpAndSettle();
 
       // Atlas sekmesi (harita attribution kontrolü)
@@ -59,13 +59,13 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
       expect(find.textContaining('OpenStreetMap'), findsOneWidget);
 
-      // Dil Stüdyosu sekmesi
-      await tester.tap(find.text('Dil Stüdyosu').last);
+      // Diller sekmesi
+      await tester.tap(find.text('Diller').last);
       await tester.pumpAndSettle();
       expect(find.text('İngilizce'), findsOneWidget);
 
-      // Meydan Okuma birleşik sekmesi (Günlük / Pratik / Sıralama)
-      await tester.tap(find.text('Meydan Okuma').last);
+      // Yarışma birleşik sekmesi (Günlük / Pratik / Sıralama)
+      await tester.tap(find.text('Yarışma').last);
       await tester.pumpAndSettle();
       expect(find.text('Günlük Av'), findsOneWidget);
       await tester.tap(find.text('Pratik'));

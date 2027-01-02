@@ -3,6 +3,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../core/app_brand.dart';
+import '../core/app_strings.dart';
 import '../models/game_models.dart';
 import '../services/scoring_service.dart';
 import '../theme/app_theme.dart';
@@ -74,6 +75,7 @@ class _WorldMapPickerState extends State<WorldMapPicker> {
   @override
   Widget build(BuildContext context) {
     final z = context.zonara;
+    final l = context.l10n;
     const tileUrl = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
     final markers = <Marker>[];
     final polylines = <Polyline>[];
@@ -184,12 +186,37 @@ class _WorldMapPickerState extends State<WorldMapPicker> {
                   ),
                   if (polylines.isNotEmpty) PolylineLayer(polylines: polylines),
                   if (markers.isNotEmpty) MarkerLayer(markers: markers),
-                  const RichAttributionWidget(
-                    attributions: [
-                      TextSourceAttribution('© OpenStreetMap contributors'),
-                    ],
-                  ),
                 ],
+              ),
+              Positioned(
+                right: 8,
+                bottom: 8,
+                child: IgnorePointer(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 200),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: z.surface.withAlpha(220),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: z.border.withAlpha(160)),
+                      ),
+                      child: Text(
+                        '© OpenStreetMap',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w600,
+                          color: z.textSecondary,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               ),
               if (_tileError)
                 Positioned(
@@ -207,7 +234,10 @@ class _WorldMapPickerState extends State<WorldMapPicker> {
                       border: Border.all(color: z.border),
                     ),
                     child: Text(
-                      'Harita görselleri yüklenemedi. İnternet bağlantını kontrol et.',
+                      l.t(
+                        'Harita görselleri yüklenemedi. İnternet bağlantını kontrol et.',
+                        'Map tiles could not load. Check your internet connection.',
+                      ),
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 11.5,
@@ -225,8 +255,14 @@ class _WorldMapPickerState extends State<WorldMapPicker> {
             Expanded(
               child: Text(
                 _pickedPoint == null
-                    ? 'Haritada radyonun geldiği noktaya dokun'
-                    : 'Seçilen bölge: ${_nearestCountry?.flag ?? ''} ${_nearestCountry?.nameTr ?? ''}',
+                    ? l.t(
+                        'Haritada radyonun geldiği noktaya dokun',
+                        'Tap where this broadcast is coming from',
+                      )
+                    : l.t(
+                        'Seçilen bölge: ${_nearestCountry?.flag ?? ''} ${_nearestCountry != null ? l.countryName(_nearestCountry!) : ''}',
+                        'Selected region: ${_nearestCountry?.flag ?? ''} ${_nearestCountry != null ? l.countryName(_nearestCountry!) : ''}',
+                      ),
                 style: TextStyle(
                   color: z.textSecondary,
                   fontSize: 13,
@@ -243,7 +279,7 @@ class _WorldMapPickerState extends State<WorldMapPicker> {
                   ? () => widget.onSubmitGuess(_pickedPoint!, _nearestCountry!)
                   : null,
               icon: const Icon(Icons.check_rounded, size: 18),
-              label: const Text('Tahmini Onayla'),
+              label: Text(l.t('Tahmini Onayla', 'Submit Guess')),
               style: FilledButton.styleFrom(
                 backgroundColor: z.amber,
                 foregroundColor: z.ink,

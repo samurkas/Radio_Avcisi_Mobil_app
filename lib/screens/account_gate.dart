@@ -179,12 +179,16 @@ class _AccountGateState extends State<AccountGate> {
                   children: [
                     BrandLogo(size: 38),
                     SizedBox(width: 10),
-                    Text(
-                      AppBrand.appName,
-                      style: TextStyle(
-                        fontSize: 21,
-                        letterSpacing: -.7,
-                        fontWeight: FontWeight.w800,
+                    Expanded(
+                      child: Text(
+                        AppBrand.appName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 21,
+                          letterSpacing: -0.2,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
                     ),
                   ],

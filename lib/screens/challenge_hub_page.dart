@@ -4,7 +4,6 @@ import '../core/app_strings.dart';
 import '../services/global_audio_service.dart';
 import '../services/league_service.dart';
 import '../services/library_service.dart';
-import '../theme/app_theme.dart';
 import 'board_page.dart';
 import 'daily_page.dart';
 import 'practice_page.dart';
@@ -53,7 +52,6 @@ class _ChallengeHubPageState extends State<ChallengeHubPage> {
 
   @override
   Widget build(BuildContext context) {
-    final z = context.zonara;
     final l = context.l10n;
     return Column(
       children: [
@@ -64,23 +62,18 @@ class _ChallengeHubPageState extends State<ChallengeHubPage> {
             child: SegmentedButton<_ChallengeSection>(
               segments: [
                 for (final s in _ChallengeSection.values)
-                  ButtonSegment(value: s, label: Text(_labelFor(l, s))),
+                  ButtonSegment(
+                    value: s,
+                    label: Text(
+                      _labelFor(l, s),
+                      maxLines: 1,
+                      softWrap: false,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
               ],
               selected: {_section},
               showSelectedIcon: false,
-              style: ButtonStyle(
-                backgroundColor: WidgetStateProperty.resolveWith(
-                  (states) => states.contains(WidgetState.selected)
-                      ? z.amberSoft
-                      : z.surface,
-                ),
-                foregroundColor: WidgetStateProperty.resolveWith(
-                  (states) => states.contains(WidgetState.selected)
-                      ? z.amber
-                      : z.textSecondary,
-                ),
-                side: WidgetStatePropertyAll(BorderSide(color: z.border)),
-              ),
               onSelectionChanged: (selection) =>
                   setState(() => _section = selection.first),
             ),

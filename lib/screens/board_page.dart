@@ -104,9 +104,10 @@ class _BoardScreenState extends State<BoardScreen> {
         'November',
         'December',
       ];
-      final m = int.parse(date.substring(5)) - 1;
+      final m = int.tryParse(date.length >= 7 ? date.substring(5, 7) : '');
+      final idx = (m != null ? m - 1 : 0).clamp(0, 11);
       final list = l.isEn ? enMonths : trMonths;
-      return '${list[m]} ${date.substring(0, 4)}';
+      return '${list[idx]} ${date.length >= 4 ? date.substring(0, 4) : date}';
     }
     return l.formatDayKey(date);
   }
@@ -137,7 +138,15 @@ class _BoardScreenState extends State<BoardScreen> {
           SegmentedButton<BoardPeriod>(
             segments: [
               for (final p in BoardPeriod.values)
-                ButtonSegment(value: p, label: Text(l.boardPeriodLabel(p))),
+                ButtonSegment(
+                  value: p,
+                  label: Text(
+                    l.boardPeriodLabel(p),
+                    maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
             ],
             selected: {period},
             showSelectedIcon: false,
@@ -167,10 +176,19 @@ class _BoardScreenState extends State<BoardScreen> {
               color: z.featurePanel,
               child: Row(
                 children: [
-                  StudioGlyph(
-                    StudioTab.challenge,
-                    size: 37,
-                    color: z.amber,
+                  Container(
+                    width: 46,
+                    height: 46,
+                    decoration: BoxDecoration(
+                      color: z.amberSoft,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: z.amber.withAlpha(110)),
+                    ),
+                    child: Icon(
+                      Icons.emoji_events_rounded,
+                      size: 24,
+                      color: z.amber,
+                    ),
                   ),
                   const SizedBox(width: 14),
                   Expanded(

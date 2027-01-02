@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 import '../core/app_strings.dart';
+import '../data/countries.dart';
 import '../data/language_labels.dart';
 import '../models/game_models.dart';
 import '../models/station_item.dart';
@@ -263,7 +264,7 @@ class _RankedGameState extends State<RankedGame> with WidgetsBindingObserver {
     }
   }
 
-  String _buildDailyShareText() {
+  String _buildDailyShareText(bool isEn) {
     final emojiBar = run.history
         .map((h) => h.correct ? '🟢' : '🔴')
         .join();
@@ -273,12 +274,13 @@ class _RankedGameState extends State<RankedGame> with WidgetsBindingObserver {
       totalPoints: run.total,
       dailyStreak: run.streak,
       correctCount: run.correct,
+      isEn: isEn,
     );
   }
 
   Future<void> _copyShareSummary() async {
     final l = context.l10n;
-    await Clipboard.setData(ClipboardData(text: _buildDailyShareText()));
+    await Clipboard.setData(ClipboardData(text: _buildDailyShareText(l.isEn)));
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -293,7 +295,7 @@ class _RankedGameState extends State<RankedGame> with WidgetsBindingObserver {
   }
 
   Future<void> _shareSummary() async {
-    await Share.share(_buildDailyShareText());
+    await Share.share(_buildDailyShareText(context.l10n.isEn));
   }
 
   @override
@@ -319,7 +321,22 @@ class _RankedGameState extends State<RankedGame> with WidgetsBindingObserver {
         }
       },
       child: Scaffold(
-        appBar: AppBar(title: Text(l.t('Günlük Av', 'Daily Hunt'))),
+        appBar: AppBar(
+          leading: LocalizedBackButton(
+            onPressed: () async {
+              if (!mustConfirmExit) {
+                Navigator.of(context).pop();
+                return;
+              }
+              final leave = await _confirmExit();
+              if (leave && mounted) {
+                await audio.stop();
+                if (context.mounted) Navigator.of(context).pop();
+              }
+            },
+          ),
+          title: Text(l.t('Günlük Av', 'Daily Hunt')),
+        ),
         body: SafeArea(
           child: Center(
             child: ConstrainedBox(
@@ -348,12 +365,16 @@ class _RankedGameState extends State<RankedGame> with WidgetsBindingObserver {
                         children: [
                           Row(
                             children: [
-                              Icon(Icons.graphic_eq, color: z.amber),
+                              Icon(Icons.graphic_eq_rounded, color: z.amber),
                               const SizedBox(width: 8),
-                              Text(
-                                l.t(
-                                  'Yayın ${run.index + 1} / 5',
-                                  'Broadcast ${run.index + 1} / 5',
+                              Flexible(
+                                child: Text(
+                                  l.t(
+                                    'Yayın ${run.index + 1} / 5',
+                                    'Broadcast ${run.index + 1} / 5',
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
                               ),
                               const Spacer(),
@@ -388,7 +409,7 @@ class _RankedGameState extends State<RankedGame> with WidgetsBindingObserver {
                       onPressed: busy || pendingChoice != null
                           ? null
                           : () => submit(''),
-                      icon: const Icon(Icons.skip_next),
+                      icon: const Icon(Icons.skip_next_rounded),
                       label: Text(
                         l.t('Bu turu geç (0 puan)', 'Skip round (0 pts)'),
                       ),
@@ -414,7 +435,25 @@ class _RankedGameState extends State<RankedGame> with WidgetsBindingObserver {
                               !heard || busy || tuning || pendingChoice != null
                               ? null
                               : () => submit(code),
-                          child: Text(l.countryNameByCode(code)),
+                          child: Row(
+                            children: [
+                              if (findCountryByCode(code)?.flag.isNotEmpty ??
+                                  false) ...[
+                                Text(
+                                  findCountryByCode(code)!.flag,
+                                  style: const TextStyle(fontSize: 20),
+                                ),
+                                const SizedBox(width: 10),
+                              ],
+                              Expanded(
+                                child: Text(
+                                  l.countryNameByCode(code),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                   ] else if (last != null) ...[
@@ -604,7 +643,7 @@ class _RankedGameState extends State<RankedGame> with WidgetsBindingObserver {
                             Kicker(l.t('PAYLAŞILABİLİR ÖZET', 'SHAREABLE SUMMARY')),
                             const SizedBox(height: 6),
                             SelectableText(
-                              _buildDailyShareText(),
+                              _buildDailyShareText(l.isEn),
                               style: const TextStyle(height: 1.45),
                             ),
                             const SizedBox(height: 12),

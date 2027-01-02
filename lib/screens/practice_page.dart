@@ -76,73 +76,80 @@ class _PracticePageState extends State<PracticePage> {
     final l = context.l10n;
     showModalBottomSheet<void>(
       context: context,
+      showDragHandle: true,
+      useSafeArea: true,
       isScrollControlled: true,
-      builder: (ctx) => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(Icons.help_outline_rounded, color: z.amber),
-                const SizedBox(width: 8),
-                Text(
-                  l.t('Nasıl Oynanır?', 'How to Play'),
-                  style: TextStyle(
-                    color: z.textPrimary,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
+      builder: (ctx) => SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(Icons.help_outline_rounded, color: z.amber),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      l.t('Nasıl Oynanır?', 'How to Play'),
+                      style: TextStyle(
+                        color: z.textPrimary,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
                   ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              _GuideRow(
+                icon: Icons.headphones_rounded,
+                title: l.t('1. Canlı Radyoyu Dinle', '1. Listen Live'),
+                body: l.t(
+                  'Dünyanın rastgele bir ülkesinden o an yayında olan gerçek bir radyo çalar. Müzik tarzı, konuşulan dil ve aksan ipucundur.',
+                  'A real live radio station plays from a random country. Music style, spoken language, and accent are your clues.',
                 ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            _GuideRow(
-              icon: Icons.headphones_rounded,
-              title: l.t('1. Canlı Radyoyu Dinle', '1. Listen Live'),
-              body: l.t(
-                'Dünyanın rastgele bir ülkesinden o an yayında olan gerçek bir radyo çalar. Müzik tarzı, konuşulan dil ve aksan ipucundur.',
-                'A real live radio station plays from a random country. Music style, spoken language, and accent are your clues.',
               ),
-            ),
-            _GuideRow(
-              icon: Icons.timer_rounded,
-              title: l.t('2. Hızlı Tahmin Et', '2. Guess Quickly'),
-              body: l.t(
-                '20 saniye içinde ne kadar hızlı doğru bilirsen o kadar yüksek puan (maksimum 1000 P) alırsın. Takılırsan -250 P karşılığı ipucu açabilirsin.',
-                'The faster you guess within 20 seconds, the more points you earn (up to 1000). Hints cost 250 pts.',
-              ),
-            ),
-            _GuideRow(
-              icon: Icons.public_rounded,
-              title: l.t('3. Günlük Av ve Pratik', '3. Daily Hunt & Practice'),
-              body: l.t(
-                'Günlük Av tüm dünyada aynı 5 ülkeyi sorar ve sıralamaya işlenir. Pratik sekmesindeki Klasik, Harita ve Sonsuz modları ise cihaz içi pratik içindir.',
-                'Daily Hunt gives everyone worldwide the same 5 countries for the leaderboard. Classic, Map, and Endless are offline-friendly practice.',
-              ),
-            ),
-            _GuideRow(
-              icon: Icons.report_problem_outlined,
-              title: l.t('4. Bozuk Yayın Koruması', '4. Stream Protection'),
-              body: l.t(
-                'Tüm yayınlar açılmadan önce doğrulanır. Yine de bir yayın sessizse puan kaybetmeden "Yayın Sessiz / Değiştir" tuşunu kullanabilirsin.',
-                'Streams are validated before playback. If one goes silent, switch stations without losing points.',
-              ),
-            ),
-            const SizedBox(height: 10),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                onPressed: () => Navigator.of(ctx).pop(),
-                style: FilledButton.styleFrom(
-                  backgroundColor: z.amber,
-                  foregroundColor: z.ink,
+              _GuideRow(
+                icon: Icons.timer_rounded,
+                title: l.t('2. Hızlı Tahmin Et', '2. Guess Quickly'),
+                body: l.t(
+                  '20 saniye içinde ne kadar hızlı doğru bilirsen o kadar yüksek puan (maksimum 1000 P) alırsın. Takılırsan -250 P karşılığı ipucu açabilirsin.',
+                  'The faster you guess within 20 seconds, the more points you earn (up to 1000 pts). Hints cost 250 pts.',
                 ),
-                child: Text(l.t('Anladım, Başlayalım', 'Got it, let’s play')),
               ),
-            ),
-          ],
+              _GuideRow(
+                icon: Icons.public_rounded,
+                title: l.t('3. Günlük Av ve Pratik', '3. Daily Hunt & Practice'),
+                body: l.t(
+                  'Günlük Av tüm dünyada aynı 5 ülkeyi sorar ve sıralamaya işlenir. Pratik sekmesindeki Klasik, Harita ve Sonsuz modları ise cihaz içi pratik içindir.',
+                  'Daily Hunt gives everyone worldwide the same 5 countries for the leaderboard. Classic, Map, and Endless are offline-friendly practice.',
+                ),
+              ),
+              _GuideRow(
+                icon: Icons.sync_problem_rounded,
+                title: l.t('4. Bozuk Yayın Koruması', '4. Stream Protection'),
+                body: l.t(
+                  'Tüm yayınlar açılmadan önce doğrulanır. Yine de bir yayın sessizse puan kaybetmeden "Yayın Değiştir" tuşunu kullanabilirsin.',
+                  'Streams are validated before playback. If one goes silent, switch stations without losing points.',
+                ),
+              ),
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: () => Navigator.of(ctx).pop(),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: z.amber,
+                    foregroundColor: z.ink,
+                  ),
+                  child: Text(l.t('Anladım, Başlayalım', 'Got it, let’s play')),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -156,64 +163,70 @@ class _PracticePageState extends State<PracticePage> {
 
     showModalBottomSheet<void>(
       context: context,
-      builder: (ctx) => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Icon(Icons.bar_chart_rounded, color: z.emerald),
-                const SizedBox(width: 8),
-                Text(
-                  l.t('Bu cihazdaki istatistikler', 'Stats on this device'),
-                  style: TextStyle(
-                    color: z.textPrimary,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
+      showDragHandle: true,
+      useSafeArea: true,
+      isScrollControlled: true,
+      builder: (ctx) => SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Icon(Icons.bar_chart_rounded, color: z.emerald),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      l.t('Bu cihazdaki istatistikler', 'Stats on this device'),
+                      style: TextStyle(
+                        color: z.textPrimary,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            GridView.count(
-              crossAxisCount: 2,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              crossAxisSpacing: 10,
-              mainAxisSpacing: 10,
-              childAspectRatio: 2.15,
-              children: [
-                _BigStatTile(
-                  label: l.t('Oynanan Oyun', 'Games Played'),
-                  value: '${stats.totalGamesPlayed}',
-                ),
-                _BigStatTile(
-                  label: l.t('Doğruluk Oranı', 'Accuracy'),
-                  value: l.isEn
-                      ? '${stats.accuracyPercent}%'
-                      : '%${stats.accuracyPercent}',
-                ),
-                _BigStatTile(
-                  label: l.t('Doğru Tahmin', 'Correct Guesses'),
-                  value: '${stats.totalCorrectGuesses}',
-                ),
-                _BigStatTile(
-                  label: l.t('Klasik Rekor', 'Classic Best'),
-                  value: '${stats.bestClassicScore} P',
-                ),
-                _BigStatTile(
-                  label: l.t('Harita Rekor', 'Map Best'),
-                  value: '${stats.bestMapScore} P',
-                ),
-                _BigStatTile(
-                  label: l.t('Sonsuz Seri', 'Endless Streak'),
-                  value: '${stats.bestEndlessStreak}',
-                ),
-              ],
-            ),
-          ],
+                ],
+              ),
+              const SizedBox(height: 16),
+              GridView.count(
+                crossAxisCount: 2,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                crossAxisSpacing: 10,
+                mainAxisSpacing: 10,
+                childAspectRatio: 1.85,
+                children: [
+                  _BigStatTile(
+                    label: l.t('Oynanan Oyun', 'Games Played'),
+                    value: '${stats.totalGamesPlayed}',
+                  ),
+                  _BigStatTile(
+                    label: l.t('Doğruluk Oranı', 'Accuracy'),
+                    value: l.formatPercent(stats.accuracyPercent),
+                  ),
+                  _BigStatTile(
+                    label: l.t('Doğru Tahmin', 'Correct Guesses'),
+                    value: '${stats.totalCorrectGuesses}',
+                  ),
+                  _BigStatTile(
+                    label: l.t('Klasik Rekor', 'Classic Best'),
+                    value: l.pointsShort(stats.bestClassicScore),
+                  ),
+                  _BigStatTile(
+                    label: l.t('Harita Rekor', 'Map Best'),
+                    value: l.pointsShort(stats.bestMapScore),
+                  ),
+                  _BigStatTile(
+                    label: l.t('Sonsuz Seri', 'Endless Streak'),
+                    value: '${stats.bestEndlessStreak}',
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -230,27 +243,34 @@ class _PracticePageState extends State<PracticePage> {
 
     showModalBottomSheet<void>(
       context: context,
+      showDragHandle: true,
+      useSafeArea: true,
+      isScrollControlled: true,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setSheetState) => Padding(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Icon(Icons.tune_rounded, color: z.amber),
-                  const SizedBox(width: 8),
-                  Text(
-                    l.t('Oyun Ayarları', 'Practice Settings'),
-                    style: TextStyle(
-                      color: z.textPrimary,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
+        builder: (ctx, setSheetState) => SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.tune_rounded, color: z.amber),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        l.t('Oyun Ayarları', 'Practice Settings'),
+                        style: TextStyle(
+                          color: z.textPrimary,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
                     ),
-                  ),
-                ],
-              ),
+                  ],
+                ),
               const SizedBox(height: 16),
               Row(
                 children: [
@@ -265,7 +285,7 @@ class _PracticePageState extends State<PracticePage> {
                   ),
                   const Spacer(),
                   Text(
-                    '%${(volume * 100).round()}',
+                    l.formatPercent((volume * 100).round()),
                     style: TextStyle(
                       color: z.amber,
                       fontWeight: FontWeight.w700,
@@ -298,7 +318,6 @@ class _PracticePageState extends State<PracticePage> {
                   ),
                   style: TextStyle(color: z.textSecondary, fontSize: 12),
                 ),
-                activeThumbColor: z.amber,
                 value: haptics,
                 onChanged: (val) async {
                   setSheetState(() => haptics = val);
@@ -379,6 +398,7 @@ class _PracticePageState extends State<PracticePage> {
             ],
           ),
         ),
+        ),
       ),
     );
   }
@@ -407,8 +427,17 @@ class _PracticePageState extends State<PracticePage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              StudioGlyph(StudioTab.challenge, size: 38, color: z.amber),
-              const SizedBox(height: 22),
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: z.amberSoft,
+                  borderRadius: BorderRadius.circular(13),
+                  border: Border.all(color: z.amber.withAlpha(110)),
+                ),
+                child: Icon(Icons.radio_rounded, size: 24, color: z.amber),
+              ),
+              const SizedBox(height: 18),
               Text(l.t('Klasik av', 'Classic hunt'), style: sectionTitle),
               const SizedBox(height: 5),
               Text(
@@ -449,28 +478,35 @@ class _PracticePageState extends State<PracticePage> {
                   l.gameModeSubtitle(mode),
                   style: TextStyle(color: z.textSecondary),
                 ),
-                trailing: const Icon(Icons.chevron_right),
+                trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: () => _startMode(mode),
               ),
             ),
           ),
+        const SizedBox(height: 6),
         Wrap(
           alignment: WrapAlignment.center,
+          spacing: 8,
+          runSpacing: 8,
           children: [
-            TextButton.icon(
-              onPressed: _showStatsSheet,
-              icon: const Icon(Icons.bar_chart),
+            ActionChip(
+              avatar: Icon(Icons.bar_chart_rounded, size: 17, color: z.emerald),
               label: Text(l.t('İstatistik', 'Stats')),
+              onPressed: _showStatsSheet,
             ),
-            IconButton(
-              tooltip: l.t('Oyun ayarları', 'Practice settings'),
+            ActionChip(
+              avatar: Icon(Icons.tune_rounded, size: 17, color: z.amber),
+              label: Text(l.t('Ayarlar', 'Settings')),
               onPressed: _showSettingsSheet,
-              icon: const Icon(Icons.tune),
             ),
-            IconButton(
-              tooltip: l.t('Nasıl oynanır?', 'How to play'),
+            ActionChip(
+              avatar: Icon(
+                Icons.help_outline_rounded,
+                size: 17,
+                color: z.mint,
+              ),
+              label: Text(l.t('Nasıl oynanır?', 'How to play')),
               onPressed: _showHowToPlaySheet,
-              icon: const Icon(Icons.help_outline),
             ),
           ],
         ),
@@ -552,15 +588,19 @@ class _BigStatTile extends StatelessWidget {
         children: [
           Text(
             value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: TextStyle(
               color: z.textPrimary,
               fontSize: 18,
-              fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w800,
             ),
           ),
           const SizedBox(height: 2),
           Text(
             label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: TextStyle(color: z.textSecondary, fontSize: 11.5),
           ),
         ],

@@ -175,24 +175,33 @@ class _HomeScreenState extends State<HomeScreen> {
                       const Expanded(
                         child: Text(
                           AppBrand.appName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 21,
+                            fontSize: 20,
                             fontWeight: FontWeight.w800,
-                            letterSpacing: -.8,
+                            letterSpacing: -0.2,
                           ),
                         ),
                       ),
                       IconButton(
                         tooltip: l.t('Ayarlar', 'Settings'),
                         onPressed: _openSettings,
+                        color: z.textSecondary,
                         icon: const Icon(Icons.tune_rounded, size: 21),
                       ),
+                      const SizedBox(width: 2),
                       IconButton.filledTonal(
                         tooltip: l.t(
                           'Profil & Pasaport',
                           'Profile & Passport',
                         ),
                         onPressed: _openProfile,
+                        style: IconButton.styleFrom(
+                          backgroundColor: z.surfaceElevated,
+                          foregroundColor: z.textPrimary,
+                          side: BorderSide(color: z.border),
+                        ),
                         icon: const Icon(
                           Icons.person_outline_rounded,
                           size: 21,
@@ -264,10 +273,13 @@ class _HomeScreenState extends State<HomeScreen> {
             child: NavigationBarTheme(
               data: NavigationBarThemeData(
                 backgroundColor: z.surface,
+                surfaceTintColor: Colors.transparent,
                 indicatorColor: z.navIndicator,
                 labelTextStyle: WidgetStateProperty.resolveWith(
                   (s) => TextStyle(
-                    fontSize: 11,
+                    fontFamily: 'DM Sans',
+                    fontSize: 11.5,
+                    overflow: TextOverflow.ellipsis,
                     fontWeight: s.contains(WidgetState.selected)
                         ? FontWeight.w700
                         : FontWeight.w500,
@@ -279,6 +291,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               child: NavigationBar(
                 height: 68,
+                labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
                 selectedIndex: _tab.index,
                 onDestinationSelected: (i) => _select(StudioTab.values[i]),
                 destinations: [
@@ -288,11 +301,13 @@ class _HomeScreenState extends State<HomeScreen> {
                         dest,
                         size: 23,
                         color: z.textSecondary,
+                        selected: false,
                       ),
                       selectedIcon: StudioGlyph(
                         dest,
                         size: 23,
                         color: z.amber,
+                        selected: true,
                       ),
                       label: l.tabLabel(dest),
                     ),

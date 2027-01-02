@@ -186,47 +186,236 @@ class AppTheme {
     required ZonaraPalette palette,
     required Brightness brightness,
   }) {
+    final textTheme = base.textTheme.apply(
+      fontFamily: 'DM Sans',
+      bodyColor: palette.textPrimary,
+      displayColor: palette.textPrimary,
+    );
+    final outlineShape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(14),
+    );
+    final colorScheme = ColorScheme(
+      brightness: brightness,
+      primary: palette.amber,
+      onPrimary: palette.ink,
+      primaryContainer: palette.amberSoft,
+      onPrimaryContainer: palette.amber,
+      secondary: palette.emerald,
+      onSecondary: palette.ink,
+      secondaryContainer: palette.surfaceElevated,
+      onSecondaryContainer: palette.textPrimary,
+      tertiary: palette.mint,
+      onTertiary: palette.ink,
+      error: palette.coral,
+      onError: Colors.white,
+      surface: palette.surface,
+      onSurface: palette.textPrimary,
+      onSurfaceVariant: palette.textSecondary,
+      surfaceContainerLowest: palette.background,
+      surfaceContainerLow: palette.surface,
+      surfaceContainer: palette.surface,
+      surfaceContainerHigh: palette.surfaceElevated,
+      surfaceContainerHighest: palette.featurePanel,
+      outline: palette.border,
+      outlineVariant: palette.border,
+    );
+
     return base.copyWith(
       extensions: [palette],
-      textTheme: base.textTheme.apply(
-        fontFamily: 'DM Sans',
-        bodyColor: palette.textPrimary,
-        displayColor: palette.textPrimary,
-      ),
+      textTheme: textTheme,
       scaffoldBackgroundColor: palette.background,
-      colorScheme: ColorScheme(
-        brightness: brightness,
-        primary: palette.amber,
-        onPrimary: palette.ink,
-        secondary: palette.emerald,
-        onSecondary: palette.ink,
-        error: palette.coral,
-        onError: Colors.white,
-        surface: palette.surface,
-        onSurface: palette.textPrimary,
-      ),
+      colorScheme: colorScheme,
+      iconTheme: IconThemeData(color: palette.textPrimary),
       appBarTheme: AppBarTheme(
         backgroundColor: palette.background,
         foregroundColor: palette.textPrimary,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
+        scrolledUnderElevation: 0,
         centerTitle: true,
         titleTextStyle: TextStyle(
           fontFamily: 'DM Sans',
           color: palette.textPrimary,
           fontSize: 17,
           fontWeight: FontWeight.w800,
-          letterSpacing: 0.3,
+          letterSpacing: 0.1,
+        ),
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: palette.surface,
+        selectedColor: palette.amberSoft,
+        disabledColor: palette.surface.withAlpha(140),
+        showCheckmark: false,
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        labelPadding: const EdgeInsets.symmetric(horizontal: 4),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        side: WidgetStateBorderSide.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return BorderSide(color: palette.amber.withAlpha(160));
+          }
+          return BorderSide(color: palette.border);
+        }),
+        labelStyle: TextStyle(
+          fontFamily: 'DM Sans',
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
+          color: palette.textPrimary,
+        ),
+        secondaryLabelStyle: TextStyle(
+          fontFamily: 'DM Sans',
+          fontSize: 13,
+          fontWeight: FontWeight.w700,
+          color: palette.amber,
+        ),
+        iconTheme: IconThemeData(color: palette.textSecondary, size: 17),
+      ),
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: ButtonStyle(
+          backgroundColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.selected)
+                ? palette.amberSoft
+                : palette.surface,
+          ),
+          foregroundColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.selected)
+                ? palette.amber
+                : palette.textSecondary,
+          ),
+          iconColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.selected)
+                ? palette.amber
+                : palette.textSecondary,
+          ),
+          side: WidgetStatePropertyAll(BorderSide(color: palette.border)),
+          padding: const WidgetStatePropertyAll(
+            EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+          ),
+          textStyle: const WidgetStatePropertyAll(
+            TextStyle(
+              fontFamily: 'DM Sans',
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          overlayColor: WidgetStatePropertyAll(palette.amberSoft.withAlpha(90)),
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          shape: outlineShape,
+          textStyle: const TextStyle(
+            fontFamily: 'DM Sans',
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: palette.textPrimary,
+          side: BorderSide(color: palette.border),
+          shape: outlineShape,
+          textStyle: const TextStyle(
+            fontFamily: 'DM Sans',
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: palette.amber,
+          textStyle: const TextStyle(
+            fontFamily: 'DM Sans',
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+      sliderTheme: SliderThemeData(
+        activeTrackColor: palette.amber,
+        inactiveTrackColor: palette.border,
+        thumbColor: palette.amber,
+        overlayColor: palette.amberSoft,
+        trackHeight: 4,
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? palette.ink
+              : palette.textSecondary,
+        ),
+        trackColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? palette.amber
+              : palette.surfaceElevated,
+        ),
+        trackOutlineColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? Colors.transparent
+              : palette.border,
+        ),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: palette.surface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(22),
+          side: BorderSide(color: palette.border),
+        ),
+        titleTextStyle: TextStyle(
+          fontFamily: 'DM Sans',
+          fontSize: 19,
+          fontWeight: FontWeight.w800,
+          color: palette.textPrimary,
+        ),
+        contentTextStyle: TextStyle(
+          fontFamily: 'DM Sans',
+          fontSize: 14,
+          height: 1.45,
+          color: palette.textSecondary,
+        ),
+      ),
+      expansionTileTheme: ExpansionTileThemeData(
+        shape: const Border(),
+        collapsedShape: const Border(),
+        iconColor: palette.textSecondary,
+        collapsedIconColor: palette.textSecondary,
+        textColor: palette.textPrimary,
+        collapsedTextColor: palette.textPrimary,
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: palette.surface,
+        hintStyle: TextStyle(color: palette.textSecondary),
+        labelStyle: TextStyle(color: palette.textSecondary),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 12,
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: palette.border),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: palette.border),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: palette.amber, width: 1.5),
         ),
       ),
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: palette.surface,
+        surfaceTintColor: Colors.transparent,
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
         ),
       ),
       snackBarTheme: SnackBarThemeData(
         backgroundColor: palette.surfaceElevated,
-        contentTextStyle: TextStyle(color: palette.textPrimary),
+        contentTextStyle: TextStyle(
+          fontFamily: 'DM Sans',
+          color: palette.textPrimary,
+        ),
         behavior: SnackBarBehavior.floating,
       ),
       dividerColor: palette.border,

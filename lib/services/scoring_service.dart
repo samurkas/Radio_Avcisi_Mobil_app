@@ -82,6 +82,7 @@ class ScoringService {
     required int totalPoints,
     int? challengeNumber,
     int? dailyStreak,
+    bool isEn = false,
   }) {
     final outcomes = results.map((r) {
       if (mode == GameMode.map) {
@@ -99,6 +100,7 @@ class ScoringService {
       challengeNumber: challengeNumber,
       dailyStreak: dailyStreak,
       correctCount: results.where((r) => r.isCorrect).length,
+      isEn: isEn,
     );
   }
 
@@ -109,33 +111,56 @@ class ScoringService {
     int? challengeNumber,
     int? dailyStreak,
     int? correctCount,
+    bool isEn = false,
   }) {
     final buffer = StringBuffer();
+    final modeTitle = isEn
+        ? switch (mode) {
+            GameMode.daily => 'Daily Hunt',
+            GameMode.classic => 'Classic Mode',
+            GameMode.map => 'Map Mode',
+            GameMode.endless => 'Endless Mode',
+          }
+        : mode.labelTr;
+
     if (mode == GameMode.daily && challengeNumber != null) {
-      buffer.writeln('📻 ${AppBrand.appName} — Günlük Av #$challengeNumber');
+      buffer.writeln(
+        isEn
+            ? '📻 ${AppBrand.appName} — Daily Hunt #$challengeNumber'
+            : '📻 ${AppBrand.appName} — Günlük Av #$challengeNumber',
+      );
     } else {
-      buffer.writeln('📻 ${AppBrand.appName} — ${mode.labelTr}');
+      buffer.writeln('📻 ${AppBrand.appName} — $modeTitle');
     }
 
-    buffer.writeln('$emojiBar | ${_formatThousands(totalPoints)} Puan');
+    final ptsLabel = isEn ? 'pts' : 'Puan';
+    buffer.writeln(
+      '$emojiBar | ${_formatThousands(totalPoints, sep: isEn ? ',' : '.')} $ptsLabel',
+    );
 
     if (mode == GameMode.daily && dailyStreak != null && dailyStreak > 0) {
-      buffer.writeln('🔥 Seri: $dailyStreak Gün');
+      buffer.writeln(
+        isEn ? '🔥 Streak: $dailyStreak Days' : '🔥 Seri: $dailyStreak Gün',
+      );
     } else if (mode == GameMode.endless && correctCount != null) {
-      buffer.writeln('🎧 Doğru Tahmin: $correctCount');
+      buffer.writeln(
+        isEn
+            ? '🎧 Correct Guesses: $correctCount'
+            : '🎧 Doğru Tahmin: $correctCount',
+      );
     }
 
     return buffer.toString().trim();
   }
 
-  static String _formatThousands(int value) {
+  static String _formatThousands(int value, {String sep = '.'}) {
     final str = value.toString();
     final buf = StringBuffer();
     for (int i = 0; i < str.length; i++) {
       final remaining = str.length - i;
       buf.write(str[i]);
       if (remaining > 1 && remaining % 3 == 1) {
-        buf.write('.');
+        buf.write(sep);
       }
     }
     return buf.toString();

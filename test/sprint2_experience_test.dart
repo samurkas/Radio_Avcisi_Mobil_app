@@ -193,7 +193,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('RADYO AVCISI STÜDYO'), findsOneWidget);
+      expect(find.text('CANLI DÜNYA RADYOSU'), findsOneWidget);
       expect(find.text('Dünyayı canlı dinle'), findsOneWidget);
       expect(find.textContaining('0/'), findsAtLeastNWidgets(1));
       expect(tester.takeException(), isNull);

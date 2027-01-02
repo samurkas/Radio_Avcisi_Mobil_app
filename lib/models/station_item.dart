@@ -177,7 +177,7 @@ class StationItem {
   NowPlayingStation toNowPlaying() {
     final subtitleParts = <String>[
       if (state.isNotEmpty) state,
-      if (isSpoken) 'Konuşma / haber' else if (tags.isNotEmpty) tags.first,
+      if (!isSpoken && tags.isNotEmpty) tags.first,
     ];
     return NowPlayingStation(
       name: name,

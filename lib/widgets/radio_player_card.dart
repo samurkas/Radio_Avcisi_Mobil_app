@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/app_strings.dart';
 import '../services/radio_audio_controller.dart';
 import '../theme/app_theme.dart';
 import 'frequency_visualizer.dart';
@@ -39,10 +40,13 @@ class RadioPlayerCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final z = context.zonara;
+    final l = context.l10n;
     final progress = (timeRemaining / totalTime).clamp(0.0, 1.0);
     final timerColor = timeRemaining <= 5
         ? z.coral
         : (timeRemaining <= 10 ? z.amber : z.emerald);
+    final showExtend = timeExpired && canInteract && !extendedTime;
+    final secs = timeRemaining.ceil();
 
     return AnimatedBuilder(
       animation: audioController,
@@ -66,26 +70,34 @@ class RadioPlayerCard extends StatelessWidget {
               const SizedBox(height: 14),
               Row(
                 children: [
-                  Icon(Icons.timer_outlined, size: 18, color: timerColor),
+                  Icon(Icons.timer_rounded, size: 18, color: timerColor),
                   const SizedBox(width: 6),
-                  Text(
-                    timeExpired
-                        ? 'Süre doldu (tahmin yapabilirsin)'
-                        : extendedTime
-                            ? 'Ek süre: ${timeRemaining.ceil()} sn'
-                            : '${timeRemaining.ceil()} sn kaldı',
-                    style: TextStyle(
-                      color: timerColor,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 13.5,
+                  Expanded(
+                    child: Text(
+                      timeExpired
+                          ? (showExtend
+                              ? l.t('Süre doldu', "Time's up")
+                              : l.t(
+                                  'Süre doldu (tahmin yapabilirsin)',
+                                  "Time's up (you can still guess)",
+                                ))
+                          : extendedTime
+                          ? l.t('Ek süre: $secs sn', 'Bonus time: ${secs}s')
+                          : l.t('$secs sn kaldı', '${secs}s left'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: timerColor,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13.5,
+                      ),
                     ),
                   ),
-                  const Spacer(),
-                  if (timeExpired && canInteract && !extendedTime)
+                  if (showExtend)
                     TextButton.icon(
                       onPressed: onExtendTime,
-                      icon: const Icon(Icons.replay_10, size: 18),
-                      label: const Text('+10 sn Dinle'),
+                      icon: const Icon(Icons.replay_10_rounded, size: 18),
+                      label: Text(l.t('+10 sn Dinle', '+10s Listen')),
                       style: TextButton.styleFrom(
                         foregroundColor: z.amber,
                         padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -108,8 +120,11 @@ class RadioPlayerCard extends StatelessWidget {
               Row(
                 children: [
                   IconButton.filledTonal(
-                    onPressed: canInteract && !timeExpired ? onTogglePlayPause : null,
-                    tooltip: audioController.isPlaying ? 'Duraklat' : 'Oynat',
+                    onPressed:
+                        canInteract && !timeExpired ? onTogglePlayPause : null,
+                    tooltip: audioController.isPlaying
+                        ? l.t('Duraklat', 'Pause')
+                        : l.t('Oynat', 'Play'),
                     style: IconButton.styleFrom(
                       backgroundColor: z.surfaceElevated,
                       foregroundColor: z.amber,
@@ -123,7 +138,9 @@ class RadioPlayerCard extends StatelessWidget {
                   const SizedBox(width: 4),
                   IconButton(
                     onPressed: audioController.toggleMute,
-                    tooltip: audioController.isMuted ? 'Sesi Aç' : 'Sessize Al',
+                    tooltip: audioController.isMuted
+                        ? l.t('Sesi aç', 'Unmute')
+                        : l.t('Sessize al', 'Mute'),
                     color: z.textSecondary,
                     icon: Icon(
                       audioController.isMuted || audioController.volume == 0
@@ -132,19 +149,11 @@ class RadioPlayerCard extends StatelessWidget {
                     ),
                   ),
                   Expanded(
-                    child: SliderTheme(
-                      data: SliderTheme.of(context).copyWith(
-                        activeTrackColor: z.amber,
-                        inactiveTrackColor: z.border,
-                        thumbColor: z.amber,
-                        trackHeight: 4,
-                      ),
-                      child: Slider(
-                        value: audioController.isMuted
-                            ? 0.0
-                            : audioController.volume,
-                        onChanged: (v) => audioController.setVolume(v),
-                      ),
+                    child: Slider(
+                      value: audioController.isMuted
+                          ? 0.0
+                          : audioController.volume,
+                      onChanged: (v) => audioController.setVolume(v),
                     ),
                   ),
                 ],
@@ -189,9 +198,11 @@ class RadioPlayerCard extends StatelessWidget {
                   Expanded(
                     child: OutlinedButton.icon(
                       onPressed: (canInteract && !hintUsed) ? onUseHint : null,
-                      icon: const Icon(Icons.tips_and_updates_outlined, size: 17),
+                      icon: const Icon(Icons.tips_and_updates_rounded, size: 17),
                       label: Text(
-                        hintUsed ? 'İpucu Kullanıldı' : 'İpucu (-250)',
+                        hintUsed
+                            ? l.t('İpucu Kullanıldı', 'Hint Used')
+                            : l.t('İpucu (-250)', 'Hint (-250)'),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontSize: 12),
@@ -203,7 +214,10 @@ class RadioPlayerCard extends StatelessWidget {
                               ? z.amber.withAlpha(140)
                               : z.border,
                         ),
-                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 10,
+                        ),
                       ),
                     ),
                   ),
@@ -211,17 +225,20 @@ class RadioPlayerCard extends StatelessWidget {
                   Expanded(
                     child: OutlinedButton.icon(
                       onPressed: canInteract ? onSkipBroken : null,
-                      icon: const Icon(Icons.report_problem_outlined, size: 17),
-                      label: const Text(
-                        'Yayın Sessiz / Değiştir',
+                      icon: const Icon(Icons.sync_problem_rounded, size: 17),
+                      label: Text(
+                        l.t('Yayın Değiştir', 'Switch Stream'),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 12),
+                        style: const TextStyle(fontSize: 12),
                       ),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: z.textSecondary,
                         side: BorderSide(color: z.border),
-                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 10,
+                        ),
                       ),
                     ),
                   ),

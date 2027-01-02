@@ -161,10 +161,11 @@ flutter run -d chrome --dart-define=RADIO_WORKER_URL=https://WORKER-ADIN.workers
 ## 🗺️ Yol Haritası
 
 - [x] **Sprint 1 — Altyapı:** Cloudflare Workers + D1 geçişi, 61 ülke kataloğu, Crashlytics, misafir modu ve yasal sayfalar.
-- [x] **Sprint 2 — Ürün Deneyimi:** 4 sekmeli stüdyo (`Keşfet`, `Atlas`, `Dil Stüdyosu`, `Meydan Okuma`), arka plan ses ve açık/koyu tema.
+- [x] **Sprint 2 — Ürün Deneyimi:** 4 sekmeli stüdyo (`Keşfet`, `Atlas`, `Diller`, `Yarışma`), arka plan ses ve açık/koyu tema.
 - [x] **Sprint 3 — Cila & Beta:** 6 kaşif rütbesi, 8 rozet, Sürpriz Frekans, Rastgele ülke ve Node 24 CI iş akışları.
 - [x] **Sprint 4 — Yaşayan Dünya & Web:** Güneşi takip eden akış, bulut pasaport & Trackbook senkronizasyonu, canlı TR/EN dil desteği ve Flutter Web önizlemesi.
 - [x] **v2.2.1 — Marka & GitHub Vitrini:** **Radyo Avcısı** marka bütünlüğü, OpenStreetMap koyu stüdyo haritası, otomatik GitHub Release yayını ve kapsamlı dokümantasyon.
+- [x] **v2.2.2 — UI, Tipografi, İkon & Yerelleştirme Cilası:** 5 statik `DM Sans` ağırlığı, temizlenen uygulama & bildirim ikonları, tam Material 3 tema bütünlüğü, yakınlaştırmalı Atlas, eksiksiz TR/EN oyun yerelleştirmesi ve dar ekran taşma korumaları.
 - [ ] **Sprint 5 — Kapalı Beta:** Google Play 12+ test kullanıcısı / 14 günlük kapalı beta geri bildirim döngüsü.
 - [ ] **Sprint 6 — İleri Özellikler:** Çevrimdışı istasyon paketleri, dinleme istatistik kartları ve iOS hedefi değerlendirmesi.
 

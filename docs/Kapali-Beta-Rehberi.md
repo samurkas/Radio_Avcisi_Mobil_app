@@ -1,6 +1,6 @@
-# Radyo Avcısı v2.2.1 — Google Play Kapalı Beta Rehberi
+# Radyo Avcısı v2.2.2 — Google Play Kapalı Beta Rehberi
 
-Bu rehber, **Radyo Avcısı** (`com.radyoavcisi.radyo_avcisi`) sürüm `2.2.1+9` uygulamasını Google Play Console üzerinden kapalı beta testine çıkarmak için gereken mağaza metinlerini, Play Store görsellerini, izin/veri güvenliği beyanlarını, Firebase App Signing adımını ve 14 günlük test kontrol listesini içerir.
+Bu rehber, **Radyo Avcısı** (`com.radyoavcisi.radyo_avcisi`) sürüm `2.2.2+10` uygulamasını Google Play Console üzerinden kapalı beta testine çıkarmak için gereken mağaza metinlerini, Play Store görsellerini, izin/veri güvenliği beyanlarını, Firebase App Signing adımını ve 14 günlük test kontrol listesini içerir.
 
 ## 1. Mağaza Metinleri
 
@@ -23,11 +23,11 @@ Bu rehber, **Radyo Avcısı** (`com.radyoavcisi.radyo_avcisi`) sürüm `2.2.1+9`
   >
   > Google hesabıyla giriş yapmadan misafir modunda tüm canlı radyoları dinleyebilir ve pratik yapabilirsin. Günlük Av sıralaması, bulut favoriler, pasaport ve şarkı defteri senkronizasyonu için Google ile giriş yeterlidir.
 
-- **Sürüm notları (`v2.2.1+9`):**
-  - Uygulama kimliği ve yasal sayfalar **Radyo Avcısı** adıyla güncellendi (`Radyo Ustası / Radio Master` rütbesi dahil).
-  - OpenStreetMap tabanlı koyu petrol stüdyo haritası ve ikonlu güneş dilimi filtre çipleri.
+- **Sürüm notları (`v2.2.2+10`):**
+  - Android için 5 statik `DM Sans` ağırlığıyla net tipografi ve Türkçe karakter iyileştirmeleri.
+  - Yenilenen uygulama & tek renkli medya bildirim ikonu, rafine Material 3 bileşen temaları ve kırpılmayan alt gezinme çubuğu (`Keşfet · Atlas · Diller · Yarışma`).
+  - Yakınlaştırma kontrollü Canlı Dünya Atlası, eksiksiz TR / EN oyun yerelleştirmesi ve dar ekran taşma düzeltmeleri.
   - Güneşi takip eden **Keşfet** akışı, bulut senkronizasyonlu **Dünya Ses Pasaportu** ve **Yakalanan Şarkılar (Trackbook)** defteri.
-  - Canlı **Türkçe / English** dil seçici (`Sistem` / `TR` / `EN`) ve 8 yeni küresel yedek istasyon (`JP`, `KR`, `AU`, `BR`, `AR`, `MX`, `IT`, `GR`).
 
 ## 2. Google Play Store Görselleri (`docs/play-store/`)
 
@@ -48,8 +48,8 @@ Play Console'un en-boy oranı (`≤ 2:1`) ve opak ikon kurallarına birebir uyum
 
 | Amaç | URL |
 | --- | --- |
-| Doğrudan `.aab` İndirme (`v2.2.1`) | `https://github.com/samurkas/Radio_Avcisi_Mobil_app/releases/download/v2.2.1/Radyo-Avcisi-v2.2.1.aab` |
-| Tüm Sürüm Dosyaları (Releases) | `https://github.com/samurkas/Radio_Avcisi_Mobil_app/releases/tag/v2.2.1` |
+| Doğrudan `.aab` İndirme (`v2.2.2`) | `https://github.com/samurkas/Radio_Avcisi_Mobil_app/releases/download/v2.2.2/Radyo-Avcisi-v2.2.2.aab` |
+| Tüm Sürüm Dosyaları (Releases) | `https://github.com/samurkas/Radio_Avcisi_Mobil_app/releases/tag/v2.2.2` |
 | Canlı Web Önizleme | `https://samurkas.github.io/Radio_Avcisi_Mobil_app/` |
 | Gizlilik Politikası | `https://radyo-avcisi.ismailismailsamurkas.workers.dev/gizlilik` |
 | Kullanım Koşulları | `https://radyo-avcisi.ismailismailsamurkas.workers.dev/kullanim-kosullari` |
@@ -57,8 +57,8 @@ Play Console'un en-boy oranı (`≤ 2:1`) ve opak ikon kurallarına birebir uyum
 
 ## 4. Hata Ayıklama Sembolleri (Önemli Bilgi)
 
-- **Native debug symbols & ProGuard/R8 mapping:** `Radyo-Avcisi-v2.2.1.aab` paketinin **içinde zaten gömülüdür** (`BUNDLE-METADATA/com.android.tools.build.debugsymbols/` ve `proguard.map`). Play Console'a ayrıca native sembol ZIP'i yüklemene gerek yoktur.
-- **`Radyo-Avcisi-v2.2.1-symbols.zip`:** Dart `--split-debug-info` sembolleridir; yalnızca `flutter symbolize` ile Firebase Crashlytics / Dart yığın izlerini okunabilir hâle getirmek için saklanır (Play Console'un *native debug symbols* alanına yüklenmez).
+- **Native debug symbols & ProGuard/R8 mapping:** `Radyo-Avcisi-v2.2.2.aab` paketinin **içinde zaten gömülüdür** (`BUNDLE-METADATA/com.android.tools.build.debugsymbols/` ve `proguard.map`). Play Console'a ayrıca native sembol ZIP'i yüklemene gerek yoktur.
+- **`Radyo-Avcisi-v2.2.2-symbols.zip`:** Dart `--split-debug-info` sembolleridir; yalnızca `flutter symbolize` ile Firebase Crashlytics / Dart yığın izlerini okunabilir hâle getirmek için saklanır (Play Console'un *native debug symbols* alanına yüklenmez).
 
 ## 5. Ön Plan Hizmeti (`MEDIA_PLAYBACK`) Beyanı
 
@@ -92,7 +92,7 @@ Google Play'den indirilen uygulamalar Play'in kendi **App Signing** sertifikası
 
 ## 8. 12+ Test Kullanıcısı / 14 Gün Kontrol Listesi
 
-- [ ] Play Console → **Test ve sürüm → Test → Kapalı test** kanalına `Radyo-Avcisi-v2.2.1.aab` dosyasını yükle (`v2.2.1`, kod `9`).
+- [ ] Play Console → **Test ve sürüm → Test → Kapalı test** kanalına `Radyo-Avcisi-v2.2.2.aab` dosyasını yükle (`v2.2.2`, kod `10`).
 - [ ] **Uygulama içeriği** adımlarını tamamla: Gizlilik Politikası, Kullanım Koşulları, Hesap Silme URL, Data Safety, Reklam yok, İçerik derecelendirmesi (IARC), Hedef kitle (13+), `MEDIA_PLAYBACK` ön plan hizmeti beyanı.
 - [ ] **Mağaza girişi** ekranına `docs/play-store/` içindeki ikon, özellik grafiği ve 6 ekran görüntüsünü yükle.
 - [ ] Play App Signing **SHA-1** & **SHA-256** parmak izlerini Firebase Console'a ekle.

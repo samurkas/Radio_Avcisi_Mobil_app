@@ -68,13 +68,22 @@ class MiniPlayerBar extends StatelessWidget {
                 fallback: station.countryLabel,
               )
             : station.countryLabel;
-        final subtitle = controller.error ??
+        final errorText = controller.errorCode != null
+            ? l.audioErrorMessage(controller.errorCode!)
+            : controller.error;
+        final spokenLabel = station.isSpoken
+            ? l.t('Konuşma / haber', 'Talk / news')
+            : '';
+        final metaSubtitle = [
+          countryLabel,
+          station.subtitle,
+          if (spokenLabel.isNotEmpty &&
+              !station.subtitle.toLowerCase().contains(spokenLabel.toLowerCase()))
+            spokenLabel,
+        ].where((e) => e.isNotEmpty).join(' · ');
+        final subtitle = errorText ??
             controller.icyTitle ??
-            (isTuning
-                ? l.t('Frekansa bağlanıyor…', 'Tuning in…')
-                : [countryLabel, station.subtitle]
-                    .where((e) => e.isNotEmpty)
-                    .join(' · '));
+            (isTuning ? l.t('Frekansa bağlanıyor…', 'Tuning in…') : metaSubtitle);
 
         return Material(
           color: z.surfaceElevated,
@@ -274,7 +283,21 @@ class _NowPlayingSheet extends StatelessWidget {
             (library?.isTrackSaved(currentTrack.title, currentTrack.stationName) ??
                 false);
 
-        return Padding(
+        final errorText = controller.errorCode != null
+            ? l.audioErrorMessage(controller.errorCode!)
+            : controller.error;
+        final spokenLabel = station.isSpoken
+            ? l.t('Konuşma / haber', 'Talk / news')
+            : '';
+        final metaSubtitle = [
+          countryLabel,
+          station.subtitle,
+          if (spokenLabel.isNotEmpty &&
+              !station.subtitle.toLowerCase().contains(spokenLabel.toLowerCase()))
+            spokenLabel,
+        ].where((e) => e.isNotEmpty).join(' · ');
+
+        return SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(22, 4, 22, 26),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -323,12 +346,11 @@ class _NowPlayingSheet extends StatelessWidget {
                             color: z.textPrimary,
                           ),
                         ),
-                        if (countryLabel.isNotEmpty ||
-                            station.subtitle.isNotEmpty)
+                        if (metaSubtitle.isNotEmpty)
                           Text(
-                            [countryLabel, station.subtitle]
-                                .where((e) => e.isNotEmpty)
-                                .join(' · '),
+                            metaSubtitle,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: 13,
                               color: z.textSecondary,
@@ -458,10 +480,10 @@ class _NowPlayingSheet extends StatelessWidget {
                   ),
                 ),
               ],
-              if (controller.error != null) ...[
+              if (errorText != null) ...[
                 const SizedBox(height: 12),
                 Text(
-                  controller.error!,
+                  errorText,
                   style: TextStyle(color: z.coral, fontSize: 13),
                 ),
               ],
@@ -523,7 +545,10 @@ class _NowPlayingSheet extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    '%${((controller.isMuted ? 0.0 : controller.volume) * 100).round()}',
+                    l.formatPercent(
+                      ((controller.isMuted ? 0.0 : controller.volume) * 100)
+                          .round(),
+                    ),
                     style: TextStyle(
                       fontSize: 12,
                       color: z.amber,
@@ -535,16 +560,17 @@ class _NowPlayingSheet extends StatelessWidget {
               const SizedBox(height: 10),
               Row(
                 children: [
-                  Icon(Icons.bedtime_outlined, size: 18, color: z.mint),
+                  Icon(Icons.bedtime_rounded, size: 18, color: z.mint),
                   const SizedBox(width: 8),
-                  Text(
-                    l.t('Uyku Zamanlayıcısı', 'Sleep Timer'),
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 13.5,
+                  Expanded(
+                    child: Text(
+                      l.t('Uyku Zamanlayıcısı', 'Sleep Timer'),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13.5,
+                      ),
                     ),
                   ),
-                  const Spacer(),
                   if (controller.sleepRemaining != null)
                     Text(
                       _formatSleep(controller.sleepRemaining!),

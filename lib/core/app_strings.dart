@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../data/countries.dart';
+import '../data/language_labels.dart';
 import '../models/game_models.dart';
 import '../models/language_station.dart';
+import '../services/global_audio_service.dart';
 import '../services/league_service.dart';
 import '../services/locale_controller.dart';
 import '../utils/solar_terminator.dart';
@@ -22,9 +24,60 @@ class AppStrings {
   String tabLabel(StudioTab tab) => switch (tab) {
     StudioTab.discover => t('Keşfet', 'Discover'),
     StudioTab.atlas => t('Atlas', 'Atlas'),
-    StudioTab.language => t('Dil Stüdyosu', 'Languages'),
-    StudioTab.challenge => t('Meydan Okuma', 'Challenge'),
+    StudioTab.language => t('Diller', 'Languages'),
+    StudioTab.challenge => t('Yarışma', 'Challenge'),
   };
+
+  String formatPercent(int value) => isEn ? '$value%' : '%$value';
+
+  String pointsShort(int points) => isEn ? '$points pts' : '$points P';
+
+  String pointsLabel(int points) => isEn ? '$points pts' : '$points puan';
+
+  String audioErrorMessage(AudioErrorCode code) => switch (code) {
+    AudioErrorCode.dropped => t(
+      'Yayın bağlantısı kesildi.',
+      'Stream connection was interrupted.',
+    ),
+    AudioErrorCode.ended => t(
+      'Canlı yayın sona erdi.',
+      'Live broadcast has ended.',
+    ),
+    AudioErrorCode.timeout => t(
+      'Yayın zaman aşımına uğradı.',
+      'Stream timed out.',
+    ),
+    AudioErrorCode.unavailable => t(
+      'Bu kanal şu anda çalmıyor. Başka bir kanal seçebilirsin.',
+      'This station is unavailable right now. Try another station.',
+    ),
+    AudioErrorCode.resumeFailed => t(
+      'Yayın yeniden başlatılamadı.',
+      'Could not resume playback.',
+    ),
+  };
+
+  String localizeLanguage(String rawLanguage) {
+    final trimmed = rawLanguage.trim();
+    if (trimmed.isEmpty) return '';
+    if (!isEn) return localizeLanguageTr(trimmed);
+    // Bazı eski yerel kayıtlar Türkçe dil adını (StudyLanguage.label) saklamış olabilir.
+    for (final lang in StudyLanguage.values) {
+      if (trimmed.toLowerCase() == lang.label.toLowerCase()) {
+        return studyLanguageLabel(lang);
+      }
+    }
+    return trimmed
+        .split(',')
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .take(2)
+        .map((part) {
+          if (part.length == 1) return part.toUpperCase();
+          return '${part[0].toUpperCase()}${part.substring(1)}';
+        })
+        .join(', ');
+  }
 
   String countryName(CountryMeta country) =>
       isEn ? country.nameEn : country.nameTr;

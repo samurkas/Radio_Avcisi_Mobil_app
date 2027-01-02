@@ -226,13 +226,16 @@ class _ProfilePassportScreenState extends State<ProfilePassportScreen> {
         user?.displayName ??
         (widget.onSignIn != null
             ? l.t('Misafir Gezgin', 'Guest Explorer')
-            : l.t('Cihaz önizlemesi', 'Device preview'));
+            : l.t('Çevrimdışı Profil', 'Offline Profile'));
     final initial = displayName.trim().isNotEmpty
         ? displayName.trim()[0].toUpperCase()
-        : 'Z';
+        : 'R';
 
     return Scaffold(
-      appBar: AppBar(title: Text(l.t('Profil & Pasaport', 'Profile & Passport'))),
+      appBar: AppBar(
+        leading: const LocalizedBackButton(),
+        title: Text(l.t('Profil & Pasaport', 'Profile & Passport')),
+      ),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -317,7 +320,7 @@ class _ProfilePassportScreenState extends State<ProfilePassportScreen> {
                           else if (signedIn)
                             OutlinedButton.icon(
                               onPressed: _editUsername,
-                              icon: const Icon(Icons.edit_outlined, size: 18),
+                              icon: const Icon(Icons.edit_rounded, size: 18),
                               label: Text(
                                 l.t(
                                   'Sıralama kullanıcı adı',
@@ -347,6 +350,7 @@ class _ProfilePassportScreenState extends State<ProfilePassportScreen> {
                                   style: sectionTitle,
                                 ),
                               ),
+                              const SizedBox(width: 8),
                               Text(
                                 '$discovered / $totalCountries',
                                 style: TextStyle(
@@ -384,12 +388,16 @@ class _ProfilePassportScreenState extends State<ProfilePassportScreen> {
                                       color: z.amber,
                                     ),
                                     const SizedBox(width: 4),
-                                    Text(
-                                      rank.title,
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w800,
-                                        color: z.amber,
+                                    Flexible(
+                                      child: Text(
+                                        rank.title,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w800,
+                                          color: z.amber,
+                                        ),
                                       ),
                                     ),
                                   ],
@@ -534,15 +542,20 @@ class _ProfilePassportScreenState extends State<ProfilePassportScreen> {
                                                 ? z.emerald
                                                 : z.textSecondary,
                                           ),
-                                          const Spacer(),
-                                          Text(
-                                            badge.progressLabel,
-                                            style: TextStyle(
-                                              fontSize: 11,
-                                              fontWeight: FontWeight.w800,
-                                              color: badge.unlocked
-                                                  ? z.emerald
-                                                  : z.textSecondary,
+                                          const SizedBox(width: 6),
+                                          Expanded(
+                                            child: Text(
+                                              badge.progressLabel,
+                                              textAlign: TextAlign.end,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: TextStyle(
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w800,
+                                                color: badge.unlocked
+                                                    ? z.emerald
+                                                    : z.textSecondary,
+                                              ),
                                             ),
                                           ),
                                         ],
@@ -729,7 +742,7 @@ class _ProfilePassportScreenState extends State<ProfilePassportScreen> {
                                 foregroundColor: z.coral,
                               ),
                               icon: const Icon(
-                                Icons.delete_forever_outlined,
+                                Icons.delete_forever_rounded,
                                 size: 19,
                               ),
                               label: Text(
@@ -827,7 +840,7 @@ class _LibraryStationTile extends StatelessWidget {
       subtitle: Text(
         [
           if (countryLabel.isNotEmpty) countryLabel,
-          if (item.language.isNotEmpty) item.language,
+          if (item.language.isNotEmpty) l.localizeLanguage(item.language),
         ].join(' · '),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,

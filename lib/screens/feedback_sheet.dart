@@ -105,7 +105,7 @@ class _FeedbackSheetState extends State<FeedbackSheet> {
     final z = context.zonara;
     final l = context.l10n;
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
-    return Padding(
+    return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(22, 0, 22, 24 + bottomInset),
       child: Column(
         mainAxisSize: MainAxisSize.min,

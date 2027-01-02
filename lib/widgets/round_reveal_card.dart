@@ -88,11 +88,11 @@ class RoundRevealCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: Text(
-                  '+${result.points} P',
+                  '+${l.pointsShort(result.points)}',
                   style: TextStyle(
                     color: accent,
                     fontSize: 16,
-                    fontWeight: FontWeight.w900,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
               ),

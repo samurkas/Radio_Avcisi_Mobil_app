@@ -259,12 +259,13 @@ class _DailyPageState extends State<DailyPage> with WidgetsBindingObserver {
                       ),
                     ),
                     Icon(
-                      Icons.local_fire_department_outlined,
+                      Icons.local_fire_department_rounded,
                       color: z.amber,
                       size: 19,
                     ),
+                    const SizedBox(width: 4),
                     Text(
-                      l.t(' ${r?.streak ?? 0} gün', ' ${r?.streak ?? 0}d'),
+                      l.t('${r?.streak ?? 0} gün', '${r?.streak ?? 0}d'),
                       style: TextStyle(
                         color: z.amber,
                         fontWeight: FontWeight.w700,
@@ -293,8 +294,8 @@ class _DailyPageState extends State<DailyPage> with WidgetsBindingObserver {
                             child: r != null && i < r.history.length
                                 ? Icon(
                                     r.history[i].correct
-                                        ? Icons.check
-                                        : Icons.close,
+                                        ? Icons.check_rounded
+                                        : Icons.close_rounded,
                                     size: 18,
                                     color: r.history[i].correct
                                         ? z.emerald

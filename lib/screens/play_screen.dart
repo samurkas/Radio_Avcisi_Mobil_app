@@ -17,6 +17,7 @@ import '../theme/app_theme.dart';
 import '../widgets/choice_grid.dart';
 import '../widgets/radio_player_card.dart';
 import '../widgets/round_reveal_card.dart';
+import '../widgets/studio.dart';
 import '../widgets/world_map_picker.dart';
 import 'summary_screen.dart';
 
@@ -149,6 +150,7 @@ class _PlayScreenState extends State<PlayScreen> with WidgetsBindingObserver {
     _brokenUrls.clear();
     _countdownTimer?.cancel();
     setState(() {
+      _currentRound = null;
       _isLoadingRound = true;
       _loadError = null;
       _currentResult = null;
@@ -163,7 +165,7 @@ class _PlayScreenState extends State<PlayScreen> with WidgetsBindingObserver {
     });
 
     try {
-      final prepared = _currentRound ?? await _queueService.fetchNextRound();
+      final prepared = await _queueService.fetchNextRound();
       if (!mounted) return;
 
       await _startPreparedRound(prepared);
@@ -550,7 +552,20 @@ class _PlayScreenState extends State<PlayScreen> with WidgetsBindingObserver {
         onKeyEvent: _handleKeyEvent,
         child: Scaffold(
           appBar: AppBar(
-            title: Text('${l.gameModeLabel(widget.mode)} • $headerTitle'),
+            leading: LocalizedBackButton(
+              onPressed: () async {
+                final leave = await _confirmExit();
+                if (leave && mounted) {
+                  await _audioController.stop();
+                  if (context.mounted) Navigator.of(context).pop();
+                }
+              },
+            ),
+            title: Text(
+              '${l.gameModeLabel(widget.mode)} • $headerTitle',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
             actions: [
               if (widget.mode == GameMode.endless)
                 Padding(
@@ -573,7 +588,7 @@ class _PlayScreenState extends State<PlayScreen> with WidgetsBindingObserver {
                   child: Padding(
                     padding: const EdgeInsets.only(right: 16),
                     child: Text(
-                      '$_totalPoints P',
+                      l.pointsShort(_totalPoints),
                       style: TextStyle(
                         color: z.amber,
                         fontWeight: FontWeight.w800,

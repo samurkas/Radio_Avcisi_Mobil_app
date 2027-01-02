@@ -30,7 +30,7 @@ class SummaryScreen extends StatelessWidget {
     this.signedIn = false,
   });
 
-  String _buildShareText() {
+  String _buildShareText(bool isEn) {
     return ScoringService.buildShareSummary(
       mode: mode,
       results: results,
@@ -39,6 +39,7 @@ class SummaryScreen extends StatelessWidget {
           ? updatedStats.todayDaily?.challengeNumber
           : null,
       dailyStreak: updatedStats.dailyStreak,
+      isEn: isEn,
     );
   }
 
@@ -47,7 +48,7 @@ class SummaryScreen extends StatelessWidget {
     final z = context.zonara;
     final l = context.l10n;
     final correctCount = results.where((r) => r.isCorrect).length;
-    final shareText = _buildShareText();
+    final shareText = _buildShareText(l.isEn);
 
     return Scaffold(
       appBar: AppBar(
@@ -73,7 +74,7 @@ class SummaryScreen extends StatelessWidget {
                       color: z.amber,
                       fontSize: 12,
                       fontWeight: FontWeight.w800,
-                      letterSpacing: 1.5,
+                      letterSpacing: 1.3,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -82,7 +83,7 @@ class SummaryScreen extends StatelessWidget {
                     style: TextStyle(
                       color: z.textPrimary,
                       fontSize: 48,
-                      fontWeight: FontWeight.w900,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
                   Text(
@@ -95,24 +96,28 @@ class SummaryScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 16),
                   Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                     children: [
-                      _StatPill(
-                        label: l.t('Doğru', 'Correct'),
-                        value: '$correctCount / ${results.length}',
-                      ),
-                      if (mode == GameMode.daily)
-                        _StatPill(
-                          label: l.t('Günlük Seri', 'Daily Streak'),
-                          value: '🔥 ${updatedStats.dailyStreak}',
-                        )
-                      else
-                        _StatPill(
-                          label: l.t('Rekor', 'Best'),
-                          value: mode == GameMode.endless
-                              ? '${updatedStats.bestEndlessStreak}'
-                              : '${mode == GameMode.map ? updatedStats.bestMapScore : updatedStats.bestClassicScore}',
+                      Expanded(
+                        child: _StatPill(
+                          label: l.t('Doğru', 'Correct'),
+                          value: '$correctCount / ${results.length}',
                         ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: mode == GameMode.daily
+                            ? _StatPill(
+                                label: l.t('Günlük Seri', 'Daily Streak'),
+                                value: '${updatedStats.dailyStreak}',
+                                icon: Icons.local_fire_department_rounded,
+                              )
+                            : _StatPill(
+                                label: l.t('Rekor', 'Best'),
+                                value: mode == GameMode.endless
+                                    ? '${updatedStats.bestEndlessStreak}'
+                                    : '${mode == GameMode.map ? updatedStats.bestMapScore : updatedStats.bestClassicScore}',
+                              ),
+                      ),
                     ],
                   ),
                 ],
@@ -156,11 +161,18 @@ class SummaryScreen extends StatelessWidget {
                       }
                     },
                     icon: const Icon(Icons.copy_rounded, size: 18),
-                    label: Text(l.t('Kopyala', 'Copy')),
+                    label: Text(
+                      l.t('Kopyala', 'Copy'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: z.textPrimary,
                       side: BorderSide(color: z.border),
-                      padding: const EdgeInsets.symmetric(vertical: 13),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 13,
+                      ),
                     ),
                   ),
                 ),
@@ -169,11 +181,18 @@ class SummaryScreen extends StatelessWidget {
                   child: FilledButton.icon(
                     onPressed: () => Share.share(shareText),
                     icon: const Icon(Icons.share_rounded, size: 18),
-                    label: Text(l.t('Skoru Paylaş', 'Share Score')),
+                    label: Text(
+                      l.t('Skoru Paylaş', 'Share Score'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                     style: FilledButton.styleFrom(
                       backgroundColor: z.amber,
                       foregroundColor: z.ink,
-                      padding: const EdgeInsets.symmetric(vertical: 13),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 13,
+                      ),
                     ),
                   ),
                 ),
@@ -292,25 +311,41 @@ class SummaryScreen extends StatelessWidget {
 class _StatPill extends StatelessWidget {
   final String label;
   final String value;
+  final IconData? icon;
 
-  const _StatPill({required this.label, required this.value});
+  const _StatPill({required this.label, required this.value, this.icon});
 
   @override
   Widget build(BuildContext context) {
     final z = context.zonara;
     return Column(
       children: [
-        Text(
-          value,
-          style: TextStyle(
-            color: z.textPrimary,
-            fontSize: 18,
-            fontWeight: FontWeight.w800,
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (icon != null) ...[
+                Icon(icon, color: z.amber, size: 19),
+                const SizedBox(width: 4),
+              ],
+              Text(
+                value,
+                style: TextStyle(
+                  color: z.textPrimary,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
           ),
         ),
         const SizedBox(height: 2),
         Text(
           label,
+          textAlign: TextAlign.center,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
           style: TextStyle(color: z.textSecondary, fontSize: 12),
         ),
       ],

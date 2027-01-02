@@ -1,7 +1,7 @@
 import '../models/game_models.dart';
 
 const List<CountryMeta> kCuratedCountries = [
-  // Avrupa (18)
+  // Avrupa (19)
   CountryMeta(code: 'TR', nameTr: 'Türkiye', nameEn: 'Turkey', continent: Continent.europe, flag: '🇹🇷', lat: 39.93, lng: 32.85),
   CountryMeta(code: 'DE', nameTr: 'Almanya', nameEn: 'Germany', continent: Continent.europe, flag: '🇩🇪', lat: 51.16, lng: 10.45),
   CountryMeta(code: 'FR', nameTr: 'Fransa', nameEn: 'France', continent: Continent.europe, flag: '🇫🇷', lat: 46.22, lng: 2.21),

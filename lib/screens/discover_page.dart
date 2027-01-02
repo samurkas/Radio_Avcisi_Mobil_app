@@ -100,7 +100,7 @@ class _DiscoverPageState extends State<DiscoverPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Kicker(l.t('RADYO AVCISI STÜDYO', 'RADYO AVCISI STUDIO')),
+                      Kicker(l.t('CANLI DÜNYA RADYOSU', 'LIVE WORLD RADIO')),
                       const SizedBox(height: 6),
                       Text(
                         l.t('Dünyayı canlı dinle', 'Listen to the world live'),
@@ -204,8 +204,8 @@ class _DiscoverPageState extends State<DiscoverPage> {
                         _solarIcon(band),
                         size: 16,
                         color: _solarFilter == band
-                            ? (z.isDark ? z.ink : z.background)
-                            : z.amber,
+                            ? z.amber
+                            : z.textSecondary,
                       ),
                       label: Text(l.solarBandLabel(band)),
                       selected: _solarFilter == band,
@@ -228,7 +228,7 @@ class _DiscoverPageState extends State<DiscoverPage> {
               )
             else
               SizedBox(
-                height: 174,
+                height: 188,
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
                   itemCount: picks.length,
@@ -245,9 +245,15 @@ class _DiscoverPageState extends State<DiscoverPage> {
                     );
                     final band = pick.solarBand(nowUtc);
                     final localClock = pick.localTime(nowUtc);
+                    final flag =
+                        findCountryByCode(pick.station.countryCode)?.flag ?? '';
+                    final countryText = l.countryNameByCode(
+                      pick.station.countryCode,
+                      fallback: pick.station.countryName,
+                    );
 
                     return SizedBox(
-                      width: 244,
+                      width: 248,
                       child: StudioPanel(
                         color: isCurrent ? z.featurePanel : z.surface,
                         padding: const EdgeInsets.all(14),
@@ -271,7 +277,7 @@ class _DiscoverPageState extends State<DiscoverPage> {
                                               color: z.amber,
                                               fontSize: 11,
                                               fontWeight: FontWeight.w700,
-                                              letterSpacing: 1.1,
+                                              letterSpacing: 1.0,
                                             ),
                                           ),
                                         ),
@@ -286,13 +292,24 @@ class _DiscoverPageState extends State<DiscoverPage> {
                                             borderRadius:
                                                 BorderRadius.circular(8),
                                           ),
-                                          child: Text(
-                                            '${l.solarBandIcon(band)} $localClock',
-                                            style: TextStyle(
-                                              fontSize: 10.5,
-                                              fontWeight: FontWeight.w700,
-                                              color: z.textSecondary,
-                                            ),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Icon(
+                                                _solarIcon(band),
+                                                size: 12,
+                                                color: z.amber,
+                                              ),
+                                              const SizedBox(width: 4),
+                                              Text(
+                                                localClock,
+                                                style: TextStyle(
+                                                  fontSize: 10.5,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: z.textSecondary,
+                                                ),
+                                              ),
+                                            ],
                                           ),
                                         ),
                                       ],
@@ -335,13 +352,13 @@ class _DiscoverPageState extends State<DiscoverPage> {
                                   ),
                                 ],
                               ),
-                              const SizedBox(height: 4),
+                              const SizedBox(height: 5),
                               Text(
                                 pick.titleFor(l.isEn),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                  fontSize: 16,
+                                  fontSize: 15.5,
                                   fontWeight: FontWeight.w800,
                                   color: z.textPrimary,
                                 ),
@@ -363,10 +380,9 @@ class _DiscoverPageState extends State<DiscoverPage> {
                                 children: [
                                   Expanded(
                                     child: Text(
-                                      l.countryNameByCode(
-                                        pick.station.countryCode,
-                                        fallback: pick.station.countryName,
-                                      ),
+                                      flag.isNotEmpty
+                                          ? '$flag $countryText'
+                                          : countryText,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
@@ -417,7 +433,7 @@ class _DiscoverPageState extends State<DiscoverPage> {
                   ),
                   const SizedBox(height: 14),
                   PrimaryAction(
-                    l.t('Meydan Okumaya Geç', 'Open Challenge'),
+                    l.t('Yarışmaya Geç', 'Open Challenge'),
                     widget.onOpenChallenge,
                   ),
                 ],
@@ -438,15 +454,36 @@ class _DiscoverPageState extends State<DiscoverPage> {
                 itemBuilder: (context, index) {
                   final lang = StudyLanguage.values[index];
                   return ActionChip(
-                    avatar: Text(
-                      lang.name.toUpperCase(),
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w900,
-                        color: z.amber,
-                      ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
                     ),
-                    label: Text(l.studyLanguageLabel(lang)),
+                    label: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: z.amberSoft,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            lang.name.toUpperCase(),
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w800,
+                              color: z.amber,
+                              letterSpacing: 0.4,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(l.studyLanguageLabel(lang)),
+                      ],
+                    ),
                     backgroundColor: z.surface,
                     side: BorderSide(color: z.border),
                     onPressed: () => widget.onSelectLanguage(lang),
@@ -538,7 +575,7 @@ class _StationRowTile extends StatelessWidget {
       leading: CircleAvatar(
         backgroundColor: active ? z.amberSoft : z.surfaceElevated,
         child: Icon(
-          item.isSpoken ? Icons.mic_none_rounded : Icons.radio_outlined,
+          item.isSpoken ? Icons.mic_rounded : Icons.radio_rounded,
           color: active ? z.amber : z.mint,
         ),
       ),
@@ -583,9 +620,9 @@ class _StationRowTile extends StatelessWidget {
 }
 
 IconData _solarIcon(SolarBand band) => switch (band) {
-  SolarBand.morning => Icons.wb_twilight_rounded,
+  SolarBand.morning => Icons.wb_sunny_outlined,
   SolarBand.daytime => Icons.wb_sunny_rounded,
-  SolarBand.golden => Icons.brightness_6_rounded,
-  SolarBand.night => Icons.nights_stay_rounded,
+  SolarBand.golden => Icons.wb_twilight_rounded,
+  SolarBand.night => Icons.dark_mode_rounded,
 };
 

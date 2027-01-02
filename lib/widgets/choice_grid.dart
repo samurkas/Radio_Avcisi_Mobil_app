@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/app_strings.dart';
 import '../models/game_models.dart';
 import '../theme/app_theme.dart';
 
@@ -23,6 +24,7 @@ class ChoiceGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     return GridView.builder(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
@@ -31,7 +33,7 @@ class ChoiceGrid extends StatelessWidget {
         crossAxisCount: 2,
         crossAxisSpacing: 12,
         mainAxisSpacing: 12,
-        childAspectRatio: 1.62,
+        mainAxisExtent: 86,
       ),
       itemBuilder: (context, index) {
         final z = context.zonara;
@@ -75,16 +77,16 @@ class ChoiceGrid extends StatelessWidget {
                 children: [
                   Text(
                     country.flag,
-                    style: const TextStyle(fontSize: 26),
+                    style: const TextStyle(fontSize: 25),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 9),
                   Expanded(
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          country.nameTr,
+                          l.countryName(country),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -96,7 +98,9 @@ class ChoiceGrid extends StatelessWidget {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          'Seçenek ${index + 1}',
+                          l.t('Seçenek ${index + 1}', 'Option ${index + 1}'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             color: z.textSecondary,
                             fontSize: 10.5,

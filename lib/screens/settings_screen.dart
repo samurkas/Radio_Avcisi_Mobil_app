@@ -98,57 +98,60 @@ class _SettingsScreenState extends State<SettingsScreen> {
       showDragHandle: true,
       useSafeArea: true,
       isScrollControlled: true,
-      builder: (ctx) => Padding(
-        padding: const EdgeInsets.fromLTRB(22, 0, 22, 28),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              l.t(
-                '${AppBrand.appName} Nasıl Çalışır?',
-                'How does ${AppBrand.appName} work?',
+      builder: (ctx) => SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(22, 0, 22, 28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                l.t(
+                  '${AppBrand.appName} Nasıl Çalışır?',
+                  'How does ${AppBrand.appName} work?',
+                ),
+                style: sectionTitle,
               ),
-              style: sectionTitle,
-            ),
-            const SizedBox(height: 14),
-            _HelpRow(
-              icon: Icons.explore_outlined,
-              title: l.t(
-                'Keşfet & Canlı Dünya Atlası',
-                'Discover & Live World Atlas',
+              const SizedBox(height: 14),
+              _HelpRow(
+                icon: Icons.explore_rounded,
+                title: l.t(
+                  'Keşfet & Canlı Dünya Atlası',
+                  'Discover & Live World Atlas',
+                ),
+                body: l.t(
+                  '61 ülkeden doğrulanmış canlı radyoları gece/gündüz haritasında keşfet, favorilere ekle ve arka planda dinle.',
+                  'Explore verified live radio across 61 countries on a day/night map, save favorites, and listen in the background.',
+                ),
+                color: z.amber,
               ),
-              body: l.t(
-                '61 ülkeden doğrulanmış canlı radyoları gece/gündüz haritasında keşfet, favorilere ekle ve arka planda dinle.',
-                'Explore verified live radio across 61 countries on a day/night map, save favorites, and listen in the background.',
+              _HelpRow(
+                icon: Icons.translate_rounded,
+                title: l.t('Dil Stüdyosu', 'Language Studio'),
+                body: l.t(
+                  'Hedef diline göre konuşma, haber veya müzik kanallarını filtrele ve kulağını geliştir.',
+                  'Filter talk, news, or music stations in your target language and train your ear.',
+                ),
+                color: z.mint,
               ),
-              color: z.amber,
-            ),
-            _HelpRow(
-              icon: Icons.translate_rounded,
-              title: l.t('Dil Stüdyosu', 'Language Studio'),
-              body: l.t(
-                'Hedef diline göre konuşma, haber veya müzik kanallarını filtrele ve kulağını geliştir.',
-                'Filter talk, news, or music stations in your target language and train your ear.',
+              _HelpRow(
+                icon: Icons.public_rounded,
+                title: l.t('Yarışma & Pasaport', 'Challenge & Passport'),
+                body: l.t(
+                  'Günlük Av ve Pratik modlarıyla ülkeyi tahmin et, Dünya Ses Pasaportu’nda yeni ülke damgaları topla.',
+                  'Guess countries in Daily Hunt or Practice and collect new stamps in your World Audio Passport.',
+                ),
+                color: z.emerald,
               ),
-              color: z.mint,
-            ),
-            _HelpRow(
-              icon: Icons.public_rounded,
-              title: l.t('Meydan Okuma & Pasaport', 'Challenge & Passport'),
-              body: l.t(
-                'Günlük Av ve Pratik modlarıyla ülkeyi tahmin et, Dünya Ses Pasaportu’nda yeni ülke damgaları topla.',
-                'Guess countries in Daily Hunt or Practice and collect new stamps in your World Audio Passport.',
+              const SizedBox(height: 8),
+              PrimaryAction(
+                l.t('Tamam', 'Got it'),
+                () => Navigator.of(ctx).pop(),
+                icon: Icons.check_rounded,
               ),
-              color: z.emerald,
-            ),
-            const SizedBox(height: 8),
-            PrimaryAction(
-              l.t('Tamam', 'Got it'),
-              () => Navigator.of(ctx).pop(),
-              icon: Icons.check_rounded,
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -214,7 +217,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final activeLocale =
         widget.localeController ?? ZonaraLocaleScope.controllerOf(context);
     return Scaffold(
-      appBar: AppBar(title: Text(l.t('Ayarlar', 'Settings'))),
+      appBar: AppBar(
+        leading: const LocalizedBackButton(),
+        title: Text(l.t('Ayarlar', 'Settings')),
+      ),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -255,25 +261,40 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   value: ThemeMode.system,
                                   icon: const Icon(
                                     Icons.brightness_auto_rounded,
-                                    size: 17,
+                                    size: 16,
                                   ),
-                                  label: Text(l.t('Sistem', 'System')),
+                                  label: Text(
+                                    l.t('Sistem', 'System'),
+                                    maxLines: 1,
+                                    softWrap: false,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
                                 ),
                                 ButtonSegment(
                                   value: ThemeMode.dark,
                                   icon: const Icon(
                                     Icons.dark_mode_rounded,
-                                    size: 17,
+                                    size: 16,
                                   ),
-                                  label: Text(l.t('Koyu', 'Dark')),
+                                  label: Text(
+                                    l.t('Koyu', 'Dark'),
+                                    maxLines: 1,
+                                    softWrap: false,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
                                 ),
                                 ButtonSegment(
                                   value: ThemeMode.light,
                                   icon: const Icon(
                                     Icons.light_mode_rounded,
-                                    size: 17,
+                                    size: 16,
                                   ),
-                                  label: Text(l.t('Açık', 'Light')),
+                                  label: Text(
+                                    l.t('Açık', 'Light'),
+                                    maxLines: 1,
+                                    softWrap: false,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
                                 ),
                               ],
                               selected: {widget.themeController.mode},
@@ -311,15 +332,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 segments: [
                                   ButtonSegment(
                                     value: AppLanguage.system,
-                                    label: Text(l.t('Sistem', 'System')),
+                                    label: Text(
+                                      l.t('Sistem', 'System'),
+                                      maxLines: 1,
+                                      softWrap: false,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
                                   ),
                                   const ButtonSegment(
                                     value: AppLanguage.tr,
-                                    label: Text('Türkçe'),
+                                    label: Text(
+                                      'Türkçe',
+                                      maxLines: 1,
+                                      softWrap: false,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
                                   ),
                                   const ButtonSegment(
                                     value: AppLanguage.en,
-                                    label: Text('English'),
+                                    label: Text(
+                                      'English',
+                                      maxLines: 1,
+                                      softWrap: false,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
                                   ),
                                 ],
                                 selected: {activeLocale.language},
@@ -350,15 +386,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   color: z.textSecondary,
                                 ),
                                 const SizedBox(width: 10),
-                                Text(
-                                  l.t('Varsayılan Ses', 'Default Volume'),
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w600,
+                                Expanded(
+                                  child: Text(
+                                    l.t('Varsayılan Ses', 'Default Volume'),
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w600,
+                                    ),
                                   ),
                                 ),
-                                const Spacer(),
                                 Text(
-                                  '%${(_volume * 100).round()}',
+                                  l.formatPercent((_volume * 100).round()),
                                   style: TextStyle(
                                     color: z.amber,
                                     fontWeight: FontWeight.w700,
@@ -403,7 +440,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   fontSize: 12,
                                 ),
                               ),
-                              activeThumbColor: z.amber,
                               value: _haptics,
                               onChanged: (val) async {
                                 setState(() => _haptics = val);
@@ -428,7 +464,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                       Divider(height: 1, color: z.border),
                       ListTile(
-                        leading: const Icon(Icons.feedback_outlined),
+                        leading: const Icon(Icons.feedback_rounded),
                         title: Text(
                           l.t(
                             'Beta geri bildirimi gönder',
@@ -450,7 +486,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   child: Column(
                     children: [
                       ListTile(
-                        leading: const Icon(Icons.privacy_tip_outlined),
+                        leading: const Icon(Icons.privacy_tip_rounded),
                         title: Text(
                           l.t('Gizlilik Politikası', 'Privacy Policy'),
                         ),
@@ -462,7 +498,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                       Divider(height: 1, color: z.border),
                       ListTile(
-                        leading: const Icon(Icons.description_outlined),
+                        leading: const Icon(Icons.description_rounded),
                         title: Text(
                           l.t('Kullanım Koşulları', 'Terms of Use'),
                         ),
@@ -474,7 +510,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                       Divider(height: 1, color: z.border),
                       ListTile(
-                        leading: const Icon(Icons.no_accounts_outlined),
+                        leading: const Icon(Icons.no_accounts_rounded),
                         title: Text(
                           l.t('Hesap ve Veri Silme', 'Account & Data Deletion'),
                         ),
@@ -522,7 +558,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                       Divider(height: 1, color: z.border),
                       ListTile(
-                        leading: const Icon(Icons.article_outlined),
+                        leading: const Icon(Icons.article_rounded),
                         title: Text(
                           l.t('Açık kaynak lisansları', 'Open-source licenses'),
                         ),

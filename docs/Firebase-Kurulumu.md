@@ -33,7 +33,7 @@
    ```
    Hazır bir APK dosyasının imzasını kontrol etmek için:
    ```bash
-   apksigner verify --print-certs Radyo-Avcisi-v2.2.1.apk
+   apksigner verify --print-certs Radyo-Avcisi-v2.2.2.apk
    ```
 4. **Firebase → Proje ayarları → Android → Parmak izi ekle** bölümüne SHA-1 ve SHA-256 değerlerini kaydet. Google Play üzerinden dağıtım yapıldığında Play Console **App Signing** sertifika parmak izlerini de ekle.
 5. **Authentication → Oturum açma yöntemi → Google** sağlayıcısını etkinleştir ve destek e-postasını kaydet.

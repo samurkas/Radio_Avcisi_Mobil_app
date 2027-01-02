@@ -40,6 +40,7 @@ class LanguagePage extends StatefulWidget {
 }
 
 class _LanguagePageState extends State<LanguagePage> {
+  late final bool _ownsDirectory = widget.directory == null;
   late final directory = widget.directory ?? RadioBrowserService();
   late final bool _ownsAudio = widget.audioController == null;
   late final GlobalAudioController audio =
@@ -87,7 +88,7 @@ class _LanguagePageState extends State<LanguagePage> {
     query++;
     _searchController.dispose();
     if (_ownsAudio) audio.dispose();
-    directory.dispose();
+    if (_ownsDirectory) directory.dispose();
     super.dispose();
   }
 
@@ -186,7 +187,7 @@ class _LanguagePageState extends State<LanguagePage> {
                 lang.name.toUpperCase(),
                 style: TextStyle(color: z.mint, fontWeight: FontWeight.w700),
               ),
-              trailing: lang == language ? const Icon(Icons.check) : null,
+              trailing: lang == language ? const Icon(Icons.check_rounded) : null,
               onTap: () => Navigator.pop(ctx, lang),
             ),
         ],
@@ -288,9 +289,9 @@ class _LanguagePageState extends State<LanguagePage> {
                                                   lang.name.toUpperCase(),
                                                   style: TextStyle(
                                                     color: z.amber,
-                                                    fontWeight: FontWeight.w900,
-                                                    fontSize: 22,
-                                                    letterSpacing: -1,
+                                                    fontWeight: FontWeight.w800,
+                                                    fontSize: 21,
+                                                    letterSpacing: 0.4,
                                                   ),
                                                 ),
                                                 const Spacer(),
@@ -304,6 +305,8 @@ class _LanguagePageState extends State<LanguagePage> {
                                             const SizedBox(height: 10),
                                             Text(
                                               l.studyLanguageLabel(lang),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
                                               style: const TextStyle(
                                                 fontSize: 16,
                                                 fontWeight: FontWeight.w700,
@@ -325,19 +328,39 @@ class _LanguagePageState extends State<LanguagePage> {
                         padding: EdgeInsets.zero,
                         child: ListTile(
                           onTap: pick,
-                          leading: StudioGlyph(
-                            StudioTab.language,
-                            size: 32,
-                            color: z.mint,
+                          leading: Container(
+                            width: 42,
+                            height: 42,
+                            decoration: BoxDecoration(
+                              color: z.amberSoft,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: z.amber.withAlpha(110),
+                              ),
+                            ),
+                            child: Icon(
+                              Icons.translate_rounded,
+                              size: 21,
+                              color: z.amber,
+                            ),
                           ),
                           title: Text(
                             l.studyLanguageLabel(language!),
                             style: sectionTitle,
                           ),
                           subtitle: Text(
-                            l.t('Dinlediğin dil', 'Active language'),
+                            l.t(
+                              'Başka bir dil seçmek için dokun',
+                              'Tap to switch language',
+                            ),
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              color: z.textSecondary,
+                            ),
                           ),
-                          trailing: const Icon(Icons.expand_more),
+                          trailing: const Icon(
+                            Icons.keyboard_arrow_down_rounded,
+                          ),
                         ),
                       ),
                       const SizedBox(height: 12),
@@ -363,19 +386,9 @@ class _LanguagePageState extends State<LanguagePage> {
                                     setState(() => _searchQuery = '');
                                   },
                                 ),
-                          filled: true,
-                          fillColor: z.surface,
                           contentPadding: const EdgeInsets.symmetric(
                             horizontal: 14,
                             vertical: 12,
-                          ),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(14),
-                            borderSide: BorderSide(color: z.border),
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(14),
-                            borderSide: BorderSide(color: z.border),
                           ),
                         ),
                       ),
@@ -394,20 +407,6 @@ class _LanguagePageState extends State<LanguagePage> {
                                     selected: _filter == f,
                                     onSelected: (_) =>
                                         setState(() => _filter = f),
-                                    selectedColor: z.amberSoft,
-                                    labelStyle: TextStyle(
-                                      color: _filter == f
-                                          ? z.amber
-                                          : z.textSecondary,
-                                      fontWeight: _filter == f
-                                          ? FontWeight.w700
-                                          : FontWeight.w500,
-                                    ),
-                                    side: BorderSide(
-                                      color: _filter == f
-                                          ? z.amber.withAlpha(140)
-                                          : z.border,
-                                    ),
                                   ),
                                 ),
                           ],
@@ -487,8 +486,8 @@ class _LanguagePageState extends State<LanguagePage> {
                             : z.surfaceElevated,
                         child: Icon(
                           entry.spoken
-                              ? Icons.mic_none_rounded
-                              : Icons.radio_outlined,
+                              ? Icons.mic_rounded
+                              : Icons.radio_rounded,
                           color: isError
                               ? z.coral
                               : isActive
@@ -509,6 +508,8 @@ class _LanguagePageState extends State<LanguagePage> {
                               ? l.t('Konuşma / haber', 'Talk / news')
                               : l.studyLanguageLabel(language!),
                         ].join(' · '),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(color: z.textSecondary),
                       ),
                       trailing: Row(

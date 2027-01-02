@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../core/app_strings.dart';
 import '../theme/app_theme.dart';
 
 class FrequencyVisualizer extends StatefulWidget {
@@ -59,6 +60,7 @@ class _FrequencyVisualizerState extends State<FrequencyVisualizer>
   @override
   Widget build(BuildContext context) {
     final z = context.zonara;
+    final l = context.l10n;
     final freqMhz = (87.5 + widget.dialProgress.clamp(0.0, 1.0) * 20.5)
         .toStringAsFixed(1);
 
@@ -77,14 +79,21 @@ class _FrequencyVisualizerState extends State<FrequencyVisualizer>
                 isPlaying: widget.isPlaying,
                 isTuning: widget.isTuning,
               ),
-              const Spacer(),
-              Text(
-                widget.isTuning ? 'FREKANS ARANIYOR...' : '$freqMhz MHz • GİZLİ',
-                style: TextStyle(
-                  color: z.amber,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 1.2,
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  widget.isTuning
+                      ? l.t('FREKANS ARANIYOR…', 'TUNING IN…')
+                      : l.t('$freqMhz MHz • GİZLİ', '$freqMhz MHz • HIDDEN'),
+                  textAlign: TextAlign.end,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: z.amber,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 1.0,
+                  ),
                 ),
               ),
             ],
@@ -139,12 +148,15 @@ class _LiveIndicator extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final z = context.zonara;
+    final l = context.l10n;
     final Color dotColor = isPlaying
         ? z.emerald
         : (isTuning ? z.amber : z.textSecondary);
     final String label = isPlaying
-        ? 'CANLI'
-        : (isTuning ? 'BAĞLANIYOR' : 'DURAKLATILDI');
+        ? l.t('CANLI', 'LIVE')
+        : (isTuning
+            ? l.t('BAĞLANIYOR', 'TUNING')
+            : l.t('DURAKLATILDI', 'PAUSED'));
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -171,7 +183,7 @@ class _LiveIndicator extends StatelessWidget {
               color: dotColor,
               fontSize: 11,
               fontWeight: FontWeight.w800,
-              letterSpacing: 1.0,
+              letterSpacing: 0.9,
             ),
           ),
         ],

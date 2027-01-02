@@ -41,6 +41,24 @@
 
 ---
 
+## English
+
+**Radyo Avcısı** (Radio Hunter) is a Flutter app for Android and the web that lets you listen to live radio from 61 countries. Turkish and English interface.
+
+- **Discover:** stations grouped by the local time of day, favourites, and a surprise button
+- **Atlas:** a world map with a live day and night line that follows the sun
+- **Daily hunt:** hear a live station and guess its country, five countries a day, with a leaderboard
+- **Language studio:** live talk and music radio in 10 languages, with background playback
+- **Sound passport:** country stamps, badges and a notebook of the songs you caught
+
+**Try it:** [web preview](https://samurkas.github.io/Radio_Avcisi_Mobil_app/) or the [Android APK](https://github.com/samurkas/Radio_Avcisi_Mobil_app/releases). Some stations may not play in the browser preview.
+
+**Built with:** Flutter and Dart, a Cloudflare Workers and D1 backend, Firebase Authentication and Crashlytics, GitHub Actions for tests and releases. **Status:** v2.2.1, getting ready for a closed beta on Google Play.
+
+Setup commands are in the developer section near the end of this page.
+
+---
+
 ## ✨ Öne Çıkan Özellikler
 
 | Bölüm | Neler sunuyor? |
